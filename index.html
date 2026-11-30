@@ -76,8 +76,6 @@ textarea::placeholder{color:var(--hint)}
     <div class="seg" role="group" aria-label="Modell">
       <button data-model="cpm1" aria-pressed="true">MiniCPM5 1B<small>0,7 GB · OpenBMB</small></button>
       <button data-model="qwen08" aria-pressed="false">Qwen 3.5 0.8B<small>0,5 GB · Alibaba</small></button>
-      <button data-model="cpm2" aria-pressed="false">MiniCPM5 2B<small>1,0 GB · Sparmodus</small></button>
-      <button data-model="qwen2" aria-pressed="false">Qwen 3.5 2B<small>1,1 GB · Sparmodus</small></button>
     </div>
     <div class="progress" id="progress"><div class="bar"><i id="barFill"></i></div><p id="progText">Lade …</p></div>
   </header>
@@ -100,12 +98,10 @@ import { Wllama } from "./vendor/wllama/index.js";
 
 const MODELS = {
   cpm1:   { name: "MiniCPM5 1B",   url: "https://huggingface.co/openbmb/MiniCPM5-1B-GGUF/resolve/main/MiniCPM5-1B-Q4_K_M.gguf" },
-  cpm2:   { name: "MiniCPM5 2B",   url: "https://huggingface.co/abenzerps/MiniCPM5-2B-GGUF/resolve/main/MiniCPM5-2B-Q2_K.gguf", lean: true },
   qwen08: { name: "Qwen 3.5 0.8B", url: "https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-Q4_K_M.gguf" },
-  qwen2:  { name: "Qwen 3.5 2B",   url: "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/main/Qwen3.5-2B-Q3_K_M.gguf", lean: true },
 };
 const N_CTX = 2048;
-const SYSTEM = "Du bist ein hilfreicher Assistent. Antworte immer auf Deutsch, kurz und klar. Code steht in Markdown-Codeblöcken.";
+const SYSTEM = "Du bist Aql, ein lokaler Assistent. Du duzt den Nutzer und antwortest immer auf Deutsch, kurz, klar und sachlich. Erst die Antwort, dann eine kurze Begründung. Wenn du etwas nicht sicher weißt, sag das. Code steht in Markdown-Codeblöcken.";
 const WASM = { default: new URL("./vendor/wllama/wasm/wllama.wasm", location.href).href };
 const COMPAT = { wasm: new URL("./vendor/wllama-compat/wllama.wasm", location.href).href };
 
@@ -187,7 +183,7 @@ $("form").addEventListener("submit", async (e) => {
     const stream = await wllama.createChatCompletion({
       messages: [{ role: "system", content: SYSTEM }, ...history],
       stream: true, abortSignal: abort.signal,
-      temperature: 0.7, max_tokens: 1024,
+      temperature: 0.4, top_p: 0.9, min_p: 0.05, penalty_repeat: 1.1, max_tokens: 1024,
       chat_template_kwargs: { enable_thinking: false },
     });
     for await (const chunk of stream) {
