@@ -136,6 +136,14 @@ body.sheet-open .sheet{transform:none;visibility:visible;transition:transform 25
 .opt .ic{visibility:hidden;width:1.125rem;height:1.125rem;--ic-b:2}
 .opt[aria-pressed="true"] .ic{visibility:visible}
 .foot{font-size:.8125rem;line-height:1.3;color:var(--text-2);padding:.75rem .5rem 0}
+.h2k{padding-top:1rem}
+.keyrow{display:flex;gap:.5rem;padding:0 .5rem}
+.keyrow input{flex:1;min-width:0;font:400 1.0625rem/1.3 -apple-system,system-ui,sans-serif;color:var(--ink);background:var(--raised);border:1px solid var(--line);border-radius:14px;padding:.625rem .875rem;outline:none}
+.keyrow input::placeholder{color:var(--hint)}
+.keysave{min-height:2.75rem;padding:0 1rem;border-radius:14px;background:var(--ink);color:#000;font-weight:500;transition:transform 160ms var(--ease-out)}
+.keysave:active{transform:scale(.97)}
+.keydel{display:block;margin:.25rem .5rem 0;min-height:2.75rem;font-size:.9375rem;color:var(--err)}
+.keydel:disabled{opacity:.3}
 @media (prefers-reduced-motion:reduce){.msg{transition:opacity 200ms ease;transform:none}@starting-style{.msg{transform:none}}.thinking svg,.thinking path,.thinking span{animation:none}.thinking span{color:var(--text-2);-webkit-text-fill-color:currentColor;background:none}.sheet,.main{transition-duration:0ms}}
 </style>
 </head>
@@ -170,22 +178,21 @@ body.sheet-open .sheet{transform:none;visibility:visible;transition:transform 25
     <button id="moreBtn" aria-label="Mehr"><svg class="ic"><use href="#sf-ellipsis"/></svg></button>
   </div>
   <div class="menu" id="menu"><button id="delChat"><svg class="ic"><use href="#sf-trash"/></svg>Chat löschen</button></div>
-  <div class="progress" id="progress"><div class="bar"><i id="barFill"></i></div><p id="progText">Lade …</p></div>
 
   <main class="chat" id="chat">
     <div class="empty" id="empty">
       <svg viewBox="-42 -42 84 84" aria-hidden="true"><path transform="rotate(-9)" d="M0 -38 C9 -12 9 12 0 38 C-9 12 -9 -12 0 -38Z"/><path transform="rotate(14)" d="M-27 0 C-9 -5.5 9 -5.5 27 0 C9 5.5 -9 5.5 -27 0Z"/></svg>
       <b id="greet">Hallo</b>
-      <span>Läuft komplett auf deinem Gerät. Der erste Start lädt das Modell, danach geht es auch offline.</span>
+      <span>Qwen in der Cloud über OpenRouter. Zuerst im Modell-Menü deinen Schlüssel eintragen.</span>
     </div>
   </main>
 
-  <p class="note" id="stat">Aql kann Fehler machen.</p>
+  <p class="note" id="stat">Fragen gehen an OpenRouter · Aql kann Fehler machen.</p>
   <form class="composer" id="form">
     <div class="box">
       <textarea id="input" rows="1" placeholder="Frage stellen" enterkeyhint="send"></textarea>
       <div class="row-b">
-        <button type="button" class="chip" id="chip" aria-haspopup="dialog"><span id="chipName">MiniCPM5 1B</span><svg class="ic"><use href="#sf-chevron-down"/></svg></button>
+        <button type="button" class="chip" id="chip" aria-haspopup="dialog"><span id="chipName">Qwen 3.8 Flash</span><svg class="ic"><use href="#sf-chevron-down"/></svg></button>
         <button class="send" id="send" type="submit" aria-label="Senden"><span class="dot"><svg class="ic up"><use href="#sf-arrow-up"/></svg><svg class="ic stop"><use href="#sf-stop-fill"/></svg></span></button>
       </div>
     </div>
@@ -193,44 +200,57 @@ body.sheet-open .sheet{transform:none;visibility:visible;transition:transform 25
 </div>
 
 <div class="scrim" id="scrim"></div>
-<div class="sheet" id="sheet" role="dialog" aria-label="Modell wählen">
+<div class="sheet" id="sheet" role="dialog" aria-label="Modell und Schlüssel">
   <div class="grab" id="grab"><i></i></div>
   <h2>Modell</h2>
   <div class="seg" role="group" aria-label="Modell">
-    <button class="opt" data-model="cpm1" aria-pressed="true"><span><strong>MiniCPM5 1B</strong><small>0,7 GB · OpenBMB</small></span><svg class="ic"><use href="#sf-checkmark"/></svg></button>
-    <button class="opt" data-model="qwen08" aria-pressed="false"><span><strong>Qwen 3.5 0.8B</strong><small>0,5 GB · Alibaba</small></span><svg class="ic"><use href="#sf-checkmark"/></svg></button>
+    <button class="opt" data-model="flash" aria-pressed="true"><span><strong>Qwen 3.8 Flash</strong><small>Schnell und sehr günstig · Alibaba</small></span><svg class="ic"><use href="#sf-checkmark"/></svg></button>
+    <button class="opt" data-model="q27" aria-pressed="false"><span><strong>Qwen 3.8 27B</strong><small>Offenes Modell · günstig</small></span><svg class="ic"><use href="#sf-checkmark"/></svg></button>
+    <button class="opt" data-model="max" aria-pressed="false"><span><strong>Qwen 3.8 Max</strong><small>Stark bei schwierigen Fragen</small></span><svg class="ic"><use href="#sf-checkmark"/></svg></button>
+    <button class="opt" data-model="q4" aria-pressed="false"><span><strong>Qwen 4 Max</strong><small>Neuestes Modell · teurer</small></span><svg class="ic"><use href="#sf-checkmark"/></svg></button>
   </div>
-  <p class="foot">Mehr als etwa 0,7 GB hält Safari auf dem iPhone nicht aus.</p>
+  <h2 class="h2k">OpenRouter-Schlüssel</h2>
+  <form class="keyrow" id="keyForm">
+    <input id="keyIn" type="password" placeholder="sk-or-v1-…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <button class="keysave" type="submit">Speichern</button>
+  </form>
+  <p class="foot" id="keyState">Noch kein Schlüssel.</p>
+  <button class="keydel" id="keyDel" type="button">Schlüssel von diesem Gerät entfernen</button>
 </div>
 
 <script type="module">
-import { Wllama } from "./vendor/wllama/index.js";
-
 const MODELS = {
-  cpm1:   { name: "MiniCPM5 1B",   url: "https://huggingface.co/openbmb/MiniCPM5-1B-GGUF/resolve/main/MiniCPM5-1B-Q4_K_M.gguf" },
-  qwen08: { name: "Qwen 3.5 0.8B", url: "https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-Q4_K_M.gguf" },
+  flash: { name: "Qwen 3.8 Flash", slug: "qwen/qwen3.8-flash" },
+  q27:   { name: "Qwen 3.8 27B",   slug: "qwen/qwen3.8-27b" },
+  max:   { name: "Qwen 3.8 Max",   slug: "qwen/qwen3.8-max-0902" },
+  q4:    { name: "Qwen 4 Max",     slug: "qwen/qwen4-max" },
 };
-const N_CTX = 2048;
-const SYSTEM = "Du bist Aql, ein lokaler Assistent. Du duzt den Nutzer und antwortest immer auf Deutsch, kurz, klar und sachlich. Erst die Antwort, dann eine kurze Begründung. Wenn du etwas nicht sicher weißt, sag das. Code steht in Markdown-Codeblöcken.";
-const WASM = { default: new URL("./vendor/wllama/wasm/wllama.wasm", location.href).href };
-const COMPAT = { wasm: new URL("./vendor/wllama-compat/wllama.wasm", location.href).href };
-const NOTE = "Aql kann Fehler machen.";
+const API = "https://openrouter.ai/api/v1/chat/completions";
+const SYSTEM = "Du bist Aql, ein persönlicher Assistent. Du duzt den Nutzer und antwortest auf Deutsch, kurz, klar und sachlich. Erst die Antwort, dann eine kurze Begründung. Wenn du etwas nicht sicher weißt, sag das. Code steht in Markdown-Codeblöcken.";
+const NOTE = "Fragen gehen an OpenRouter · Aql kann Fehler machen.";
 
 const $ = (id) => document.getElementById(id);
-const chat = $("chat"), input = $("input"), send = $("send"), stat = $("stat"), sheet = $("sheet"), main = $("main");
-let choice = "cpm1", wllama = null, loaded = null, busy = false, abort = null, history = [], cur = null;
-window.__aql = { MODELS, state: () => ({ choice, loaded, busy }) };
+const chat = $("chat"), input = $("input"), send = $("send"), sheet = $("sheet"), main = $("main");
+const store = {
+  get: (k, d = null) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch {} },
+  del: (k) => { try { localStorage.removeItem(k); } catch {} },
+};
+let choice = MODELS[store.get("aql.model")] ? store.get("aql.model") : "flash";
+let busy = false, abort = null, history = [], cur = null;
+window.__aql = { MODELS, state: () => ({ choice, busy }) };
 
 const emptyEl = $("empty");
-const thinking = (label) => `<span class="thinking"><svg viewBox="-42 -42 84 84" aria-hidden="true"><g transform="rotate(-9)"><path class="a" d="M0 -38 C9 -12 9 12 0 38 C-9 12 -9 -12 0 -38Z"/></g><g transform="rotate(14)"><path class="b" d="M-27 0 C-9 -5.5 9 -5.5 27 0 C9 5.5 -9 5.5 -27 0Z"/></g></svg><span>${label}</span></span>`;
+const star = '<svg viewBox="-42 -42 84 84" aria-hidden="true"><g transform="rotate(-9)"><path class="a" d="M0 -38 C9 -12 9 12 0 38 C-9 12 -9 -12 0 -38Z"/></g><g transform="rotate(14)"><path class="b" d="M-27 0 C-9 -5.5 9 -5.5 27 0 C9 5.5 -9 5.5 -27 0Z"/></g></svg>';
+const thinking = (label) => `<span class="thinking">${star}<span>${label}</span></span>`;
 const h = new Date().getHours();
 $("greet").textContent = h < 5 ? "Gute Nacht" : h < 11 ? "Guten Morgen" : h < 18 ? "Hallo" : "Guten Abend";
 
 /* Verlauf (nur auf diesem Gerät) */
 const KEY = "aql.chats";
 let chats = [];
-try { chats = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch {}
-const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(chats)); } catch {} };
+try { chats = JSON.parse(store.get(KEY, "[]")); } catch {}
+const persist = () => store.set(KEY, JSON.stringify(chats));
 
 function esc(s) { return s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c])); }
 function renderList() {
@@ -297,8 +317,14 @@ function setMenu(on) { $("menu").classList.toggle("on", on); $("delChat").disabl
 $("moreBtn").addEventListener("click", (e) => { e.stopPropagation(); setMenu(!$("menu").classList.contains("on")); });
 document.addEventListener("click", (e) => { if (!e.target.closest("#menu")) setMenu(false); });
 
-/* Modell-Sheet */
-function setSheet(on) { document.body.classList.toggle("sheet-open", on); }
+/* Modell und Schlüssel */
+const getKey = () => store.get("aql.key", "");
+function keyState() {
+  const k = getKey();
+  $("keyState").textContent = k ? `Gespeichert (endet auf ${k.slice(-4)}). Bleibt nur auf diesem Gerät.` : "Noch kein Schlüssel. Er bleibt nur auf diesem Gerät.";
+  $("keyDel").disabled = !k;
+}
+function setSheet(on) { document.body.classList.toggle("sheet-open", on); if (on) keyState(); }
 $("chip").addEventListener("click", () => { if (!busy) setSheet(true); });
 $("scrim").addEventListener("click", () => setSheet(false));
 const grab = $("grab"); let drag = null;
@@ -311,22 +337,32 @@ const endDrag = () => {
   if (close) setSheet(false);
 };
 grab.addEventListener("pointerup", endDrag); grab.addEventListener("pointercancel", endDrag);
+function markChoice() {
+  document.querySelectorAll(".opt").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.model === choice)));
+  $("chipName").textContent = MODELS[choice].name;
+}
 document.querySelectorAll(".opt").forEach((b) => b.addEventListener("click", () => {
   if (busy) return;
-  choice = b.dataset.model;
-  document.querySelectorAll(".opt").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-  $("chipName").textContent = MODELS[choice].name;
-  stat.textContent = loaded && loaded !== choice ? "Modell wechselt beim nächsten Senden" : loaded ? `${MODELS[choice].name} bereit` : NOTE;
-  setSheet(false);
+  choice = b.dataset.model; store.set("aql.model", choice); markChoice(); setSheet(false);
 }));
+$("keyForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const v = $("keyIn").value.trim();
+  if (!v) return;
+  if (!/^sk-or-[A-Za-z0-9_-]{20,}$/.test(v)) { $("keyState").textContent = "Das sieht nicht wie ein OpenRouter-Schlüssel aus (sk-or-…)."; return; }
+  store.set("aql.key", v); $("keyIn").value = ""; keyState(); setSheet(false);
+  input.focus();
+});
+$("keyDel").addEventListener("click", () => { store.del("aql.key"); keyState(); });
+markChoice();
 
 function render(text) {
-  let t = text.replace(/<think>[\s\S]*?(<\/think>|$)/g, (m) => /^<think>\s*<\/think>$/.test(m.trim()) ? "" : "\u0000THINK\u0000");
+  let t = text.replace(/<think>[\s\S]*?(<\/think>|$)/g, "");
   const blocks = [];
   t = esc(t).replace(/```[a-zA-Z]*\n?([\s\S]*?)(```|$)/g, (_, code) => { blocks.push(code.replace(/\n$/, "")); return `\u0001${blocks.length - 1}\u0001`; });
   t = t.replace(/`([^`\n]+)`/g, "<code>$1</code>").replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>");
   t = t.replace(/\u0001(\d+)\u0001/g, (_, i) => `<pre>${blocks[+i]}</pre>`);
-  return t.replace(/\u0000THINK\u0000/g, thinking('denkt nach …')).trim();
+  return t.trim();
 }
 function add(cls, html) {
   $("empty")?.remove();
@@ -338,29 +374,41 @@ function add(cls, html) {
   return el;
 }
 
-async function ensureModel() {
-  if (wllama && loaded === choice) return;
-  if (wllama) { try { await wllama.exit(); } catch {} wllama = null; loaded = null; }
-  const prog = $("progress"), fill = $("barFill"), text = $("progText");
-  prog.classList.add("on");
-  const t0 = performance.now();
-  const sec = () => Math.round((performance.now() - t0) / 1000);
-  wllama = new Wllama(WASM, { allowOffline: true, suppressNativeLog: true });
-  wllama.setCompat(COMPAT);
-  let downloaded = false;
-  await wllama.loadModelFromUrl(MODELS[choice].url, {
-    n_ctx: N_CTX, n_batch: 512, n_ubatch: 256,
-    progressCallback: ({ loaded: l, total }) => {
-      const p = total ? l / total : 0;
-      fill.style.transform = `scaleX(${p})`;
-      text.textContent = `${Math.round(p * 100)} % · ${Math.round(l / 1e6)} von ${Math.round(total / 1e6)} MB · ${sec()} s`;
-      if (p >= 1 && !downloaded) { downloaded = true; text.textContent = `Download fertig · lädt in den Speicher …`; }
-    },
-  });
-  loaded = choice;
-  prog.classList.remove("on");
-  const gpu = wllama.isSupportWebGPU?.() ? "GPU" : "CPU";
-  stat.textContent = `${MODELS[choice].name} bereit · ${gpu} · ${sec()} s`;
+/* OpenRouter */
+async function ask(messages, onChunk, signal) {
+  let r;
+  try {
+    r = await fetch(API, {
+      method: "POST", signal,
+      headers: { Authorization: `Bearer ${getKey()}`, "Content-Type": "application/json", "X-Title": "Aql" },
+      body: JSON.stringify({ model: MODELS[choice].slug, messages, stream: true, temperature: 0.4, max_tokens: 2000, usage: { include: true } }),
+    });
+  } catch (e) {
+    if (e?.name === "AbortError") throw e;
+    throw new Error("Keine Verbindung zu OpenRouter. Netz prüfen.");
+  }
+  if (!r.ok) {
+    let m = ""; try { m = (await r.json())?.error?.message || ""; } catch {}
+    const why = { 401: "Schlüssel ungültig oder gelöscht.", 402: "Guthaben aufgebraucht. Bei OpenRouter aufladen.", 429: "Zu viele Anfragen. Kurz warten.", 400: "Anfrage abgelehnt." }[r.status] || `Fehler ${r.status}.`;
+    throw new Error(m ? `${why} (${m})` : why);
+  }
+  const reader = r.body.getReader(), dec = new TextDecoder();
+  let buf = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let i;
+    while ((i = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+      if (!line.startsWith("data:")) continue;
+      const d = line.slice(5).trim();
+      if (d === "[DONE]") return;
+      let j; try { j = JSON.parse(d); } catch { continue; }
+      if (j.error) throw new Error(j.error.message || "Fehler vom Anbieter.");
+      onChunk(j);
+    }
+  }
 }
 
 input.addEventListener("input", () => { input.style.height = "auto"; input.style.height = `${input.scrollHeight}px`; });
@@ -378,54 +426,46 @@ $("form").addEventListener("submit", async (e) => {
   if (busy) { abort?.abort(); return; }
   const q = input.value.trim();
   if (!q) return;
+  if (!getKey()) { setSheet(true); $("keyIn").focus(); return; }
   input.value = ""; input.style.height = "auto";
   add("user", esc(q));
   setBusy(true);
-  const bot = add("bot", thinking('lädt …'));
+  const bot = add("bot", thinking("denkt …"));
   let out = "", pushed = false;
+  const t0 = performance.now(); let first = 0, usage = null;
   try {
-    await ensureModel();
-    bot.innerHTML = thinking('denkt …');
     history.push({ role: "user", content: q }); pushed = true;
     abort = new AbortController();
-    const t0 = performance.now(); let first = 0, n = 0, tps = null;
-    const stream = await wllama.createChatCompletion({
-      messages: [{ role: "system", content: SYSTEM }, ...history],
-      stream: true, abortSignal: abort.signal,
-      temperature: 0.4, top_p: 0.9, min_p: 0.05, penalty_repeat: 1.1, max_tokens: 1024,
-      chat_template_kwargs: { enable_thinking: false },
-    });
-    for await (const chunk of stream) {
-      const d = chunk.choices?.[0]?.delta?.content || "";
-      if (d) { if (!first) first = performance.now(); out += d; n++; bot.innerHTML = render(out); chat.scrollTop = chat.scrollHeight; }
-      if (chunk.timings?.predicted_per_second) tps = chunk.timings.predicted_per_second;
-    }
-    if (!tps && first && n > 1) tps = (n - 1) / ((performance.now() - first) / 1000);
-    finish(bot, q, out, t0, first, tps, false);
+    await ask([{ role: "system", content: SYSTEM }, ...history.slice(-20)], (j) => {
+      if (j.usage) usage = j.usage;
+      const d = j.choices?.[0]?.delta?.content || "";
+      if (d) { if (!first) first = performance.now(); out += d; bot.innerHTML = render(out); chat.scrollTop = chat.scrollHeight; }
+    }, abort.signal);
+    if (!out) throw new Error("Das Modell hat nichts geantwortet. Anderes Modell versuchen.");
+    finish(bot, q, out, t0, first, usage, false);
   } catch (err) {
-    if (err?.name === "AbortError" || abort?.signal.aborted) { finish(bot, q, out, null, 0, null, true); }
+    if (err?.name === "AbortError" || abort?.signal.aborted) { finish(bot, q, out, t0, first, usage, true); }
     else {
       if (pushed) history.pop();
       bot.remove();
       add("error", `Fehler: ${esc(String(err?.message || err))}`);
-      $("progress").classList.remove("on");
     }
   } finally {
     abort = null; setBusy(false);
   }
 });
 
-function finish(bot, q, out, t0, first, tps, stopped) {
+function finish(bot, q, out, t0, first, usage, stopped) {
   if (stopped && !out) { history.pop(); bot.remove(); return; }
   history.push({ role: "assistant", content: out });
-  const parts = [];
-  if (t0 && first) parts.push(`Erstes Wort nach ${((first - t0) / 1000).toFixed(1)} s`);
-  if (tps) parts.push(`${tps.toFixed(1)} Token/s`);
-  if (t0) parts.push(`gesamt ${((performance.now() - t0) / 1000).toFixed(1)} s`);
+  const end = performance.now(), parts = [MODELS[choice].name];
+  if (first) parts.push(`Erstes Wort nach ${((first - t0) / 1000).toFixed(1)} s`);
+  if (usage?.completion_tokens && first && end - first > 300) parts.push(`${Math.round(usage.completion_tokens / ((end - first) / 1000))} Token/s`);
+  parts.push(`gesamt ${((end - t0) / 1000).toFixed(1)} s`);
+  if (typeof usage?.cost === "number") parts.push(`${(usage.cost * 100).toFixed(usage.cost * 100 < 0.1 ? 3 : 2).replace(".", ",")} ct`);
   if (stopped) parts.push("gestoppt");
   const meta = parts.join(" · ");
-  bot.innerHTML = render(out) + `<span class="meta">${meta}</span>`;
-  if (tps) stat.textContent = `${MODELS[choice].name} · ${tps.toFixed(1)} Token/s`;
+  bot.innerHTML = render(out) + `<span class="meta">${esc(meta)}</span>`;
   if (!cur) { cur = { id: Date.now().toString(36), title: q.slice(0, 48), ts: Date.now(), messages: [] }; chats.unshift(cur); }
   cur.messages.push({ role: "user", content: q }, { role: "assistant", content: out, meta });
   cur.ts = Date.now(); persist(); renderList();
