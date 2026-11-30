@@ -92,14 +92,14 @@ body.drawer-open .main::after{opacity:.3;pointer-events:auto}
 .msg pre code{background:none;padding:0;font:inherit}
 .msg.error{color:var(--err);background:var(--err-bg);border:1px solid var(--err-line);border-radius:1rem;padding:.75rem 1rem;font:400 .9375rem/1.4 var(--sans)}
 .thinking{display:inline-flex;align-items:center;gap:.5rem;font:400 1rem/1.3 var(--sans);color:var(--text-2)}
-.thinking svg{width:1.25rem;height:1.25rem;fill:var(--ink);overflow:visible;animation:spin 3.2s cubic-bezier(.65,0,.35,1) infinite}
-.thinking path{transform-box:fill-box;transform-origin:center}
-.thinking .a{animation:ta 1.6s ease-in-out infinite}
-.thinking .b{animation:tb 1.6s ease-in-out infinite}
-.thinking span{background:linear-gradient(90deg,var(--text-2) 40%,#fff 50%,var(--text-2) 60%) 100% 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:shim 2s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
-@keyframes ta{50%{transform:scaleY(.55)}}
-@keyframes tb{50%{transform:scaleX(.55)}}
+.thinking svg{width:1.25rem;height:1.25rem;fill:var(--ink);overflow:visible}
+.thinking path,.thinking circle{transform-box:fill-box;transform-origin:center}
+.thinking .c1{animation:c1 2.6s infinite}
+.thinking .c2{animation:c2 2.6s infinite}
+.thinking .cc{animation:cc 2.6s ease-in-out infinite}
+@keyframes c1{0%,8%{transform:scale(0) rotate(-90deg)}30%{transform:scale(1) rotate(0);animation-timing-function:cubic-bezier(.34,1.3,.64,1)}62%{transform:scale(1)}84%,100%{transform:scale(0) rotate(90deg)}}
+@keyframes c2{0%,14%{transform:scale(0) rotate(90deg)}36%{transform:scale(1) rotate(0);animation-timing-function:cubic-bezier(.34,1.3,.64,1)}62%{transform:scale(1)}84%,100%{transform:scale(0) rotate(-90deg)}}
+@keyframes cc{0%,100%{transform:scale(1)}15%{transform:scale(1.4)}40%{transform:scale(.7)}84%{transform:scale(.7)}92%{transform:scale(1.3)}}
 @keyframes shim{to{background-position:0 0}}
 
 .note{font-size:.8125rem;line-height:1.3;color:var(--text-2);padding:.25rem var(--pad) .5rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -141,7 +141,7 @@ body.sheet-open .sheet{transform:none;visibility:visible;transition:transform 25
 .foot{font-size:.8125rem;line-height:1.3;color:var(--text-2);padding:.75rem .5rem 0}
 .keydel{display:block;margin:.25rem .5rem 0;min-height:2.75rem;font-size:.9375rem;color:var(--err)}
 .keydel:disabled{opacity:.3}
-@media (prefers-reduced-motion:reduce){.msg{transition:opacity 200ms ease;transform:none}@starting-style{.msg{transform:none}}.thinking svg,.thinking path,.thinking span{animation:none}.thinking span{color:var(--text-2);-webkit-text-fill-color:currentColor;background:none}.sheet,.main{transition-duration:0ms}}
+@media (prefers-reduced-motion:reduce){.msg{transition:opacity 200ms ease;transform:none}@starting-style{.msg{transform:none}}.thinking path,.thinking circle,.thinking span{animation:none}.thinking span{color:var(--text-2);-webkit-text-fill-color:currentColor;background:none}.sheet,.main{transition-duration:0ms}}
 </style>
 </head>
 <body>
@@ -239,7 +239,7 @@ let busy = false, abort = null, history = [], cur = null;
 window.__aql = { MODELS, state: () => ({ choice, busy }) };
 
 const emptyEl = $("empty");
-const star = '<svg viewBox="-42 -42 84 84" aria-hidden="true"><g transform="rotate(-9)"><path class="a" d="M0 -38 C9 -12 9 12 0 38 C-9 12 -9 -12 0 -38Z"/></g><g transform="rotate(14)"><path class="b" d="M-27 0 C-9 -5.5 9 -5.5 27 0 C9 5.5 -9 5.5 -27 0Z"/></g></svg>';
+const star = '<svg viewBox="-42 -42 84 84" aria-hidden="true"><g transform="rotate(-9)"><path class="c1" d="M0 -38 C9 -12 9 12 0 38 C-9 12 -9 -12 0 -38Z"/></g><g transform="rotate(14)"><path class="c2" d="M-27 0 C-9 -5.5 9 -5.5 27 0 C9 5.5 -9 5.5 -27 0Z"/></g><circle class="cc" cx="0" cy="0" r="4.5"/></svg>';
 const thinking = (label) => `<span class="thinking">${star}<span>${label}</span></span>`;
 const hr = new Date().getHours();
 $("greet").textContent = hr < 5 ? "Gute Nacht" : hr < 11 ? "Guten Morgen" : hr < 18 ? "Hallo" : "Guten Abend";
