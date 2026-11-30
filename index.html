@@ -17,7 +17,7 @@
   color-scheme:dark;
   /* Grautöne aus der Claude-iOS-App (aus Screenshots gemessen) */
   --page:#151515;--drawer:#111111;--field:#333333;--circle:#444444;--bubble:#2c2c2a;--row:#404040;--press:rgba(255,255,255,.06);
-  --ink:#f9f9f7;--label:#c2c2b8;--text-2:#91908e;--hint:#7a7977;--line:rgba(255,255,255,.08);--sheet:rgba(44,44,43,.68);
+  --ink:#f9f9f7;--label:#c2c2b8;--text-2:#91908e;--hint:#7a7977;--line:rgba(255,255,255,.08);--sheet:rgba(44,44,43,.3);--g-field:rgba(51,51,51,.3);--g-circle:rgba(68,68,68,.3);--g-bubble:rgba(44,44,42,.3);--blur:blur(28px) saturate(1.8);
   --err:#ff9ea1;--err-bg:#2d0607;--err-line:#4d0408;
   --code-bg:#1e1f22;--code:#bcbec4;
   --ease-out:cubic-bezier(0.23,1,0.32,1);
@@ -32,7 +32,7 @@ html,body{height:100%;overflow:hidden;color-scheme:dark;background:var(--drawer)
 body{font:400 1.0625rem/1.3 var(--sans);color:var(--ink)}
 button,[role="button"]{touch-action:manipulation;user-select:none;-webkit-user-select:none;font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .ic{width:1.25rem;height:1.25rem;display:block;--ic-b:2}
-.circle{width:2.75rem;height:2.75rem;flex:none;border-radius:50%;background:var(--circle);display:grid;place-items:center;transition:transform 160ms var(--ease-out),opacity 160ms ease}
+.circle{width:2.75rem;height:2.75rem;flex:none;border-radius:50%;background:var(--g-circle);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);display:grid;place-items:center;transition:transform 160ms var(--ease-out),opacity 160ms ease}
 .circle:active{transform:scale(.97);opacity:.7}
 
 /* Seitenleiste */
@@ -66,7 +66,7 @@ body.drawer-open .main{transform:translateX(var(--dw));border-radius:2.5rem 0 0 
 body.drawer-open .main::after{opacity:.3;pointer-events:auto}
 .fade{position:absolute;top:0;left:0;right:0;height:calc(env(safe-area-inset-top,0px) + 4.5rem);background:linear-gradient(var(--page) 40%,transparent);pointer-events:none;z-index:5}
 .hb{position:absolute;top:var(--top);left:1rem;z-index:6}
-.hp{position:absolute;top:var(--top);right:1rem;z-index:6;display:flex;height:2.75rem;border-radius:1.375rem;background:var(--circle)}
+.hp{position:absolute;top:var(--top);right:1rem;z-index:6;display:flex;height:2.75rem;border-radius:1.375rem;background:var(--g-circle);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
 .hp button{width:2.75rem;height:2.75rem;display:grid;place-items:center;border-radius:50%;transition:transform 160ms var(--ease-out),opacity 160ms ease}
 .hp button:active{transform:scale(.97);opacity:.6}
 .hp button:disabled{opacity:.3}
@@ -83,7 +83,7 @@ body.drawer-open .main::after{opacity:.3;pointer-events:auto}
 .empty span{font-size:.9375rem;line-height:1.35;color:var(--text-2);max-width:18rem}
 .msg{max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere;opacity:1;transform:none;transition:opacity 200ms var(--ease-out),transform 200ms var(--ease-out)}
 @starting-style{.msg{opacity:0;transform:translateY(8px)}}
-.msg.user{align-self:flex-end;background:var(--bubble);border-radius:1.5rem;padding:.75rem 1rem;max-width:85%}
+.msg.user{align-self:flex-end;background:var(--g-bubble);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-radius:1.5rem;padding:.75rem 1rem;max-width:85%}
 .msg.bot{align-self:stretch;font-family:var(--serif);font-size:1.125rem;line-height:1.55}
 .msg .meta{display:block;margin-top:.75rem;font:400 .75rem/1.3 var(--sans);color:var(--text-2);font-variant-numeric:tabular-nums;white-space:normal}
 .msg b{font-weight:600}
@@ -103,8 +103,8 @@ body.drawer-open .main::after{opacity:.3;pointer-events:auto}
 @keyframes shim{to{background-position:0 0}}
 
 .note{font-size:.8125rem;line-height:1.3;color:var(--text-2);padding:.25rem var(--pad) .5rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.composer{padding:0 max(.75rem,calc((100% - 48rem)/2)) calc(env(safe-area-inset-bottom,0px) + .5rem)}
-.box{display:flex;align-items:flex-end;gap:.5rem;background:var(--field);border-radius:1.75rem;padding:.375rem}
+.composer{transition:opacity 250ms var(--ease-out);padding:0 max(.75rem,calc((100% - 48rem)/2)) calc(env(safe-area-inset-bottom,0px) + .5rem)}
+.box{display:flex;align-items:flex-end;gap:.5rem;background:var(--g-field);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-radius:1.75rem;padding:.375rem}
 textarea{flex:1;min-width:0;resize:none;font:400 1.0625rem/1.3 var(--sans);color:var(--ink);background:none;border:0;padding:.625rem .25rem;min-height:2.75rem;max-height:10rem;outline:none}
 textarea::placeholder{color:var(--hint)}
 .send{width:2.75rem;height:2.75rem;flex:none;border-radius:50%;background:var(--ink);color:#151515;display:grid;place-items:center;transition:transform 160ms var(--ease-out),opacity 160ms ease}
@@ -118,6 +118,7 @@ textarea::placeholder{color:var(--hint)}
 /* Einstellungen-Sheet */
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity 250ms var(--ease-out);z-index:10}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:11;max-width:48rem;margin:0 auto;background:var(--sheet);-webkit-backdrop-filter:blur(28px) saturate(1.8);backdrop-filter:blur(28px) saturate(1.8);border-radius:1.5rem 1.5rem 0 0;padding:0 1rem calc(env(safe-area-inset-bottom,0px) + 1rem);transform:translateY(100%);visibility:hidden;transition:transform 250ms var(--ease-out),visibility 0s 250ms}
+body.sheet-open .composer{opacity:0}
 body.sheet-open .scrim{opacity:1;pointer-events:auto}
 body.sheet-open .sheet{transform:none;visibility:visible;transition:transform 250ms var(--ease-out),visibility 0s}
 .grab{height:1.5rem;display:grid;place-items:center;touch-action:none;cursor:grab}
@@ -134,7 +135,7 @@ body.sheet-open .sheet{transform:none;visibility:visible;transition:transform 25
 .opt .ic{visibility:hidden;width:1.125rem;height:1.125rem;--ic-b:2}
 .opt[aria-pressed="true"] .ic{visibility:visible}
 .keyrow{display:flex;gap:.5rem;padding:0 .5rem}
-.keyrow input{flex:1;min-width:0;font:400 1.0625rem/1.3 var(--sans);color:var(--ink);background:var(--field);border:0;border-radius:1rem;padding:.75rem 1rem;outline:none}
+.keyrow input{flex:1;min-width:0;font:400 1.0625rem/1.3 var(--sans);color:var(--ink);background:var(--g-field);border:0;border-radius:1rem;padding:.75rem 1rem;outline:none}
 .keyrow input::placeholder{color:var(--hint)}
 .keysave{min-height:2.75rem;padding:0 1.25rem;border-radius:1rem;background:var(--ink);color:#151515;font-weight:500;transition:transform 160ms var(--ease-out)}
 .keysave:active{transform:scale(.97)}
@@ -212,7 +213,7 @@ body.sheet-open .sheet{transform:none;visibility:visible;transition:transform 25
   </form>
   <p class="foot" id="keyState">Noch kein Schlüssel.</p>
   <button class="keydel" id="keyDel" type="button">Schlüssel von diesem Gerät entfernen</button>
-  <p class="foot">Version 11 · Fragen gehen an OpenRouter</p>
+  <p class="foot">Version 12 · Fragen gehen an OpenRouter</p>
 </div>
 
 <script type="module">
