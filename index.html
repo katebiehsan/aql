@@ -17,7 +17,7 @@
   color-scheme:dark;
   /* Grautöne aus der Claude-iOS-App (aus Screenshots gemessen) */
   --page:#1c1c1e;--drawer:#161618;--field:#333333;--circle:#444444;--bubble:#2c2c2a;--row:#404040;--press:rgba(255,255,255,.06);
-  --ink:#f9f9f7;--label:#c2c2b8;--text-2:#91908e;--hint:#7a7977;--line:rgba(255,255,255,.08);--sheet:rgba(44,44,43,.3);--g-field:rgba(51,51,51,.3);--g-circle:rgba(68,68,68,.3);--g-bubble:rgba(44,44,42,.3);--blur:blur(28px) saturate(1.8);
+  --ink:#f9f9f7;--label:#c2c2b8;--text-2:#91908e;--hint:#7a7977;--line:rgba(255,255,255,.08);--sheet:rgba(44,44,43,.3);--g-field:rgba(110,110,112,.26);--g-circle:rgba(110,110,112,.26);--rim:inset 0 0 0 1px rgba(255,255,255,.12),inset 0 1px 0 rgba(255,255,255,.2),0 6px 20px rgba(0,0,0,.28);--g-bubble:rgba(44,44,42,.3);--blur:blur(14px) saturate(1.8) brightness(1.15);
   --err:#ff9ea1;--err-bg:#2d0607;--err-line:#4d0408;
   --code-bg:#1e1f22;--code:#bcbec4;
   --ease-out:cubic-bezier(0.23,1,0.32,1);
@@ -32,7 +32,7 @@ html,body{height:100%;overflow:hidden;color-scheme:dark;background:var(--drawer)
 body{font:400 1.0625rem/1.3 var(--sans);color:var(--ink)}
 button,[role="button"]{touch-action:manipulation;user-select:none;-webkit-user-select:none;font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .ic{width:1.25rem;height:1.25rem;display:block;--ic-b:2}
-.circle{width:2.75rem;height:2.75rem;flex:none;border-radius:50%;background:var(--g-circle);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);display:grid;place-items:center;transition:transform 160ms var(--ease-out),opacity 160ms ease}
+.circle{width:2.75rem;height:2.75rem;flex:none;border-radius:50%;background:var(--g-circle);box-shadow:var(--rim);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);display:grid;place-items:center;transition:transform 160ms var(--ease-out),opacity 160ms ease}
 .circle:active{transform:scale(.97);opacity:.7}
 
 /* Seitenleiste */
@@ -66,7 +66,7 @@ body.drawer-open .main{transform:translateX(var(--dw));border-radius:2.5rem 0 0 
 body.drawer-open .main::after{opacity:.3;pointer-events:auto}
 .fade{position:absolute;top:0;left:0;right:0;height:calc(env(safe-area-inset-top,0px) + 4.5rem);background:linear-gradient(var(--page) 40%,transparent);pointer-events:none;z-index:5}
 .hb{position:absolute;top:var(--top);left:1rem;z-index:6}
-.hp{position:absolute;top:var(--top);right:1rem;z-index:6;display:flex;height:2.75rem;border-radius:1.375rem;background:var(--g-circle);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.hp{position:absolute;top:var(--top);right:1rem;z-index:6;display:flex;height:2.75rem;border-radius:1.375rem;background:var(--g-circle);box-shadow:var(--rim);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
 .hp button{width:2.75rem;height:2.75rem;display:grid;place-items:center;border-radius:50%;transition:transform 160ms var(--ease-out),opacity 160ms ease}
 .hp button:active{transform:scale(.97);opacity:.6}
 .hp button:disabled{opacity:.3}
@@ -76,7 +76,7 @@ body.drawer-open .main::after{opacity:.3;pointer-events:auto}
 .menu button:active{background:var(--press)}
 .menu button:disabled{opacity:.3}
 
-.chat{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:calc(env(safe-area-inset-top,0px) + 4.5rem) var(--pad) 1.5rem;display:flex;flex-direction:column;gap:1.5rem}
+.chat{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:calc(env(safe-area-inset-top,0px) + 4.5rem) var(--pad) calc(var(--ch,4.5rem) + env(safe-area-inset-bottom,0px) + 1.5rem);display:flex;flex-direction:column;gap:1.5rem}
 .empty{margin:auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:.5rem;padding-bottom:2rem}
 .empty svg{width:2.5rem;height:2.5rem;margin-bottom:.75rem;fill:var(--ink)}
 .empty b{font:500 2.125rem/1.2 var(--serif);letter-spacing:-.01em}
@@ -103,8 +103,8 @@ body.drawer-open .main::after{opacity:.3;pointer-events:auto}
 @keyframes shim{to{background-position:0 0}}
 
 .note{font-size:.8125rem;line-height:1.3;color:var(--text-2);padding:.25rem var(--pad) .5rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.composer{transition:opacity 250ms var(--ease-out);padding:0 max(.75rem,calc((100% - 48rem)/2)) calc(env(safe-area-inset-bottom,0px) + .5rem)}
-.box{display:flex;align-items:flex-end;gap:.5rem;background:var(--g-field);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-radius:1.75rem;padding:.375rem}
+.composer{position:absolute;left:0;right:0;bottom:0;z-index:6;transition:opacity 250ms var(--ease-out);padding:0 max(.75rem,calc((100% - 48rem)/2)) calc(env(safe-area-inset-bottom,0px) + .5rem)}
+.box{display:flex;align-items:flex-end;gap:.5rem;background:var(--g-field);box-shadow:var(--rim);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-radius:1.75rem;padding:.375rem}
 textarea{flex:1;min-width:0;resize:none;font:400 1.0625rem/1.3 var(--sans);color:var(--ink);background:none;border:0;padding:.625rem .25rem;min-height:2.75rem;max-height:10rem;outline:none}
 textarea::placeholder{color:var(--hint)}
 .send{width:2.75rem;height:2.75rem;flex:none;border-radius:50%;background:var(--ink);color:#151515;display:grid;place-items:center;transition:transform 160ms var(--ease-out),opacity 160ms ease}
@@ -213,7 +213,7 @@ body.sheet-open .sheet{transform:none;visibility:visible;transition:transform 25
   </form>
   <p class="foot" id="keyState">Noch kein Schlüssel.</p>
   <button class="keydel" id="keyDel" type="button">Schlüssel von diesem Gerät entfernen</button>
-  <p class="foot">Version 13 · Fragen gehen an OpenRouter</p>
+  <p class="foot">Version 14 · Fragen gehen an OpenRouter</p>
 </div>
 
 <script type="module">
@@ -233,7 +233,8 @@ const store = {
   set: (k, v) => { try { localStorage.setItem(k, v); } catch {} },
   del: (k) => { try { localStorage.removeItem(k); } catch {} },
 };
-try { navigator.storage?.persist?.(); } catch {}
+try { new ResizeObserver(() => document.documentElement.style.setProperty("--ch", $("form").offsetHeight + "px")).observe($("form"));
+navigator.storage?.persist?.(); } catch {}
 let choice = MODELS[store.get("aql.model")] ? store.get("aql.model") : "flash";
 let busy = false, abort = null, history = [], cur = null;
 window.__aql = { MODELS, state: () => ({ choice, busy }) };
