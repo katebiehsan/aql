@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="KI-Test">
+<title>KI-Test</title>
+<style>
+:root{
+  color-scheme:dark;
+  --page:#000000;--surface:#1c1c1e;--raised:#2c2c2e;--line:#38383a;--line-soft:rgba(84,84,88,.6);
+  --ink:#ffffff;--text-2:rgba(235,235,245,.6);--hint:rgba(235,235,245,.3);
+  --ok:#59f3a6;--err:#ff9ea1;--err-bg:#2d0607;--err-line:#4d0408;
+  --code-bg:#1e1f22;--code:#bcbec4;
+  --ease-out:cubic-bezier(0.23,1,0.32,1);
+}
+*{box-sizing:border-box;margin:0}
+html{color-scheme:dark;background:var(--page);-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+body{font:400 1.0625rem/1.5 -apple-system,system-ui,sans-serif;color:var(--ink);background:var(--page)}
+button,[role="button"]{touch-action:manipulation;user-select:none;-webkit-user-select:none;font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.app{height:100dvh;display:flex;flex-direction:column;max-width:48rem;margin:0 auto}
+
+.header{padding:calc(env(safe-area-inset-top,0px) + .75rem) 1rem .75rem;border-bottom:1px solid var(--line-soft);display:flex;flex-direction:column;gap:.75rem}
+.top{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
+h1{font-size:1.0625rem;font-weight:600;letter-spacing:-.01em}
+.stat{font-size:.8125rem;color:var(--text-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+.seg{display:flex;border:1px solid var(--line);border-radius:999px;padding:.125rem}
+.seg button{flex:1;min-height:2.75rem;padding:0 .75rem;border-radius:999px;font-size:.9375rem;font-weight:500;color:var(--text-2);transition:transform 160ms var(--ease-out),background-color 160ms ease,color 160ms ease}
+.seg button[aria-pressed="true"]{background:var(--raised);color:var(--ink)}
+.seg button:active{transform:scale(.97)}
+.seg button small{display:block;font-size:.75rem;font-weight:400;color:var(--text-2);line-height:1.2}
+
+.progress{display:none;flex-direction:column;gap:.375rem}
+.progress.on{display:flex}
+.bar{height:2px;background:var(--raised);border-radius:2px;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:var(--ink);transform-origin:left;transform:scaleX(0);transition:transform 200ms var(--ease-out)}
+.progress p{font-size:.8125rem;color:var(--text-2);font-variant-numeric:tabular-nums}
+
+.chat{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:1rem;display:flex;flex-direction:column;gap:1.25rem}
+.empty{margin:auto;text-align:center;color:var(--text-2);max-width:20rem;display:flex;flex-direction:column;gap:.5rem}
+.empty b{color:var(--ink);font-weight:600;font-size:1.25rem;letter-spacing:-.01em}
+.msg{max-width:100%;white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere;opacity:1;transform:none;transition:opacity 200ms var(--ease-out),transform 200ms var(--ease-out)}
+@starting-style{.msg{opacity:0;transform:translateY(8px)}}
+.msg.user{align-self:flex-end;background:var(--raised);border-radius:1rem;padding:.5rem .875rem;max-width:85%}
+.msg.bot{align-self:stretch}
+.msg .meta{display:block;margin-top:.375rem;font-size:.75rem;color:var(--text-2);font-variant-numeric:tabular-nums;white-space:normal}
+.msg pre{background:var(--code-bg);color:var(--code);border-radius:.75rem;padding:.75rem;margin:.5rem 0;overflow-x:auto;white-space:pre;font:400 .8125rem/1.5 "JetBrains Mono",ui-monospace,Menlo,monospace}
+.msg.error{color:var(--err);background:var(--err-bg);border:1px solid var(--err-line);border-radius:.75rem;padding:.75rem;font-size:.9375rem}
+.think{color:var(--text-2);font-size:.9375rem}
+
+.composer{padding:.75rem 1rem calc(env(safe-area-inset-bottom,0px) + .75rem);border-top:1px solid var(--line-soft);display:flex;gap:.5rem;align-items:flex-end}
+textarea{flex:1;resize:none;font:400 1.0625rem/1.3 -apple-system,system-ui,sans-serif;color:var(--ink);background:var(--raised);border:1px solid var(--line);border-radius:1.25rem;padding:.625rem .875rem;min-height:2.75rem;max-height:10rem;outline:none}
+textarea::placeholder{color:var(--hint)}
+.send{min-width:2.75rem;height:2.75rem;padding:0 1rem;border-radius:14px;background:var(--ink);color:#000;font-weight:500;transition:transform 160ms var(--ease-out),opacity 160ms ease}
+.send:active{transform:scale(.97)}
+.send:disabled{opacity:.3}
+.send.stop{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){.msg{transition:opacity 200ms ease;transform:none}@starting-style{.msg{transform:none}}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="header">
+    <div class="top">
+      <h1>KI-Test</h1>
+      <span class="stat" id="stat">kein Modell geladen</span>
+    </div>
+    <div class="seg" role="group" aria-label="Modell">
+      <button data-model="minicpm" aria-pressed="false">MiniCPM5 1B<small>ca. 700 MB · Code</small></button>
+      <button data-model="minicpm2" aria-pressed="true">MiniCPM5 2B<small>ca. 1,6 GB · stärker</small></button>
+      <button data-model="qwen" aria-pressed="false">Qwen 3 1.7B<small>ca. 1 GB · Allrounder</small></button>
+    </div>
+    <div class="progress" id="progress"><div class="bar"><i id="barFill"></i></div><p id="progText">Lade …</p></div>
+  </header>
+
+  <main class="chat" id="chat">
+    <div class="empty" id="empty">
+      <b>Lokale KI im Browser</b>
+      <span>Modell wählen und eine Frage schicken. Der erste Start lädt das Modell, danach liegt es im Speicher.</span>
+    </div>
+  </main>
+
+  <form class="composer" id="form">
+    <textarea id="input" rows="1" placeholder="Frage stellen" enterkeyhint="send"></textarea>
+    <button class="send" id="send" type="submit" aria-label="Senden">↑</button>
+  </form>
+</div>
+
+<script type="module">
+import { prebuiltAppConfig, CreateWebWorkerMLCEngine } from "https://esm.run/@mlc-ai/web-llm@0.2.89";
+
+const HF = "https://huggingface.co/CharlZKP/MiniCPM5-1B-MLC/resolve/main";
+const MODELS = {
+  minicpm: {
+    name: "MiniCPM5 1B",
+    f16: { model_id: "MiniCPM5-1B-q4f16_am-MLC", model: `${HF}/MiniCPM5-1B-q4f16_am-MLC`, model_lib: `${HF}/libs/MiniCPM5-1B-q4f16_am_cs1k-webgpu.wasm`, vram_required_MB: 884.27, low_resource_required: true, overrides: { context_window_size: 4096 }, required_features: ["shader-f16"] },
+    f32: { model_id: "MiniCPM5-1B-q4f32_am-MLC", model: `${HF}/MiniCPM5-1B-q4f32_am-MLC`, model_lib: `${HF}/libs/MiniCPM5-1B-q4f32_am_cs1k-webgpu.wasm`, vram_required_MB: 984.94, low_resource_required: true, overrides: { context_window_size: 4096 } },
+  },
+  minicpm2: { name: "MiniCPM5 2B", f16: "MiniCPM5-2B-q4f16_1-MLC", f32: "MiniCPM5-2B-q4f32_1-MLC" },
+  qwen: { name: "Qwen 3 1.7B", f16: "Qwen3-1.7B-q4f16_1-MLC", f32: "Qwen3-1.7B-q4f32_1-MLC" },
+};
+const SYSTEM = "Du bist ein hilfreicher Assistent. Antworte immer auf Deutsch, kurz und klar. Code steht in Markdown-Codeblöcken.";
+
+const $ = (id) => document.getElementById(id);
+const chat = $("chat"), input = $("input"), send = $("send"), stat = $("stat");
+let choice = "minicpm2", engine = null, loadedId = null, busy = false, stopFlag = false, history = [];
+
+const appConfig = { ...prebuiltAppConfig, model_list: [...prebuiltAppConfig.model_list, MODELS.minicpm.f16, MODELS.minicpm.f32] };
+
+async function hasF16() {
+  try { const a = await navigator.gpu?.requestAdapter(); return !!a?.features.has("shader-f16"); } catch { return false; }
+}
+function modelId(f16) {
+  const m = MODELS[choice]; const v = f16 ? m.f16 : m.f32;
+  if (!v) throw new Error(`${m.name} braucht WebGPU mit shader-f16, das dieses Gerät nicht meldet. Nimm MiniCPM5 1B oder Qwen.`);
+  return typeof v === "string" ? v : v.model_id;
+}
+
+document.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => {
+  if (busy) return;
+  choice = b.dataset.model;
+  document.querySelectorAll(".seg button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  history = [];
+  stat.textContent = loadedId ? "Modell wechselt beim nächsten Senden" : "kein Modell geladen";
+}));
+
+function esc(s) { return s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c])); }
+function render(text) {
+  let t = text.replace(/<think>[\s\S]*?(<\/think>|$)/g, (m) => m.trim() === "<think></think>" ? "" : "\u0000THINK\u0000");
+  t = esc(t).replace(/```[a-zA-Z]*\n?([\s\S]*?)(```|$)/g, (_, code) => `<pre>${code.replace(/\n$/, "")}</pre>`);
+  return t.replace(/\u0000THINK\u0000/g, '<span class="think">denkt nach …</span>').trim();
+}
+function add(cls, html) {
+  $("empty")?.remove();
+  const el = document.createElement("div");
+  el.className = `msg ${cls}`;
+  el.innerHTML = html;
+  chat.appendChild(el);
+  chat.scrollTop = chat.scrollHeight;
+  return el;
+}
+
+async function ensureEngine() {
+  const f16 = await hasF16();
+  const id = modelId(f16);
+  if (engine && loadedId === id) return;
+  const prog = $("progress"), fill = $("barFill"), text = $("progText");
+  prog.classList.add("on");
+  const t0 = performance.now();
+  const onProgress = (r) => {
+    fill.style.transform = `scaleX(${r.progress || 0})`;
+    const mb = /([\d.]+)MB/.exec(r.text);
+    text.textContent = `${Math.round((r.progress || 0) * 100)} %${mb ? ` · ${mb[1]} MB` : ""} · ${Math.round((performance.now() - t0) / 1000)} s`;
+  };
+  if (!engine) {
+    engine = await CreateWebWorkerMLCEngine(new Worker(new URL("./worker.js", import.meta.url), { type: "module" }), id, { appConfig, initProgressCallback: onProgress });
+  } else {
+    engine.setInitProgressCallback(onProgress);
+    await engine.reload(id);
+  }
+  loadedId = id;
+  prog.classList.remove("on");
+  stat.textContent = `${MODELS[choice].name} bereit · Laden ${Math.round((performance.now() - t0) / 1000)} s${f16 ? "" : " · f32"}`;
+}
+
+input.addEventListener("input", () => { input.style.height = "auto"; input.style.height = `${input.scrollHeight}px`; });
+input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("form").requestSubmit(); } });
+
+$("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (busy) { stopFlag = true; engine?.interruptGenerate(); return; }
+  const q = input.value.trim();
+  if (!q) return;
+  if (!navigator.gpu) { add("error", "Dieser Browser hat kein WebGPU. Auf iPhone und iPad braucht es iOS 26 oder neuer."); return; }
+  input.value = ""; input.style.height = "auto";
+  add("user", esc(q));
+  busy = true; stopFlag = false;
+  send.textContent = "Stopp"; send.classList.add("stop");
+  const bot = add("bot", '<span class="think">lädt …</span>');
+  try {
+    await ensureEngine();
+    history.push({ role: "user", content: q });
+    const sys = choice === "qwen" ? `${SYSTEM} /no_think` : SYSTEM;
+    const t0 = performance.now(); let first = 0, out = "", tps = null, n = 0;
+    const extra = choice.startsWith("minicpm") ? { extra_body: { enable_thinking: false } } : {};
+    const stream = await engine.chat.completions.create({ ...extra, messages: [{ role: "system", content: sys }, ...history], stream: true, stream_options: { include_usage: true }, temperature: 0.7, max_tokens: 1024 });
+    for await (const chunk of stream) {
+      const d = chunk.choices?.[0]?.delta?.content || "";
+      if (d) { if (!first) first = performance.now(); out += d; n++; bot.innerHTML = render(out); chat.scrollTop = chat.scrollHeight; }
+      if (chunk.usage?.extra?.decode_tokens_per_s) tps = chunk.usage.extra.decode_tokens_per_s;
+    }
+    const total = (performance.now() - t0) / 1000;
+    if (!tps && first) tps = n / ((performance.now() - first) / 1000);
+    history.push({ role: "assistant", content: out });
+    const meta = `Erstes Wort nach ${first ? ((first - t0) / 1000).toFixed(1) : "–"} s · ${tps ? tps.toFixed(1) : "–"} Wörter/s · gesamt ${total.toFixed(1)} s${stopFlag ? " · gestoppt" : ""}`;
+    bot.innerHTML = render(out) + `<span class="meta">${meta}</span>`;
+    stat.textContent = `${MODELS[choice].name} · ${tps ? tps.toFixed(1) : "–"} Wörter/s`;
+  } catch (err) {
+    bot.remove();
+    add("error", `Fehler: ${esc(String(err?.message || err))}`);
+    $("progress").classList.remove("on");
+  } finally {
+    busy = false; send.textContent = "↑"; send.classList.remove("stop");
+  }
+});
+</script>
+</body>
