@@ -32,8 +32,8 @@ button,[role="button"]{touch-action:manipulation;user-select:none;-webkit-user-s
 h1{font-size:1.0625rem;font-weight:600;letter-spacing:-.01em}
 .stat{font-size:.8125rem;color:var(--text-2);font-variant-numeric:tabular-nums;white-space:nowrap}
 
-.seg{display:flex;border:1px solid var(--line);border-radius:999px;padding:.125rem}
-.seg button{flex:1;min-height:2.75rem;padding:0 .75rem;border-radius:999px;font-size:.9375rem;font-weight:500;color:var(--text-2);transition:transform 160ms var(--ease-out),background-color 160ms ease,color 160ms ease}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:.25rem;border:1px solid var(--line);border-radius:1.25rem;padding:.25rem}
+.seg button{min-height:2.75rem;padding:.375rem .75rem;border-radius:1rem;font-size:.9375rem;font-weight:500;color:var(--text-2);transition:transform 160ms var(--ease-out),background-color 160ms ease,color 160ms ease}
 .seg button[aria-pressed="true"]{background:var(--raised);color:var(--ink)}
 .seg button:active{transform:scale(.97)}
 .seg button small{display:block;font-size:.75rem;font-weight:400;color:var(--text-2);line-height:1.2}
@@ -74,9 +74,10 @@ textarea::placeholder{color:var(--hint)}
       <span class="stat" id="stat">kein Modell geladen</span>
     </div>
     <div class="seg" role="group" aria-label="Modell">
-      <button data-model="gemma" aria-pressed="true">Gemma 3 1B<small>ca. 0,7 GB · sicher</small></button>
-      <button data-model="lfm" aria-pressed="false">LFM2.5 1.2B<small>ca. 1 GB · flink</small></button>
-      <button data-model="qwen" aria-pressed="false">Qwen 3 0.6B<small>ca. 1,4 GB · chinesisch</small></button>
+      <button data-model="cpm1" aria-pressed="true">MiniCPM5 1B<small>0,7 GB · OpenBMB</small></button>
+      <button data-model="qwen08" aria-pressed="false">Qwen 3.5 0.8B<small>0,5 GB · Alibaba</small></button>
+      <button data-model="cpm2" aria-pressed="false">MiniCPM5 2B<small>1,6 GB · stärker</small></button>
+      <button data-model="qwen2" aria-pressed="false">Qwen 3.5 2B<small>1,3 GB · stärker</small></button>
     </div>
     <div class="progress" id="progress"><div class="bar"><i id="barFill"></i></div><p id="progText">Lade …</p></div>
   </header>
@@ -84,7 +85,7 @@ textarea::placeholder{color:var(--hint)}
   <main class="chat" id="chat">
     <div class="empty" id="empty">
       <b>Lokale KI im Browser</b>
-      <span>Modell wählen und eine Frage schicken. Der erste Start lädt das Modell, danach liegt es im Speicher.</span>
+      <span>Modell wählen und eine Frage schicken. Der erste Start lädt das Modell, danach läuft es auch offline.</span>
     </div>
   </main>
 
@@ -95,43 +96,35 @@ textarea::placeholder{color:var(--hint)}
 </div>
 
 <script type="module">
-import { prebuiltAppConfig, CreateWebWorkerMLCEngine } from "https://esm.run/@mlc-ai/web-llm@0.2.89";
+import { Wllama } from "./vendor/wllama/index.js";
 
-const HF = "https://huggingface.co/CharlZKP/MiniCPM5-1B-MLC/resolve/main";
 const MODELS = {
-  lfm: { name: "LFM2.5 1.2B", f16: "LFM2.5-1.2B-Instruct-q4f16_1-MLC", f32: null },
-  qwen: { name: "Qwen 3 0.6B", f16: "Qwen3-0.6B-q4f16_1-MLC", f32: "Qwen3-0.6B-q4f32_1-MLC" },
-  gemma: { name: "Gemma 3 1B", f16: "gemma3-1b-it-q4f16_1-MLC", f32: null },
+  cpm1:   { name: "MiniCPM5 1B",   url: "https://huggingface.co/openbmb/MiniCPM5-1B-GGUF/resolve/main/MiniCPM5-1B-Q4_K_M.gguf" },
+  cpm2:   { name: "MiniCPM5 2B",   url: "https://huggingface.co/openbmb/MiniCPM5-2B-GGUF/resolve/main/MiniCPM5-2B-Q4_K_M.gguf" },
+  qwen08: { name: "Qwen 3.5 0.8B", url: "https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-Q4_K_M.gguf" },
+  qwen2:  { name: "Qwen 3.5 2B",   url: "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/main/Qwen3.5-2B-Q4_K_M.gguf" },
 };
-const CHAT_OPTS = { context_window_size: 2048 };
+const N_CTX = 2048;
 const SYSTEM = "Du bist ein hilfreicher Assistent. Antworte immer auf Deutsch, kurz und klar. Code steht in Markdown-Codeblöcken.";
+const WASM = { default: new URL("./vendor/wllama/wasm/wllama.wasm", location.href).href };
+const COMPAT = { wasm: new URL("./vendor/wllama-compat/wllama.wasm", location.href).href };
 
 const $ = (id) => document.getElementById(id);
 const chat = $("chat"), input = $("input"), send = $("send"), stat = $("stat");
-let choice = "gemma", engine = null, loadedId = null, busy = false, stopFlag = false, history = [];
-
-const appConfig = { ...prebuiltAppConfig, model_list: [...prebuiltAppConfig.model_list] };
-
-async function hasF16() {
-  try { const a = await navigator.gpu?.requestAdapter(); return !!a?.features.has("shader-f16"); } catch { return false; }
-}
-function modelId(f16) {
-  const m = MODELS[choice]; const v = f16 ? m.f16 : m.f32;
-  if (!v) throw new Error(`${m.name} braucht WebGPU mit shader-f16, das dieses Gerät nicht meldet. Nimm ein anderes Modell.`);
-  return typeof v === "string" ? v : v.model_id;
-}
+let choice = "cpm1", wllama = null, loaded = null, busy = false, abort = null, history = [];
+window.__aql = { MODELS, state: () => ({ choice, loaded, busy }) };
 
 document.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => {
   if (busy) return;
   choice = b.dataset.model;
   document.querySelectorAll(".seg button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
   history = [];
-  stat.textContent = loadedId ? "Modell wechselt beim nächsten Senden" : "kein Modell geladen";
+  stat.textContent = loaded ? "Modell wechselt beim nächsten Senden" : "kein Modell geladen";
 }));
 
 function esc(s) { return s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c])); }
 function render(text) {
-  let t = text.replace(/<think>[\s\S]*?(<\/think>|$)/g, (m) => m.trim() === "<think></think>" ? "" : "\u0000THINK\u0000");
+  let t = text.replace(/<think>[\s\S]*?(<\/think>|$)/g, (m) => /^<think>\s*<\/think>$/.test(m.trim()) ? "" : "\u0000THINK\u0000");
   t = esc(t).replace(/```[a-zA-Z]*\n?([\s\S]*?)(```|$)/g, (_, code) => `<pre>${code.replace(/\n$/, "")}</pre>`);
   return t.replace(/\u0000THINK\u0000/g, '<span class="think">denkt nach …</span>').trim();
 }
@@ -145,27 +138,27 @@ function add(cls, html) {
   return el;
 }
 
-async function ensureEngine() {
-  const f16 = await hasF16();
-  const id = modelId(f16);
-  if (engine && loadedId === id) return;
+async function ensureModel() {
+  if (wllama && loaded === choice) return;
+  if (wllama) { try { await wllama.exit(); } catch {} wllama = null; loaded = null; }
   const prog = $("progress"), fill = $("barFill"), text = $("progText");
   prog.classList.add("on");
   const t0 = performance.now();
-  const onProgress = (r) => {
-    fill.style.transform = `scaleX(${r.progress || 0})`;
-    const mb = /([\d.]+)MB/.exec(r.text);
-    text.textContent = `${Math.round((r.progress || 0) * 100)} %${mb ? ` · ${mb[1]} MB` : ""} · ${Math.round((performance.now() - t0) / 1000)} s`;
-  };
-  if (!engine) {
-    engine = await CreateWebWorkerMLCEngine(new Worker(new URL("./worker.js", import.meta.url), { type: "module" }), id, { appConfig, initProgressCallback: onProgress }, CHAT_OPTS);
-  } else {
-    engine.setInitProgressCallback(onProgress);
-    await engine.reload(id, CHAT_OPTS);
-  }
-  loadedId = id;
+  const sec = () => Math.round((performance.now() - t0) / 1000);
+  wllama = new Wllama(WASM, { allowOffline: true, suppressNativeLog: true });
+  wllama.setCompat(COMPAT);
+  await wllama.loadModelFromUrl(MODELS[choice].url, {
+    n_ctx: N_CTX,
+    progressCallback: ({ loaded: l, total }) => {
+      const p = total ? l / total : 0;
+      fill.style.transform = `scaleX(${p})`;
+      text.textContent = `${Math.round(p * 100)} % · ${Math.round(l / 1e6)} von ${Math.round(total / 1e6)} MB · ${sec()} s`;
+    },
+  });
+  loaded = choice;
   prog.classList.remove("on");
-  stat.textContent = `${MODELS[choice].name} bereit · Laden ${Math.round((performance.now() - t0) / 1000)} s${f16 ? "" : " · f32"}`;
+  const gpu = wllama.isSupportWebGPU?.() ? "GPU" : "CPU";
+  stat.textContent = `${MODELS[choice].name} bereit · ${gpu} · ${sec()} s`;
 }
 
 input.addEventListener("input", () => { input.style.height = "auto"; input.style.height = `${input.scrollHeight}px`; });
@@ -173,40 +166,55 @@ input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey 
 
 $("form").addEventListener("submit", async (e) => {
   e.preventDefault();
-  if (busy) { stopFlag = true; engine?.interruptGenerate(); return; }
+  if (busy) { abort?.abort(); return; }
   const q = input.value.trim();
   if (!q) return;
-  if (!navigator.gpu) { add("error", "Dieser Browser hat kein WebGPU. Auf iPhone und iPad braucht es iOS 26 oder neuer."); return; }
   input.value = ""; input.style.height = "auto";
   add("user", esc(q));
-  busy = true; stopFlag = false;
+  busy = true;
   send.textContent = "Stopp"; send.classList.add("stop");
   const bot = add("bot", '<span class="think">lädt …</span>');
+  let out = "";
   try {
-    await ensureEngine();
+    await ensureModel();
+    bot.innerHTML = '<span class="think">denkt …</span>';
     history.push({ role: "user", content: q });
-    const sys = choice === "qwen" ? `${SYSTEM} /no_think` : SYSTEM;
-    const t0 = performance.now(); let first = 0, out = "", tps = null, n = 0;
-    const extra = choice.startsWith("minicpm") ? { extra_body: { enable_thinking: false } } : {};
-    const stream = await engine.chat.completions.create({ ...extra, messages: [{ role: "system", content: sys }, ...history], stream: true, stream_options: { include_usage: true }, temperature: 0.7, max_tokens: 1024 });
+    abort = new AbortController();
+    const t0 = performance.now(); let first = 0, n = 0, tps = null;
+    const stream = await wllama.createChatCompletion({
+      messages: [{ role: "system", content: SYSTEM }, ...history],
+      stream: true, abortSignal: abort.signal,
+      temperature: 0.7, max_tokens: 1024,
+      chat_template_kwargs: { enable_thinking: false },
+    });
     for await (const chunk of stream) {
       const d = chunk.choices?.[0]?.delta?.content || "";
       if (d) { if (!first) first = performance.now(); out += d; n++; bot.innerHTML = render(out); chat.scrollTop = chat.scrollHeight; }
-      if (chunk.usage?.extra?.decode_tokens_per_s) tps = chunk.usage.extra.decode_tokens_per_s;
+      if (chunk.timings?.predicted_per_second) tps = chunk.timings.predicted_per_second;
     }
-    const total = (performance.now() - t0) / 1000;
-    if (!tps && first) tps = n / ((performance.now() - first) / 1000);
-    history.push({ role: "assistant", content: out });
-    const meta = `Erstes Wort nach ${first ? ((first - t0) / 1000).toFixed(1) : "–"} s · ${tps ? tps.toFixed(1) : "–"} Wörter/s · gesamt ${total.toFixed(1)} s${stopFlag ? " · gestoppt" : ""}`;
-    bot.innerHTML = render(out) + `<span class="meta">${meta}</span>`;
-    stat.textContent = `${MODELS[choice].name} · ${tps ? tps.toFixed(1) : "–"} Wörter/s`;
+    if (!tps && first && n > 1) tps = (n - 1) / ((performance.now() - first) / 1000);
+    finish(bot, out, t0, first, tps, false);
   } catch (err) {
-    bot.remove();
-    add("error", `Fehler: ${esc(String(err?.message || err))}`);
-    $("progress").classList.remove("on");
+    if (err?.name === "AbortError" || abort?.signal.aborted) { finish(bot, out, null, 0, null, true); }
+    else {
+      bot.remove();
+      add("error", `Fehler: ${esc(String(err?.message || err))}`);
+      $("progress").classList.remove("on");
+    }
   } finally {
-    busy = false; send.textContent = "↑"; send.classList.remove("stop");
+    busy = false; abort = null; send.textContent = "↑"; send.classList.remove("stop");
   }
 });
+
+function finish(bot, out, t0, first, tps, stopped) {
+  history.push({ role: "assistant", content: out });
+  const parts = [];
+  if (t0 && first) parts.push(`Erstes Wort nach ${((first - t0) / 1000).toFixed(1)} s`);
+  if (tps) parts.push(`${tps.toFixed(1)} Token/s`);
+  if (t0) parts.push(`gesamt ${((performance.now() - t0) / 1000).toFixed(1)} s`);
+  if (stopped) parts.push("gestoppt");
+  bot.innerHTML = render(out) + `<span class="meta">${parts.join(" · ")}</span>`;
+  if (tps) stat.textContent = `${MODELS[choice].name} · ${tps.toFixed(1)} Token/s`;
+}
 </script>
 </body>
