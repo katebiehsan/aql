@@ -183,7 +183,6 @@ body.sheet-open .sheet{transform:none;visibility:visible;transition:transform 25
     <div class="empty" id="empty">
       <svg viewBox="-42 -42 84 84" aria-hidden="true"><path transform="rotate(-9)" d="M0 -38 C9 -12 9 12 0 38 C-9 12 -9 -12 0 -38Z"/><path transform="rotate(14)" d="M-27 0 C-9 -5.5 9 -5.5 27 0 C9 5.5 -9 5.5 -27 0Z"/></svg>
       <b id="greet">Hallo</b>
-      <span id="emptyHint">Qwen in der Cloud über OpenRouter.</span>
     </div>
   </main>
 
@@ -214,7 +213,7 @@ body.sheet-open .sheet{transform:none;visibility:visible;transition:transform 25
   </form>
   <p class="foot" id="keyState">Noch kein Schlüssel.</p>
   <button class="keydel" id="keyDel" type="button">Schlüssel von diesem Gerät entfernen</button>
-  <p class="foot">Version 8 · Hintergrund #151515</p>
+  <p class="foot">Version 9 · Fragen gehen an OpenRouter</p>
 </div>
 
 <script type="module">
@@ -244,7 +243,7 @@ const star = '<svg viewBox="-42 -42 84 84" aria-hidden="true"><g transform="rota
 const thinking = (label) => `<span class="thinking">${star}<span>${label}</span></span>`;
 const hr = new Date().getHours();
 $("greet").textContent = hr < 5 ? "Gute Nacht" : hr < 11 ? "Guten Morgen" : hr < 18 ? "Hallo" : "Guten Abend";
-const setNote = () => { $("stat").textContent = `${MODELS[choice].name} · Aql kann Fehler machen.`; };
+const setNote = () => { $("stat").textContent = "Aql kann Fehler machen."; };
 
 /* Scrollen: nur nachführen, wenn du unten bist */
 let stick = true;
