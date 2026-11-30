@@ -17,7 +17,7 @@
   color-scheme:dark;
   --page:#000000;--surface:#1c1c1e;--raised:#2c2c2e;--line:#38383a;--line-soft:rgba(84,84,88,.6);
   --ink:#ffffff;--text-2:rgba(235,235,245,.6);--hint:rgba(235,235,245,.3);
-  --ok:#59f3a6;--err:#ff9ea1;--err-bg:#2d0607;--err-line:#4d0408;
+  --err:#ff9ea1;--err-bg:#2d0607;--err-line:#4d0408;
   --code-bg:#1e1f22;--code:#bcbec4;
   --ease-out:cubic-bezier(0.23,1,0.32,1);
 }
@@ -25,72 +25,130 @@
 html{color-scheme:dark;background:var(--page);-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;overscroll-behavior:none}
 body{font:400 1.0625rem/1.5 -apple-system,system-ui,sans-serif;color:var(--ink);background:var(--page)}
 button,[role="button"]{touch-action:manipulation;user-select:none;-webkit-user-select:none;font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.ic{width:1.25rem;height:1.25rem;display:block;--ic-b:2}
 .app{height:100dvh;display:flex;flex-direction:column;max-width:48rem;margin:0 auto}
 
-.header{padding:calc(env(safe-area-inset-top,0px) + .75rem) 1rem .75rem;border-bottom:1px solid var(--line-soft);display:flex;flex-direction:column;gap:.75rem}
-.top{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
-h1{font-size:1.0625rem;font-weight:600;letter-spacing:-.01em}
-.stat{font-size:.8125rem;color:var(--text-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+/* Kopfzeile */
+.header{display:grid;grid-template-columns:2.75rem 1fr 2.75rem;align-items:center;padding:calc(env(safe-area-inset-top,0px) + .25rem) .5rem .25rem;background:var(--page)}
+.title{text-align:center;min-width:0}
+h1{font-size:1.0625rem;line-height:1.3;font-weight:600;letter-spacing:-.01em}
+.stat{display:block;font-size:.75rem;line-height:1.3;color:var(--text-2);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icon-btn{width:2.75rem;height:2.75rem;display:grid;place-items:center;border-radius:14px;color:var(--ink);transition:transform 160ms var(--ease-out),opacity 160ms ease}
+.icon-btn:active{transform:scale(.97);opacity:.6}
+.icon-btn:disabled{opacity:.3}
 
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:.25rem;border:1px solid var(--line);border-radius:1.25rem;padding:.25rem}
-.seg button{min-height:2.75rem;padding:.375rem .75rem;border-radius:1rem;font-size:.9375rem;font-weight:500;color:var(--text-2);transition:transform 160ms var(--ease-out),background-color 160ms ease,color 160ms ease}
-.seg button[aria-pressed="true"]{background:var(--raised);color:var(--ink)}
-.seg button:active{transform:scale(.97)}
-.seg button small{display:block;font-size:.75rem;font-weight:400;color:var(--text-2);line-height:1.2}
-
-.progress{display:none;flex-direction:column;gap:.375rem}
+.progress{display:none;flex-direction:column;gap:.375rem;padding:.25rem 1rem .5rem}
 .progress.on{display:flex}
 .bar{height:2px;background:var(--raised);border-radius:2px;overflow:hidden}
 .bar i{display:block;height:100%;width:100%;background:var(--ink);transform-origin:left;transform:scaleX(0);transition:transform 200ms var(--ease-out)}
-.progress p{font-size:.8125rem;color:var(--text-2);font-variant-numeric:tabular-nums}
+.progress p{font-size:.75rem;line-height:1.3;color:var(--text-2);font-variant-numeric:tabular-nums}
 
-.chat{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:1rem;display:flex;flex-direction:column;gap:1.25rem}
-.empty{margin:auto;text-align:center;color:var(--text-2);max-width:20rem;display:flex;flex-direction:column;gap:.5rem}
-.empty b{color:var(--ink);font-weight:600;font-size:1.25rem;letter-spacing:-.01em}
-.msg{max-width:100%;white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere;opacity:1;transform:none;transition:opacity 200ms var(--ease-out),transform 200ms var(--ease-out)}
+/* Chat */
+.chat{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:1rem;display:flex;flex-direction:column;gap:1.5rem}
+.empty{margin:auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:.5rem;padding-bottom:2rem}
+.empty svg{width:2.5rem;height:2.5rem;margin-bottom:.75rem;fill:var(--ink)}
+.empty b{font-size:2.125rem;line-height:1.2;font-weight:600;letter-spacing:-.02em}
+.empty span{font-size:.9375rem;line-height:1.35;color:var(--text-2);max-width:18rem}
+.msg{max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere;opacity:1;transform:none;transition:opacity 200ms var(--ease-out),transform 200ms var(--ease-out)}
 @starting-style{.msg{opacity:0;transform:translateY(8px)}}
-.msg.user{align-self:flex-end;background:var(--raised);border-radius:1rem;padding:.5rem .875rem;max-width:85%}
+.msg.user{align-self:flex-end;background:var(--raised);border-radius:1.25rem;padding:.5rem 1rem;max-width:85%}
 .msg.bot{align-self:stretch}
-.msg .meta{display:block;margin-top:.375rem;font-size:.75rem;color:var(--text-2);font-variant-numeric:tabular-nums;white-space:normal}
+.msg .meta{display:block;margin-top:.5rem;font-size:.75rem;line-height:1.3;color:var(--text-2);font-variant-numeric:tabular-nums;white-space:normal}
+.msg b{font-weight:600}
+.msg code{font:400 .875em ui-monospace,Menlo,monospace;background:var(--raised);border-radius:6px;padding:.0625rem .375rem}
 .msg pre{background:var(--code-bg);color:var(--code);border-radius:.75rem;padding:.75rem;margin:.5rem 0;overflow-x:auto;white-space:pre;font:400 .8125rem/1.5 "JetBrains Mono",ui-monospace,Menlo,monospace}
+.msg pre code{background:none;padding:0;font:inherit}
 .msg.error{color:var(--err);background:var(--err-bg);border:1px solid var(--err-line);border-radius:.75rem;padding:.75rem;font-size:.9375rem}
-.think{color:var(--text-2);font-size:.9375rem}
+.think{color:var(--text-2)}
+.think.pulse{animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.4}}
 
-.composer{padding:.75rem 1rem calc(env(safe-area-inset-bottom,0px) + .75rem);border-top:1px solid var(--line-soft);display:flex;gap:.5rem;align-items:flex-end}
-textarea{flex:1;resize:none;font:400 1.0625rem/1.3 -apple-system,system-ui,sans-serif;color:var(--ink);background:var(--raised);border:1px solid var(--line);border-radius:1.25rem;padding:.625rem .875rem;min-height:2.75rem;max-height:10rem;outline:none}
+/* Eingabe */
+.composer{padding:.5rem .75rem calc(env(safe-area-inset-bottom,0px) + .5rem)}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:1.5rem;padding:.5rem .5rem .5rem 1rem;display:flex;flex-direction:column;gap:.25rem;transition:border-color 160ms ease}
+.box:focus-within{border-color:var(--hint)}
+textarea{width:100%;resize:none;font:400 1.0625rem/1.3 -apple-system,system-ui,sans-serif;color:var(--ink);background:none;border:0;padding:.375rem 0;min-height:2.25rem;max-height:10rem;outline:none}
 textarea::placeholder{color:var(--hint)}
-.send{min-width:2.75rem;height:2.75rem;padding:0 1rem;border-radius:14px;background:var(--ink);color:#000;font-weight:500;transition:transform 160ms var(--ease-out),opacity 160ms ease}
+.row-b{display:flex;align-items:center;justify-content:space-between}
+.chip{display:flex;align-items:center;gap:.375rem;min-height:2.75rem;padding:0 .5rem 0 0;font-size:.9375rem;font-weight:500;color:var(--text-2);transition:transform 160ms var(--ease-out),color 160ms ease}
+.chip:active{transform:scale(.97);color:var(--ink)}
+.chip .ic{width:.75rem;height:.75rem;--ic-b:3}
+.send{width:2.75rem;height:2.75rem;display:grid;place-items:center;transition:transform 160ms var(--ease-out),opacity 160ms ease}
 .send:active{transform:scale(.97)}
 .send:disabled{opacity:.3}
-.send.stop{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
-@media (prefers-reduced-motion:reduce){.msg{transition:opacity 200ms ease;transform:none}@starting-style{.msg{transform:none}}}
+.send .dot{width:2.25rem;height:2.25rem;border-radius:50%;background:var(--ink);color:#000;display:grid;place-items:center}
+.send .ic{width:1.125rem;height:1.125rem;--ic-b:3}
+.send .ic.stop{display:none;width:.875rem;height:.875rem;--ic-b:0}
+.send.stop .ic.up{display:none}
+.send.stop .ic.stop{display:block}
+
+/* Modell-Sheet */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity 250ms var(--ease-out)}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-width:48rem;margin:0 auto;background:rgba(28,28,30,.94);-webkit-backdrop-filter:blur(40px) saturate(1.8);backdrop-filter:blur(40px) saturate(1.8);border-radius:1.25rem 1.25rem 0 0;padding:0 1rem calc(env(safe-area-inset-bottom,0px) + 1rem);transform:translateY(100%);visibility:hidden;transition:transform 250ms var(--ease-out),visibility 0s 250ms}
+body.sheet-open .scrim{opacity:1;pointer-events:auto}
+body.sheet-open .sheet{transform:none;visibility:visible;transition:transform 250ms var(--ease-out),visibility 0s}
+.grab{height:1.5rem;display:grid;place-items:center;touch-action:none;cursor:grab}
+.grab i{width:2.25rem;height:.25rem;border-radius:2px;background:var(--hint)}
+.sheet h2{font-size:1.0625rem;line-height:1.3;font-weight:600;letter-spacing:-.01em;padding:.25rem .5rem .5rem}
+.opt{position:relative;display:flex;align-items:center;justify-content:space-between;gap:.75rem;width:100%;min-height:3.5rem;padding:.5rem;border-radius:14px;text-align:left;transition:background-color 160ms ease}
+.opt:not(:last-child)::after{content:"";position:absolute;left:.5rem;right:.5rem;bottom:0;height:1px;background:var(--line-soft);transition:opacity 160ms ease}
+.opt:active{background:rgba(255,255,255,.06)}
+.opt:active::after,.opt:has(+ .opt:active)::after{opacity:0;transition-duration:0ms}
+.opt span{display:flex;flex-direction:column}
+.opt strong{font-weight:500;font-size:1.0625rem;line-height:1.3}
+.opt small{font-size:.8125rem;line-height:1.3;color:var(--text-2)}
+.opt .ic{visibility:hidden;width:1.125rem;height:1.125rem;--ic-b:2}
+.opt[aria-pressed="true"] .ic{visibility:visible}
+.foot{font-size:.8125rem;line-height:1.3;color:var(--text-2);padding:.75rem .5rem 0}
+@media (prefers-reduced-motion:reduce){.msg{transition:opacity 200ms ease;transform:none}@starting-style{.msg{transform:none}}.think.pulse{animation:none}.sheet{transition-duration:0ms}}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="sf-arrow-up" viewBox="0 0 55.7305 73.1973"><path transform="scale(1,-1) translate(0,-73.1973)" d="M 27.865234375,10.548828125 Q 26.962890625,10.548828125 26.3720703125,11.12890625 Q 25.78125,11.708984375 25.78125,12.611328125 L 25.78125,50.40234375 L 26.017578125,58.201171875 L 27.263671875,57.75 L 18.197265625,47.888671875 L 10.5703125,40.34765625 Q 10.291015625,40.08984375 9.904296875,39.939453125 Q 9.517578125,39.7890625 9.087890625,39.7890625 Q 8.228515625,39.7890625 7.6484375,40.3798828125 Q 7.068359375,40.970703125 7.068359375,41.8515625 Q 7.068359375,42.689453125 7.712890625,43.35546875 L 26.296875,61.939453125 Q 26.640625,62.283203125 27.0380859375,62.4658203125 Q 27.435546875,62.6484375 27.865234375,62.6484375 Q 28.294921875,62.6484375 28.6923828125,62.4658203125 Q 29.08984375,62.283203125 29.43359375,61.939453125 L 48.017578125,43.35546875 Q 48.662109375,42.689453125 48.662109375,41.8515625 Q 48.662109375,40.970703125 48.08203125,40.3798828125 Q 47.501953125,39.7890625 46.642578125,39.7890625 Q 46.212890625,39.7890625 45.826171875,39.939453125 Q 45.439453125,40.08984375 45.16015625,40.34765625 L 37.533203125,47.888671875 L 28.4453125,57.75 L 29.712890625,58.201171875 L 29.94921875,50.40234375 L 29.94921875,12.611328125 Q 29.94921875,11.708984375 29.3583984375,11.12890625 Q 28.767578125,10.548828125 27.865234375,10.548828125 Z" fill="currentColor" stroke="currentColor" style="stroke-width:var(--ic-b,2)"/></symbol>
+<symbol id="sf-stop-fill" viewBox="0 0 58.6523 58.0293"><path transform="scale(1,-1) translate(0,-58.0293)" d="M 7.068359375,12.546875 L 7.068359375,45.482421875 Q 7.068359375,48.2109375 8.6259765625,49.7470703125 Q 10.18359375,51.283203125 12.955078125,51.283203125 L 45.697265625,51.283203125 Q 48.490234375,51.283203125 50.037109375,49.7470703125 Q 51.583984375,48.2109375 51.583984375,45.482421875 L 51.583984375,12.546875 Q 51.583984375,9.818359375 50.037109375,8.2822265625 Q 48.490234375,6.74609375 45.697265625,6.74609375 L 12.955078125,6.74609375 Q 10.18359375,6.74609375 8.6259765625,8.2822265625 Q 7.068359375,9.818359375 7.068359375,12.546875 Z" fill="currentColor" stroke="currentColor" style="stroke-width:var(--ic-b,2)"/></symbol>
+<symbol id="sf-square-and-pencil" viewBox="0 0 74.25 73.541"><path transform="scale(1,-1) translate(0,-73.541)" d="M 18.34765625,9.646484375 Q 14.201171875,9.646484375 12.095703125,11.7197265625 Q 9.990234375,13.79296875 9.990234375,17.91796875 L 9.990234375,49.822265625 Q 9.990234375,53.947265625 12.095703125,56.03125 Q 14.201171875,58.115234375 18.34765625,58.115234375 L 50.294921875,58.115234375 L 46.4921875,54.3125 L 18.412109375,54.3125 Q 16.177734375,54.3125 14.9853515625,53.130859375 Q 13.79296875,51.94921875 13.79296875,49.62890625 L 13.79296875,18.1328125 Q 13.79296875,15.8125 14.9853515625,14.630859375 Q 16.177734375,13.44921875 18.412109375,13.44921875 L 50.66015625,13.44921875 Q 52.421875,13.44921875 53.5283203125,14.630859375 Q 54.634765625,15.8125 54.634765625,18.1328125 L 54.634765625,45.9765625 L 58.4375,49.779296875 L 58.4375,17.91796875 Q 58.4375,13.79296875 56.4287109375,11.7197265625 Q 54.419921875,9.646484375 50.724609375,9.646484375 Z M 28.91796875,27.865234375 Q 28.57421875,27.71484375 28.294921875,28.0263671875 Q 28.015625,28.337890625 28.166015625,28.638671875 L 30.5078125,33.47265625 L 56.33203125,59.318359375 L 59.748046875,55.923828125 L 33.90234375,30.078125 Z M 61.703125,57.8359375 L 58.287109375,61.2734375 L 60.177734375,63.142578125 Q 60.822265625,63.787109375 61.6494140625,63.8408203125 Q 62.4765625,63.89453125 63.078125,63.29296875 L 63.615234375,62.755859375 Q 64.259765625,62.111328125 64.2490234375,61.2841796875 Q 64.23828125,60.45703125 63.572265625,59.76953125 Z" fill="currentColor" stroke="currentColor" style="stroke-width:var(--ic-b,2)"/></symbol>
+<symbol id="sf-chevron-down" viewBox="0 0 61.0586 28.9609"><path transform="scale(1,-1) translate(0,-28.9609)" d="M 30.529296875,1.24609375 Q 30.056640625,1.24609375 29.6484375,1.439453125 Q 29.240234375,1.6328125 28.896484375,1.9765625 L 7.712890625,24.041015625 Q 7.412109375,24.36328125 7.240234375,24.75 Q 7.068359375,25.13671875 7.068359375,25.587890625 Q 7.068359375,26.189453125 7.34765625,26.6728515625 Q 7.626953125,27.15625 8.1103515625,27.435546875 Q 8.59375,27.71484375 9.216796875,27.71484375 Q 10.09765625,27.71484375 10.720703125,27.11328125 L 31.861328125,5.15625 L 29.21875,5.15625 L 50.31640625,27.11328125 Q 50.9609375,27.71484375 51.841796875,27.71484375 Q 52.46484375,27.71484375 52.9482421875,27.435546875 Q 53.431640625,27.15625 53.7109375,26.6728515625 Q 53.990234375,26.189453125 53.990234375,25.587890625 Q 53.990234375,25.13671875 53.818359375,24.7607421875 Q 53.646484375,24.384765625 53.345703125,24.0625 L 32.162109375,1.998046875 Q 31.83984375,1.654296875 31.4208984375,1.4501953125 Q 31.001953125,1.24609375 30.529296875,1.24609375 Z" fill="currentColor" stroke="currentColor" style="stroke-width:var(--ic-b,2)"/></symbol>
+<symbol id="sf-xmark" viewBox="0 0 57.5996 56.2246"><path transform="scale(1,-1) translate(0,-56.2246)" d="M 7.669921875,6.982421875 Q 7.26171875,7.390625 7.1328125,7.927734375 Q 7.00390625,8.46484375 7.1435546875,9.0126953125 Q 7.283203125,9.560546875 7.669921875,9.947265625 L 25.82421875,28.1015625 L 7.669921875,46.255859375 Q 7.283203125,46.642578125 7.1435546875,47.1796875 Q 7.00390625,47.716796875 7.1435546875,48.2646484375 Q 7.283203125,48.8125 7.669921875,49.220703125 Q 8.078125,49.62890625 8.6259765625,49.7685546875 Q 9.173828125,49.908203125 9.7109375,49.7685546875 Q 10.248046875,49.62890625 10.65625,49.220703125 L 28.7890625,31.06640625 L 46.943359375,49.220703125 Q 47.3515625,49.62890625 47.888671875,49.7578125 Q 48.42578125,49.88671875 48.962890625,49.7578125 Q 49.5,49.62890625 49.908203125,49.220703125 Q 50.31640625,48.8125 50.4560546875,48.275390625 Q 50.595703125,47.73828125 50.4560546875,47.1904296875 Q 50.31640625,46.642578125 49.908203125,46.255859375 L 31.775390625,28.1015625 L 49.908203125,9.947265625 Q 50.31640625,9.560546875 50.4453125,9.0234375 Q 50.57421875,8.486328125 50.4453125,7.9384765625 Q 50.31640625,7.390625 49.908203125,6.982421875 Q 49.5,6.57421875 48.962890625,6.4453125 Q 48.42578125,6.31640625 47.888671875,6.4453125 Q 47.3515625,6.57421875 46.943359375,6.982421875 L 28.7890625,25.13671875 L 10.65625,6.982421875 Q 10.248046875,6.57421875 9.7109375,6.4453125 Q 9.173828125,6.31640625 8.63671875,6.4453125 Q 8.099609375,6.57421875 7.669921875,6.982421875 Z" fill="currentColor" stroke="currentColor" style="stroke-width:var(--ic-b,2)"/></symbol>
+<symbol id="sf-checkmark" viewBox="0 0 61.0371 63.8516"><path transform="scale(1,-1) translate(0,-63.8516)" d="M 24.44921875,8.5078125 Q 23.07421875,8.5078125 22.04296875,9.818359375 L 7.755859375,27.650390625 Q 7.412109375,28.080078125 7.240234375,28.5205078125 Q 7.068359375,28.9609375 7.068359375,29.369140625 Q 7.068359375,30.3359375 7.69140625,30.9482421875 Q 8.314453125,31.560546875 9.302734375,31.560546875 Q 10.484375,31.560546875 11.322265625,30.421875 L 24.341796875,13.87890625 L 49.822265625,54.140625 Q 50.23046875,54.806640625 50.681640625,55.0751953125 Q 51.1328125,55.34375 51.798828125,55.34375 Q 52.787109375,55.34375 53.3779296875,54.7529296875 Q 53.96875,54.162109375 53.96875,53.173828125 Q 53.96875,52.787109375 53.8291015625,52.37890625 Q 53.689453125,51.970703125 53.3671875,51.4765625 L 26.76953125,9.775390625 Q 26.361328125,9.15234375 25.78125,8.830078125 Q 25.201171875,8.5078125 24.44921875,8.5078125 Z" fill="currentColor" stroke="currentColor" style="stroke-width:var(--ic-b,2)"/></symbol>
+</defs></svg>
+
 <div class="app">
   <header class="header">
-    <div class="top">
-      <h1>Aql</h1>
-      <span class="stat" id="stat">kein Modell geladen</span>
-    </div>
-    <div class="seg" role="group" aria-label="Modell">
-      <button data-model="cpm1" aria-pressed="true">MiniCPM5 1B<small>0,7 GB · OpenBMB</small></button>
-      <button data-model="qwen08" aria-pressed="false">Qwen 3.5 0.8B<small>0,5 GB · Alibaba</small></button>
-    </div>
-    <div class="progress" id="progress"><div class="bar"><i id="barFill"></i></div><p id="progText">Lade …</p></div>
+    <span></span>
+    <div class="title"><h1>Aql</h1><span class="stat" id="stat">Nicht geladen</span></div>
+    <button class="icon-btn" id="newChat" aria-label="Neuer Chat"><svg class="ic"><use href="#sf-square-and-pencil"/></svg></button>
   </header>
+  <div class="progress" id="progress"><div class="bar"><i id="barFill"></i></div><p id="progText">Lade …</p></div>
 
   <main class="chat" id="chat">
     <div class="empty" id="empty">
-      <b>Lokale KI im Browser</b>
-      <span>Modell wählen und eine Frage schicken. Der erste Start lädt das Modell, danach läuft es auch offline.</span>
+      <svg viewBox="-42 -42 84 84" aria-hidden="true"><path transform="rotate(-9)" d="M0 -38 C9 -12 9 12 0 38 C-9 12 -9 -12 0 -38Z"/><path transform="rotate(14)" d="M-27 0 C-9 -5.5 9 -5.5 27 0 C9 5.5 -9 5.5 -27 0Z"/></svg>
+      <b id="greet">Hallo</b>
+      <span>Läuft komplett auf deinem Gerät. Der erste Start lädt das Modell, danach geht es auch offline.</span>
     </div>
   </main>
 
   <form class="composer" id="form">
-    <textarea id="input" rows="1" placeholder="Frage stellen" enterkeyhint="send"></textarea>
-    <button class="send" id="send" type="submit" aria-label="Senden">↑</button>
+    <div class="box">
+      <textarea id="input" rows="1" placeholder="Frage stellen" enterkeyhint="send"></textarea>
+      <div class="row-b">
+        <button type="button" class="chip" id="chip" aria-haspopup="dialog"><span id="chipName">MiniCPM5 1B</span><svg class="ic"><use href="#sf-chevron-down"/></svg></button>
+        <button class="send" id="send" type="submit" aria-label="Senden"><span class="dot"><svg class="ic up"><use href="#sf-arrow-up"/></svg><svg class="ic stop"><use href="#sf-stop-fill"/></svg></span></button>
+      </div>
+    </div>
   </form>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-label="Modell wählen">
+  <div class="grab" id="grab"><i></i></div>
+  <h2>Modell</h2>
+  <div class="seg" role="group" aria-label="Modell">
+    <button class="opt" data-model="cpm1" aria-pressed="true"><span><strong>MiniCPM5 1B</strong><small>0,7 GB · OpenBMB</small></span><svg class="ic"><use href="#sf-checkmark"/></svg></button>
+    <button class="opt" data-model="qwen08" aria-pressed="false"><span><strong>Qwen 3.5 0.8B</strong><small>0,5 GB · Alibaba</small></span><svg class="ic"><use href="#sf-checkmark"/></svg></button>
+  </div>
+  <p class="foot">Mehr als etwa 0,7 GB hält Safari auf dem iPhone nicht aus.</p>
 </div>
 
 <script type="module">
@@ -106,23 +164,54 @@ const WASM = { default: new URL("./vendor/wllama/wasm/wllama.wasm", location.hre
 const COMPAT = { wasm: new URL("./vendor/wllama-compat/wllama.wasm", location.href).href };
 
 const $ = (id) => document.getElementById(id);
-const chat = $("chat"), input = $("input"), send = $("send"), stat = $("stat");
+const chat = $("chat"), input = $("input"), send = $("send"), stat = $("stat"), sheet = $("sheet");
 let choice = "cpm1", wllama = null, loaded = null, busy = false, abort = null, history = [];
 window.__aql = { MODELS, state: () => ({ choice, loaded, busy }) };
 
-document.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => {
+const h = new Date().getHours();
+$("greet").textContent = h < 5 ? "Gute Nacht" : h < 11 ? "Guten Morgen" : h < 18 ? "Hallo" : "Guten Abend";
+
+/* Sheet */
+function setSheet(on) { document.body.classList.toggle("sheet-open", on); }
+$("chip").addEventListener("click", () => { if (!busy) setSheet(true); });
+$("scrim").addEventListener("click", () => setSheet(false));
+const grab = $("grab"); let drag = null;
+grab.addEventListener("pointerdown", (e) => { if (drag) return; grab.setPointerCapture(e.pointerId); drag = { y: e.clientY, t: performance.now(), dy: 0 }; sheet.style.transition = "none"; });
+grab.addEventListener("pointermove", (e) => { if (!drag) return; drag.dy = Math.max(0, e.clientY - drag.y); sheet.style.transform = `translateY(${drag.dy}px)`; });
+const endDrag = () => {
+  if (!drag) return;
+  const v = drag.dy / Math.max(1, performance.now() - drag.t), close = drag.dy > 80 || (v > 0.11 && drag.dy > 10);
+  sheet.style.transition = ""; sheet.style.transform = ""; drag = null;
+  if (close) setSheet(false);
+};
+grab.addEventListener("pointerup", endDrag); grab.addEventListener("pointercancel", endDrag);
+
+document.querySelectorAll(".opt").forEach((b) => b.addEventListener("click", () => {
   if (busy) return;
   choice = b.dataset.model;
-  document.querySelectorAll(".seg button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  document.querySelectorAll(".opt").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  $("chipName").textContent = MODELS[choice].name;
   history = [];
-  stat.textContent = loaded ? "Modell wechselt beim nächsten Senden" : "kein Modell geladen";
+  stat.textContent = loaded && loaded !== choice ? "Modell wechselt beim nächsten Senden" : loaded ? `${MODELS[choice].name} bereit` : "Nicht geladen";
+  setSheet(false);
 }));
+
+$("newChat").addEventListener("click", () => {
+  if (busy) return;
+  history = [];
+  chat.innerHTML = "";
+  chat.appendChild(emptyEl);
+});
+const emptyEl = $("empty");
 
 function esc(s) { return s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c])); }
 function render(text) {
   let t = text.replace(/<think>[\s\S]*?(<\/think>|$)/g, (m) => /^<think>\s*<\/think>$/.test(m.trim()) ? "" : "\u0000THINK\u0000");
-  t = esc(t).replace(/```[a-zA-Z]*\n?([\s\S]*?)(```|$)/g, (_, code) => `<pre>${code.replace(/\n$/, "")}</pre>`);
-  return t.replace(/\u0000THINK\u0000/g, '<span class="think">denkt nach …</span>').trim();
+  const blocks = [];
+  t = esc(t).replace(/```[a-zA-Z]*\n?([\s\S]*?)(```|$)/g, (_, code) => { blocks.push(code.replace(/\n$/, "")); return `\u0001${blocks.length - 1}\u0001`; });
+  t = t.replace(/`([^`\n]+)`/g, "<code>$1</code>").replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>");
+  t = t.replace(/\u0001(\d+)\u0001/g, (_, i) => `<pre>${blocks[+i]}</pre>`);
+  return t.replace(/\u0000THINK\u0000/g, '<span class="think pulse">denkt nach …</span>').trim();
 }
 function add(cls, html) {
   $("empty")?.remove();
@@ -143,10 +232,9 @@ async function ensureModel() {
   const sec = () => Math.round((performance.now() - t0) / 1000);
   wllama = new Wllama(WASM, { allowOffline: true, suppressNativeLog: true });
   wllama.setCompat(COMPAT);
-  const lean = MODELS[choice].lean ? { n_ctx: 1024, n_batch: 128, n_ubatch: 128, warmup: false } : { n_ctx: N_CTX, n_batch: 512, n_ubatch: 256 };
   let downloaded = false;
   await wllama.loadModelFromUrl(MODELS[choice].url, {
-    ...lean,
+    n_ctx: N_CTX, n_batch: 512, n_ubatch: 256,
     progressCallback: ({ loaded: l, total }) => {
       const p = total ? l / total : 0;
       fill.style.transform = `scaleX(${p})`;
@@ -163,6 +251,13 @@ async function ensureModel() {
 input.addEventListener("input", () => { input.style.height = "auto"; input.style.height = `${input.scrollHeight}px`; });
 input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("form").requestSubmit(); } });
 
+function setBusy(on) {
+  busy = on;
+  send.classList.toggle("stop", on);
+  send.setAttribute("aria-label", on ? "Stopp" : "Senden");
+  $("newChat").disabled = on;
+}
+
 $("form").addEventListener("submit", async (e) => {
   e.preventDefault();
   if (busy) { abort?.abort(); return; }
@@ -170,13 +265,12 @@ $("form").addEventListener("submit", async (e) => {
   if (!q) return;
   input.value = ""; input.style.height = "auto";
   add("user", esc(q));
-  busy = true;
-  send.textContent = "Stopp"; send.classList.add("stop");
-  const bot = add("bot", '<span class="think">lädt …</span>');
+  setBusy(true);
+  const bot = add("bot", '<span class="think pulse">lädt …</span>');
   let out = "";
   try {
     await ensureModel();
-    bot.innerHTML = '<span class="think">denkt …</span>';
+    bot.innerHTML = '<span class="think pulse">denkt …</span>';
     history.push({ role: "user", content: q });
     abort = new AbortController();
     const t0 = performance.now(); let first = 0, n = 0, tps = null;
@@ -201,7 +295,7 @@ $("form").addEventListener("submit", async (e) => {
       $("progress").classList.remove("on");
     }
   } finally {
-    busy = false; abort = null; send.textContent = "↑"; send.classList.remove("stop");
+    abort = null; setBusy(false);
   }
 });
 
@@ -214,6 +308,8 @@ function finish(bot, out, t0, first, tps, stopped) {
   if (stopped) parts.push("gestoppt");
   bot.innerHTML = render(out) + `<span class="meta">${parts.join(" · ")}</span>`;
   if (tps) stat.textContent = `${MODELS[choice].name} · ${tps.toFixed(1)} Token/s`;
+  chat.scrollTop = chat.scrollHeight;
 }
 </script>
 </body>
+</html>
