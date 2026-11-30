@@ -75,8 +75,8 @@ textarea::placeholder{color:var(--hint)}
     </div>
     <div class="seg" role="group" aria-label="Modell">
       <button data-model="gemma" aria-pressed="true">Gemma 3 1B<small>ca. 0,7 GB · sicher</small></button>
-      <button data-model="minicpm" aria-pressed="false">MiniCPM5 1B<small>ca. 0,9 GB · Code</small></button>
-      <button data-model="minicpm2" aria-pressed="false">MiniCPM5 2B<small>ca. 1,6 GB · riskant</small></button>
+      <button data-model="lfm" aria-pressed="false">LFM2.5 1.2B<small>ca. 1 GB · flink</small></button>
+      <button data-model="qwen" aria-pressed="false">Qwen 3 0.6B<small>ca. 1,4 GB · chinesisch</small></button>
     </div>
     <div class="progress" id="progress"><div class="bar"><i id="barFill"></i></div><p id="progText">Lade …</p></div>
   </header>
@@ -99,12 +99,8 @@ import { prebuiltAppConfig, CreateWebWorkerMLCEngine } from "https://esm.run/@ml
 
 const HF = "https://huggingface.co/CharlZKP/MiniCPM5-1B-MLC/resolve/main";
 const MODELS = {
-  minicpm: {
-    name: "MiniCPM5 1B",
-    f16: { model_id: "MiniCPM5-1B-q4f16_am-MLC", model: `${HF}/MiniCPM5-1B-q4f16_am-MLC`, model_lib: `${HF}/libs/MiniCPM5-1B-q4f16_am_cs1k-webgpu.wasm`, vram_required_MB: 884.27, low_resource_required: true, overrides: { context_window_size: 4096 }, required_features: ["shader-f16"] },
-    f32: { model_id: "MiniCPM5-1B-q4f32_am-MLC", model: `${HF}/MiniCPM5-1B-q4f32_am-MLC`, model_lib: `${HF}/libs/MiniCPM5-1B-q4f32_am_cs1k-webgpu.wasm`, vram_required_MB: 984.94, low_resource_required: true, overrides: { context_window_size: 4096 } },
-  },
-  minicpm2: { name: "MiniCPM5 2B", f16: "MiniCPM5-2B-q4f16_1-MLC", f32: "MiniCPM5-2B-q4f32_1-MLC" },
+  lfm: { name: "LFM2.5 1.2B", f16: "LFM2.5-1.2B-Instruct-q4f16_1-MLC", f32: null },
+  qwen: { name: "Qwen 3 0.6B", f16: "Qwen3-0.6B-q4f16_1-MLC", f32: "Qwen3-0.6B-q4f32_1-MLC" },
   gemma: { name: "Gemma 3 1B", f16: "gemma3-1b-it-q4f16_1-MLC", f32: null },
 };
 const CHAT_OPTS = { context_window_size: 2048 };
@@ -114,7 +110,7 @@ const $ = (id) => document.getElementById(id);
 const chat = $("chat"), input = $("input"), send = $("send"), stat = $("stat");
 let choice = "gemma", engine = null, loadedId = null, busy = false, stopFlag = false, history = [];
 
-const appConfig = { ...prebuiltAppConfig, model_list: [...prebuiltAppConfig.model_list, MODELS.minicpm.f16, MODELS.minicpm.f32] };
+const appConfig = { ...prebuiltAppConfig, model_list: [...prebuiltAppConfig.model_list] };
 
 async function hasF16() {
   try { const a = await navigator.gpu?.requestAdapter(); return !!a?.features.has("shader-f16"); } catch { return false; }
@@ -189,7 +185,7 @@ $("form").addEventListener("submit", async (e) => {
   try {
     await ensureEngine();
     history.push({ role: "user", content: q });
-    const sys = SYSTEM;
+    const sys = choice === "qwen" ? `${SYSTEM} /no_think` : SYSTEM;
     const t0 = performance.now(); let first = 0, out = "", tps = null, n = 0;
     const extra = choice.startsWith("minicpm") ? { extra_body: { enable_thinking: false } } : {};
     const stream = await engine.chat.completions.create({ ...extra, messages: [{ role: "system", content: sys }, ...history], stream: true, stream_options: { include_usage: true }, temperature: 0.7, max_tokens: 1024 });
