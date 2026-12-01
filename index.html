@@ -211,32 +211,32 @@ body.sheet-open #sheet,body.fsheet-open #fsheet,body.psheet-open #psheet{transfo
 /* Einstellungen wie in der Claude-App: deckende Fläche, Karten, Symbole links */
 :is(#sheet,#psheet){top:max(env(safe-area-inset-top,0px),.75rem);max-height:none;border-radius:2.375rem 2.375rem 0 0;background:var(--page);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 .5px 0 rgba(255,255,255,.14)}
 .shead{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:2.75rem 1fr 2.75rem;align-items:center;padding:1rem 0 1.5rem;background:linear-gradient(var(--page) 65%,rgba(21,21,21,0));touch-action:none}
-:is(#sheet,#psheet) .shead h2{padding:0;text-align:center;font-size:1.0625rem;font-weight:600;color:var(--ink)}
-:is(#sheet,#psheet) h2{font-weight:400;font-size:.9375rem;letter-spacing:0;color:var(--label);padding:0 1.25rem .5rem}
-:is(#sheet,#psheet) .h2k{padding-top:2rem!important}
-:is(#sheet,#psheet) .seg{background:var(--card);border-radius:1.5rem;padding:0;box-shadow:none;overflow:hidden}
-:is(#sheet,#psheet) .seg+.seg{margin-top:.75rem}
-:is(#sheet,#psheet) .opt{justify-content:flex-start;gap:.625rem;min-height:3.125rem;padding:.625rem 1.25rem .625rem 1rem;border-radius:0}
-:is(#sheet,#psheet) .opt>span{flex:1;min-width:0}
-:is(#sheet,#psheet) .opt strong{font-weight:400}
-:is(#sheet,#psheet) .opt small{color:var(--label)}
-:is(#sheet,#psheet) .opt .lead{flex:none;width:2rem;height:1.875rem;color:var(--label);--ic-b:.5}
-:is(#sheet,#psheet) .opt.act .lead{padding:.25rem}
+:is(#sheet,#psheet,.view) .shead h2{padding:0;text-align:center;font-size:1.0625rem;font-weight:600;color:var(--ink)}
+:is(#sheet,#psheet,.view) h2{font-weight:400;font-size:.9375rem;letter-spacing:0;color:var(--label);padding:0 1.25rem .5rem}
+:is(#sheet,#psheet,.view) .h2k{padding-top:2rem!important}
+:is(#sheet,#psheet,.view) .seg{background:var(--card);border-radius:1.5rem;padding:0;box-shadow:none;overflow:hidden}
+:is(#sheet,#psheet,.view) .seg+.seg{margin-top:.75rem}
+:is(#sheet,#psheet,.view) .opt{justify-content:flex-start;gap:.625rem;min-height:3.125rem;padding:.625rem 1.25rem .625rem 1rem;border-radius:0}
+:is(#sheet,#psheet,.view) .opt>span{flex:1;min-width:0}
+:is(#sheet,#psheet,.view) .opt strong{font-weight:400}
+:is(#sheet,#psheet,.view) .opt small{color:var(--label)}
+:is(#sheet,#psheet,.view) .opt .lead{flex:none;width:2rem;height:1.875rem;color:var(--label);--ic-b:.5}
+:is(#sheet,#psheet,.view) .opt.act .lead{padding:.25rem}
 #sheetX .ic{--ic-b:0}
-:is(#sheet,#psheet) .opt:not(:last-child)::after{left:3.625rem;right:1.25rem;background:var(--sep)}
-:is(#sheet,#psheet) .opt:disabled{opacity:.3}
-:is(#sheet,#psheet) .opt.field{cursor:text}
-:is(#sheet,#psheet) .opt.field:active{background:none}
-:is(#sheet,#psheet) .opt.field:has(+ .opt:active)::after,:is(#sheet,#psheet) .opt.field:active::after{opacity:1}
-:is(#sheet,#psheet) .opt.field input{flex:1;min-width:0;font:400 1.0625rem/1.3 var(--sans);color:var(--ink);background:none;border:0;padding:.25rem 0;outline:none}
-:is(#sheet,#psheet) .opt.field input::placeholder{color:var(--hint)}
-:is(#sheet,#psheet) .opt.act,:is(#sheet,#psheet) .opt.act .lead{color:var(--blue)}
-:is(#sheet,#psheet) .opt.danger,:is(#sheet,#psheet) .opt.danger .lead{color:var(--red)}
-:is(#sheet,#psheet) .foot{padding:.5rem 1.25rem 0}
+:is(#sheet,#psheet,.view) .opt:not(:last-child)::after{left:3.625rem;right:1.25rem;background:var(--sep)}
+:is(#sheet,#psheet,.view) .opt:disabled{opacity:.3}
+:is(#sheet,#psheet,.view) .opt.field{cursor:text}
+:is(#sheet,#psheet,.view) .opt.field:active{background:none}
+:is(#sheet,#psheet,.view) .opt.field:has(+ .opt:active)::after,:is(#sheet,#psheet,.view) .opt.field:active::after{opacity:1}
+:is(#sheet,#psheet,.view) .opt.field input{flex:1;min-width:0;font:400 1.0625rem/1.3 var(--sans);color:var(--ink);background:none;border:0;padding:.25rem 0;outline:none}
+:is(#sheet,#psheet,.view) .opt.field input::placeholder{color:var(--hint)}
+:is(#sheet,#psheet,.view) .opt.act,:is(#sheet,#psheet,.view) .opt.act .lead{color:var(--blue)}
+:is(#sheet,#psheet,.view) .opt.danger,:is(#sheet,#psheet,.view) .opt.danger .lead{color:var(--red)}
+:is(#sheet,#psheet,.view) .foot{padding:.5rem 1.25rem 0}
 /* Seiten-Sheet (zur Laufzeit gefüllt) */
 #psheet{z-index:12}
 #psheet .shead h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#psheet .opt .go,#sheet #more .go{visibility:visible;width:.75rem;height:1rem;color:var(--hint);--ic-b:3}
+#psheet .opt .go,#sheet #more .go,.view .opt .go{visibility:visible;width:.75rem;height:1rem;color:var(--hint);--ic-b:3}
 /* Leiste über dem Eingabefeld: Skill, Erinnerung, Pause */
 .above{display:flex;flex-direction:column;align-items:flex-start;gap:.5rem;padding-bottom:.5rem}
 .above:empty{display:none}
@@ -256,10 +256,36 @@ body.sheet-open #sheet,body.fsheet-open #fsheet,body.psheet-open #psheet{transfo
 .act-btn .ic{flex:none;width:1.125rem;height:1.125rem}
 .act-btn span{overflow:hidden;text-overflow:ellipsis}
 .tip-open{display:flex;align-items:center;gap:.625rem;min-width:0;min-height:2.75rem;text-align:left}
+/* Untere Leiste und die Listen dahinter */
+.tabs{position:absolute;z-index:6;left:max(.75rem,calc((100% - 28rem)/2));right:max(.75rem,calc((100% - 28rem)/2));bottom:calc(env(safe-area-inset-bottom,0px) + .5rem);display:grid;grid-template-columns:repeat(4,1fr);gap:.25rem;padding:.25rem;border-radius:2rem;background:var(--g-field);box-shadow:var(--rim);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.125rem;min-width:0;min-height:3.25rem;border-radius:1.75rem;font-size:.6875rem;line-height:1.2;font-weight:500;color:var(--label);transition:transform 160ms var(--ease-out),opacity 160ms ease}
+.tabs button:active{transform:scale(.97);opacity:.7}
+.tabs button[aria-current="page"]{color:var(--ink);background:rgba(255,255,255,.1)}
+.tabs .ic{width:1.5rem;height:1.5rem;--ic-b:1}
+body.typing[data-tab="chat"] .tabs{display:none}
+body:not(.typing) .composer{bottom:calc(env(safe-area-inset-bottom,0px) + 4.75rem);padding-bottom:0}
+body:not(.typing) .chat{padding-bottom:calc(var(--ch,4.5rem) + env(safe-area-inset-bottom,0px) + 6.25rem)}
+body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
+.view{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:calc(env(safe-area-inset-top,0px) + 4.5rem) var(--pad) calc(env(safe-area-inset-bottom,0px) + 6rem)}
+.view[hidden],.vadd[hidden],body[data-tab="chat"] .vtitle{display:none}
+.vtitle{position:absolute;top:var(--top);left:4.5rem;right:4.5rem;z-index:6;height:2.75rem;display:flex;align-items:center;justify-content:center;font-size:1.0625rem;font-weight:600;pointer-events:none}
+.vadd{position:absolute;top:var(--top);right:1rem;z-index:6}
+.view .seg+.foot,.view .foot:first-child{padding-top:.75rem}
+/* Knöpfe unter Antworten, Artefakte */
+.actions{display:flex;margin:.5rem 0 0 -.75rem;font-family:var(--sans)}
+.actions button{width:2.75rem;height:2.75rem;display:grid;place-items:center;border-radius:50%;color:var(--label);transition:transform 160ms var(--ease-out),opacity 160ms ease,color 160ms ease}
+.actions button:active{transform:scale(.97);opacity:.6}
+.actions button[aria-pressed="true"]{color:var(--ink)}
+.actions .ic{width:1.25rem;height:1.375rem;--ic-b:2}
+.msg .actions+.meta{margin-top:.25rem}
+.art-code{margin:.75rem 0;padding:.75rem;border-radius:.75rem;background:var(--code-bg);color:var(--code);font:400 .8125rem/1.5 "JetBrains Mono",ui-monospace,Menlo,monospace;overflow-x:auto;user-select:text;-webkit-user-select:text}
+.art-text{margin:.75rem .5rem;white-space:pre-wrap}
+.art-frame{display:block;width:100%;height:65dvh;border:0;border-radius:.75rem;background:#fff}
+#pBody .art-code+.seg,#pBody .art-text+.seg{margin-top:.75rem}
 /* Textfelder im Seiten-Sheet */
-:is(#sheet,#psheet) .opt.area{padding:.75rem 1.25rem .75rem 1rem}
-:is(#sheet,#psheet) .opt.field textarea{display:block;width:100%;max-height:none;min-height:0;resize:none;padding:0;font:400 1rem/1.45 var(--sans)}
-:is(#sheet,#psheet) .opt.field textarea::placeholder{color:var(--hint)}
+:is(#sheet,#psheet,.view) .opt.area{padding:.75rem 1.25rem .75rem 1rem}
+:is(#sheet,#psheet,.view) .opt.field textarea{display:block;width:100%;max-height:none;min-height:0;resize:none;padding:0;font:400 1rem/1.45 var(--sans)}
+:is(#sheet,#psheet,.view) .opt.field textarea::placeholder{color:var(--hint)}
 #pBody .foot+.seg{margin-top:1rem}
 .msg b.h{display:inline-block;font-size:1.125em;padding-top:.25rem}
 /* Quellen unter Antworten, Links */
@@ -275,7 +301,7 @@ body.sheet-open #sheet,body.fsheet-open #fsheet,body.psheet-open #psheet{transfo
 @media (prefers-reduced-motion:reduce){.msg{transition:opacity 200ms ease;transform:none}@starting-style{.msg{transform:none}}.thinking path,.thinking circle,.thinking span{animation:none}.thinking span{color:var(--text-2);-webkit-text-fill-color:currentColor;background:none}.sheet,.main{transition-duration:0ms}.chip,.thumb b{transform:none!important}}
 </style>
 </head>
-<body>
+<body data-tab="chat">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="sf-arrow-up" viewBox="0 0 55.7305 73.1973"><path transform="scale(1,-1) translate(0,-73.1973)" d="M 27.865234375,10.548828125 Q 26.962890625,10.548828125 26.3720703125,11.12890625 Q 25.78125,11.708984375 25.78125,12.611328125 L 25.78125,50.40234375 L 26.017578125,58.201171875 L 27.263671875,57.75 L 18.197265625,47.888671875 L 10.5703125,40.34765625 Q 10.291015625,40.08984375 9.904296875,39.939453125 Q 9.517578125,39.7890625 9.087890625,39.7890625 Q 8.228515625,39.7890625 7.6484375,40.3798828125 Q 7.068359375,40.970703125 7.068359375,41.8515625 Q 7.068359375,42.689453125 7.712890625,43.35546875 L 26.296875,61.939453125 Q 26.640625,62.283203125 27.0380859375,62.4658203125 Q 27.435546875,62.6484375 27.865234375,62.6484375 Q 28.294921875,62.6484375 28.6923828125,62.4658203125 Q 29.08984375,62.283203125 29.43359375,61.939453125 L 48.017578125,43.35546875 Q 48.662109375,42.689453125 48.662109375,41.8515625 Q 48.662109375,40.970703125 48.08203125,40.3798828125 Q 47.501953125,39.7890625 46.642578125,39.7890625 Q 46.212890625,39.7890625 45.826171875,39.939453125 Q 45.439453125,40.08984375 45.16015625,40.34765625 L 37.533203125,47.888671875 L 28.4453125,57.75 L 29.712890625,58.201171875 L 29.94921875,50.40234375 L 29.94921875,12.611328125 Q 29.94921875,11.708984375 29.3583984375,11.12890625 Q 28.767578125,10.548828125 27.865234375,10.548828125 Z" fill="currentColor" stroke="currentColor" style="stroke-width:var(--ic-b,2)"/></symbol>
 <symbol id="sf-stop-fill" viewBox="0 0 58.6523 58.0293"><path transform="scale(1,-1) translate(0,-58.0293)" d="M 7.068359375,12.546875 L 7.068359375,45.482421875 Q 7.068359375,48.2109375 8.6259765625,49.7470703125 Q 10.18359375,51.283203125 12.955078125,51.283203125 L 45.697265625,51.283203125 Q 48.490234375,51.283203125 50.037109375,49.7470703125 Q 51.583984375,48.2109375 51.583984375,45.482421875 L 51.583984375,12.546875 Q 51.583984375,9.818359375 50.037109375,8.2822265625 Q 48.490234375,6.74609375 45.697265625,6.74609375 L 12.955078125,6.74609375 Q 10.18359375,6.74609375 8.6259765625,8.2822265625 Q 7.068359375,9.818359375 7.068359375,12.546875 Z" fill="currentColor" stroke="currentColor" style="stroke-width:var(--ic-b,2)"/></symbol>
@@ -343,6 +369,10 @@ body.sheet-open #sheet,body.fsheet-open #fsheet,body.psheet-open #psheet{transfo
     </div>
   </main>
 
+  <h1 class="vtitle" id="vTitle"></h1>
+  <button type="button" class="circle vadd" id="vAdd" aria-label="Neu" hidden><svg class="ic"><use href="#sf-plus"/></svg></button>
+  <section class="view" id="view" aria-labelledby="vTitle" hidden><div id="vBody"></div></section>
+
   <form class="composer" id="form">
     <div class="above" id="above"></div>
     <div class="box">
@@ -356,6 +386,13 @@ body.sheet-open #sheet,body.fsheet-open #fsheet,body.psheet-open #psheet{transfo
     </div>
     <input type="file" id="fileIn" accept=".pdf,.zip,application/pdf,application/zip" multiple hidden>
   </form>
+
+  <nav class="tabs" id="tabs" aria-label="Bereiche">
+    <button type="button" data-tab="chat" aria-current="page"><svg class="ic"><use href="#sf-message"/></svg><span>Chat</span></button>
+    <button type="button" data-tab="projects"><svg class="ic"><use href="#sf-folder"/></svg><span>Projekte</span></button>
+    <button type="button" data-tab="skills"><svg class="ic"><use href="#sf-sparkles"/></svg><span>Skills</span></button>
+    <button type="button" data-tab="artifacts"><svg class="ic"><use href="#sf-square-stack"/></svg><span>Artefakte</span></button>
+  </nav>
 </div>
 
 <div class="scrim" id="scrim"></div>
@@ -404,7 +441,7 @@ body.sheet-open #sheet,body.fsheet-open #fsheet,body.psheet-open #psheet{transfo
     <button class="opt" id="bkLoad"><svg class="ic lead"><use href="#sf-square-and-arrow-down"/></svg><span><strong>Backup laden</strong><small>Fehlende Chats und Unterlagen ergänzen</small></span></button>
   </div>
   <input type="file" id="bkFile" accept="application/json,.json" hidden>
-  <p class="foot">Version 25 · Fragen und Unterlagen gehen an OpenRouter</p>
+  <p class="foot">Version 26 · Fragen und Unterlagen gehen an OpenRouter</p>
 </div>
 
 <div class="sheet" id="psheet" role="dialog" aria-labelledby="pTitle">
@@ -422,6 +459,8 @@ import { createSkills } from "./skills.js";
 import { createCoach } from "./coach.js";
 import { createProjects } from "./projects.js";
 import { due, compact, context as pastContext } from "./compact.js";
+import { createTabs } from "./views.js";
+import { createArtifacts, copyText } from "./artifacts.js";
 const API = "https://openrouter.ai/api/v1/chat/completions";
 const SYSTEM = "Du bist Aql, ein persönlicher Assistent. Du duzt den Nutzer und antwortest auf Deutsch, kurz, klar und sachlich. Erst die Antwort, dann eine kurze Begründung. Wenn du etwas nicht sicher weißt, sag das. Code steht in Markdown-Codeblöcken.";
 
@@ -441,6 +480,7 @@ const getReader = () => (READERS[store.get("aql.reader")] ? store.get("aql.reade
 const reader = () => READERS[getReader()];
 let busy = false, abort = null, cur = null;
 let coach = null;                    /* Leiste über dem Eingabefeld, entsteht weiter unten */
+let tabs = null;                     /* untere Leiste, ebenso */
 window.__aql = { MODELS, state: () => ({ choice, busy }) };
 
 const emptyEl = $("empty");
@@ -457,7 +497,7 @@ const toBottom = (force) => { if (force || stick) chat.scrollTop = chat.scrollHe
 let chats = [], vault = null;
 /* Alles, was Chats liest oder schreibt, wartet auf "ready" */
 const ready = openChats().then((v) => {
-  vault = v; chats = v.chats; renderList();
+  vault = v; chats = v.chats; renderList(); tabs?.refresh();
   if (!v.safe && v.moved) warn("Der Chat-Speicher antwortet nicht. Neuere Chats fehlen gerade, sie sind nicht gelöscht. Öffne Aql neu.");
 });
 const SAVE_FAILED = "Speichern fehlgeschlagen. Sichere in den Einstellungen ein Backup.";
@@ -483,6 +523,7 @@ function openChat(id) {
   if (busy) return;
   const c = chats.find((x) => x.id === id); if (!c) return;
   cur = c;
+  tabs?.show("chat");
   draft = { files: [] };
   chat.innerHTML = "";
   for (const m of c.messages) {
@@ -495,6 +536,7 @@ function openChat(id) {
 function newChat() {
   if (busy) return;
   cur = null; draft = { files: [] };
+  tabs?.show("chat");
   chat.innerHTML = ""; chat.appendChild(emptyEl);
   setDrawer(false); renderList(); renderFiles();
 }
@@ -505,7 +547,7 @@ $("delChat").addEventListener("click", () => {
   const gone = cur.files || [];
   const id = cur.id;
   chats = chats.filter((c) => c !== cur); vault.remove(id, chats).catch(() => warn(SAVE_FAILED)); setMenu(false); newChat();
-  dropUnused(gone);
+  dropUnused(gone); tabs.refresh();
 });
 /* Eine Datei verschwindet erst, wenn kein Chat, kein Projekt und kein Entwurf sie mehr nutzt.
    Ist unklar, was gespeichert ist, bleibt sie liegen. */
@@ -614,7 +656,7 @@ function bkState() {
 }
 $("bkSave").addEventListener("click", async () => {
   const day = new Date().toISOString().slice(0, 10), name = `aql-backup-${day}.json`;
-  const file = new File([JSON.stringify({ app: "aql", v: 3, date: new Date().toISOString(), chats, files: backupFiles, skills: skills.exportList(), projects: projects.exportList() })], name, { type: "application/json" });
+  const file = new File([JSON.stringify({ app: "aql", v: 3, date: new Date().toISOString(), chats, files: backupFiles, skills: skills.exportList(), projects: projects.exportList(), saved: artifacts.exportList() })], name, { type: "application/json" });
   const done = () => { store.set("aql.backup", String(Date.now())); bkState(); };
   try {
     if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); done(); return; }
@@ -634,10 +676,10 @@ $("bkFile").addEventListener("change", async (e) => {
     const n = added.length;
     for (const r of d?.files || []) if (r?.id && Array.isArray(r.docs) && !(await getFile(r.id))) await putFile(r);
     recs.clear();
-    chats.sort((a, b) => (b.ts || 0) - (a.ts || 0)); await vault.save(added, chats); renderList(); renderFiles();
-    const s = await skills.importList(d?.skills), p = await projects.importList(d?.projects);
+    chats.sort((a, b) => (b.ts || 0) - (a.ts || 0)); await vault.save(added, chats); renderList(); renderFiles(); tabs.refresh();
+    const s = await skills.importList(d?.skills), p = await projects.importList(d?.projects), a = await artifacts.importList(d?.saved);
     const many = (k, one, more) => `${k} ${k === 1 ? one : more}`, old = list.length - n;
-    $("bkState").textContent = `${many(n, "Chat", "Chats")} ergänzt, ${old} ${old === 1 ? "war" : "waren"} schon da.${s ? ` ${many(s, "Skill", "Skills")} ergänzt.` : ""}${p ? ` ${many(p, "Projekt", "Projekte")} ergänzt.` : ""}`;
+    $("bkState").textContent = `${many(n, "Chat", "Chats")} ergänzt, ${old} ${old === 1 ? "war" : "waren"} schon da.${s ? ` ${many(s, "Skill", "Skills")} ergänzt.` : ""}${p ? ` ${many(p, "Projekt", "Projekte")} ergänzt.` : ""}${a ? ` ${many(a, "Artefakt", "Artefakte")} ergänzt.` : ""}`;
   } catch (err) {
     $("bkState").textContent = err === 0 || err instanceof SyntaxError ? "Die Datei ist kein Aql-Backup." : `Laden fehlgeschlagen: ${err?.message || "Speicher voll?"}`;
   }
@@ -667,8 +709,41 @@ function botHtml(m) {
   return thinkBox(m.think, m.thinkSec) + render(m.content) + sourceList(m.sources) + (m.meta ? `<span class="meta">${esc(m.meta)}</span>` : "");
 }
 /* Knöpfe unter einer Antwort */
+function actionButton(icon, label, onClick) {
+  const b = document.createElement("button");
+  b.type = "button"; b.setAttribute("aria-label", label);
+  b.innerHTML = `<svg class="ic"><use href="#sf-${icon}"/></svg>`;
+  b.setIcon = (name) => b.querySelector("use").setAttribute("href", `#sf-${name}`);
+  b.addEventListener("click", () => onClick(b));
+  return b;
+}
 function decorate(node, m, chatObj) {
-  if (!/^\s*#{1,3}\s*Zusammenfassung\b/i.test(m.content)) return node;
+  const row = document.createElement("div"), meta = node.querySelector(".meta");
+  row.className = "actions";
+  const text = () => m.content.replace(/<think>[\s\S]*?(<\/think>|$)/g, "").trim();
+  const copy = actionButton("document-on-document", "Antwort kopieren", async (b) => {
+    if (!(await copyText(text()))) return;
+    b.setIcon("checkmark"); setTimeout(() => b.setIcon("document-on-document"), 1500);
+  });
+  const keep = actionButton("bookmark", "In Artefakte sichern", async () => {
+    await artifacts.ready;
+    const old = m.savedId && artifacts.get(m.savedId);
+    if (old) { artifacts.show(old); return; }
+    try { m.savedId = (await artifacts.keep({ text: text(), chatId: chatObj.id })).id; persist(chatObj); marked(); }
+    catch (e) { warn(`Nicht gesichert: ${e.message}`); }
+  });
+  const marked = () => {
+    const on = !!(m.savedId && artifacts?.get(m.savedId));
+    keep.setIcon(on ? "checkmark" : "bookmark"); keep.setAttribute("aria-pressed", String(on));
+    keep.setAttribute("aria-label", on ? "Gesichert, in Artefakte ansehen" : "In Artefakte sichern");
+  };
+  row.append(copy, keep);
+  node.insertBefore(row, meta);
+  artifacts?.ready.then(marked);
+  if (/^\s*#{1,3}\s*Zusammenfassung\b/i.test(m.content)) node.insertBefore(summaryButton(m, chatObj), row);
+  return node;
+}
+function summaryButton(m, chatObj) {
   const b = document.createElement("button");
   b.type = "button"; b.className = "act-btn save-sum";
   const mark = () => {
@@ -681,8 +756,7 @@ function decorate(node, m, chatObj) {
     projects.saveAnswer(m.content, chatObj.project, (pid) => { m.savedTo = pid; persist(chatObj); mark(); });
   });
   mark(); projects?.ready.then(mark);
-  node.insertBefore(b, node.querySelector(".meta"));
-  return node;
+  return b;
 }
 function add(cls, html) {
   $("empty")?.remove();
@@ -1152,8 +1226,9 @@ $("fLast").addEventListener("click", () => { const r = recs.get(shownFile); if (
 /* ---------- Skills ---------- */
 const skills = createSkills({
   ask, cents, warn,
+  showTab: () => tabs.show("skills"),
   helper: () => params(HELPER, false),
-  changed: () => { coach?.render(); },
+  changed: () => { coach?.render(); tabs?.refresh(); },
   start: (id) => {
     if (busy) return;
     newChat(); draft.skill = id; setSheet(false); setDrawer(false); coach.render(); markThink();
@@ -1163,7 +1238,8 @@ const projects = createProjects({
   skills: () => skills.all(), num, tokens, load, cents,
   price: (t) => `mit ${MODELS[choice].short} ca. ${cents(t * MODELS[choice].inUsd / 1e4)}`,
   info: (r) => { const open = openPages(r).length; return `${sizeOf(r)} · ${num(tokens(r))} Tokens${open ? ` · ${open} nicht gelesen` : ""}`; },
-  changed: () => coach?.render(),
+  changed: () => { coach?.render(); tabs?.refresh(); },
+  showTab: () => tabs.show("projects"),
   chats: (id) => chats.filter((c) => c.project === id),
   openChat,
   start: (id, skill) => {
@@ -1178,6 +1254,10 @@ const projects = createProjects({
     return rec;
   },
   showFile, dropUnused,
+});
+const artifacts = createArtifacts({
+  chats: () => chats, openChat, render, persist,
+  changed: () => tabs?.refresh(),
 });
 coach = createCoach($("above"), {
   project: () => projects.label(ctx()),
@@ -1200,8 +1280,13 @@ coach = createCoach($("above"), {
     markThink();
   },
 });
-$("skillsBtn").addEventListener("click", () => { setSheet(false); skills.showList(); });
-$("projectsBtn").addEventListener("click", async () => { setSheet(false); await projects.ready; projects.showList(); });
+$("skillsBtn").addEventListener("click", () => { setSheet(false); setDrawer(false); skills.showList(); });
+$("projectsBtn").addEventListener("click", () => { setSheet(false); setDrawer(false); projects.showList(); });
+tabs = createTabs({
+  projects: { title: "Projekte", nodes: projects.listNodes, add: projects.create },
+  skills: { title: "Skills", nodes: skills.listNodes, add: skills.create },
+  artifacts: { title: "Artefakte", nodes: async () => { await ready; return artifacts.nodes(); } },
+});
 $("makeSkill").addEventListener("click", () => {
   setMenu(false); if (!cur || busy) return;
   if (!getKey()) { setSheet(true); $("keyIn").focus(); return; }

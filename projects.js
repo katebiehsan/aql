@@ -18,7 +18,7 @@ export function summaryTitle(text) {
   return first.slice(0, 80) || `Zusammenfassung vom ${new Date().toLocaleDateString("de-DE")}`;
 }
 
-/* app: { changed(), price(tokens), num(n), skills(), start(projectId, skillId), openChat(id), chats(projectId),
+/* app: { changed(), showTab(), price(tokens), num(n), skills(), start(projectId, skillId), openChat(id), chats(projectId),
           load(fileId), importFile(file, onStep), info(rec), tokens(rec), showFile(fileId), dropUnused(fileIds) } */
 export function createProjects(app) {
   let all = [], loaded = false, viewing = null;
@@ -51,13 +51,16 @@ export function createProjects(app) {
     await app.dropUnused(p.files);
   }
 
-  function showList() {
-    viewing = null;
-    openPage("Projekte", [
+  /* Die Liste steht im Tab "Projekte" */
+  function showList() { viewing = null; closePage(); app.showTab(); }
+  const createNew = () => showNew((p) => showProject(p.id));
+  async function listNodes() {
+    await ready;
+    return [
       all.length ? group(...all.map((p) => row({ lead: "folder", title: p.name, sub: `${p.files.length} ${p.files.length === 1 ? "Datei" : "Dateien"} · ${p.sums.length} ${p.sums.length === 1 ? "Zusammenfassung" : "Zusammenfassungen"}`, chevron: true, onClick: () => showProject(p.id) }))) : null,
-      group(row({ lead: "plus", title: "Neues Projekt", cls: "act", onClick: () => showNew((p) => showProject(p.id)) })),
+      group(row({ lead: "plus", title: "Neues Projekt", cls: "act", onClick: createNew })),
       all.length ? null : foot("Zum Beispiel ein Projekt je Modul, mit Anweisung, Dateien und Zusammenfassungen."),
-    ]);
+    ];
   }
   function showNew(done) {
     let name = "";
@@ -252,7 +255,7 @@ export function createProjects(app) {
   }
 
   return {
-    ready, get, showList, showProject, saveAnswer, context, label, showSelect,
+    ready, get, showList, listNodes, create: createNew, showProject, saveAnswer, context, label, showSelect,
     list: () => all,
     loaded: () => loaded,
     usedFiles: () => all.flatMap((p) => p.files),

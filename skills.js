@@ -19,7 +19,7 @@ export function parseDraft(text) {
   return { name: String(j.name).slice(0, MAX_NAME), desc: String(j.desc || "").slice(0, MAX_DESC), body: String(j.body).slice(0, MAX_BODY) };
 }
 
-/* app: { start(id), changed(), ask(body, onChunk, signal), helper(), cents(c), warn(text) } */
+/* app: { start(id), showTab(), changed(), ask(body, onChunk, signal), helper(), cents(c), warn(text) } */
 export function createSkills(app) {
   let own = [], loaded = false;       /* eigene Skills und geänderte eingebaute */
   const ready = getKv("skills").then((v) => { own = Array.isArray(v) ? v : []; loaded = true; app.changed(); }).catch(() => {});
@@ -39,7 +39,11 @@ export function createSkills(app) {
   const remove = (id) => store(own.filter((o) => o.id !== id));
   const newId = () => `s${Date.now().toString(36)}`;
 
-  function showList() {
+  /* Die Liste steht im Tab "Skills" */
+  function showList() { closePage(); app.showTab(); }
+  const create = () => showEditor({ id: newId(), name: "", desc: "", body: "" }, { fresh: true });
+  async function listNodes() {
+    await ready;
     const rows = all().map((s) => row({ lead: "sparkles", title: s.name, sub: s.desc, chevron: true, onClick: () => showSkill(s.id) }));
     const auto = row({ lead: "text-magnifyingglass", title: "Bei Bedarf laden", sub: "Aql darf einen passenden Skill selbst dazunehmen", onClick: () => {
       try { localStorage.setItem(AUTO, autoOn() ? "0" : "1"); } catch {}
@@ -47,12 +51,12 @@ export function createSkills(app) {
     } });
     auto.setAttribute("role", "switch"); auto.setAttribute("aria-checked", String(autoOn()));
     auto.append(el("i.sw"));
-    openPage("Skills", [
+    return [
       group(...rows),
-      group(row({ lead: "plus", title: "Neuer Skill", cls: "act", onClick: () => showEditor({ id: newId(), name: "", desc: "", body: "" }, { fresh: true }) })),
+      group(row({ lead: "plus", title: "Neuer Skill", cls: "act", onClick: create })),
       group(auto),
       foot("Aus einem guten Chat machst du über „…“ einen Skill."),
-    ]);
+    ];
   }
   function showSkill(id) {
     const s = get(id); if (!s) return showList();
@@ -133,7 +137,7 @@ export function createSkills(app) {
   }
 
   return {
-    ready, all, get, showList, showSkill, fromChat, onDemand,
+    ready, all, get, showList, listNodes, create, showSkill, fromChat, onDemand,
     exportList: () => own,
     /* Backup laden: nur ergänzen, nie überschreiben */
     async importList(list) {
