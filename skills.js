@@ -44,7 +44,7 @@ export function createSkills(app) {
   const create = () => showEditor({ id: newId(), name: "", desc: "", body: "" }, { fresh: true });
   async function listNodes() {
     await ready;
-    const rows = all().map((s) => row({ lead: "sparkles", title: s.name, sub: s.desc, chevron: true, onClick: () => showSkill(s.id) }));
+    const rows = all().map((s) => row({ lead: "graduationcap", title: s.name, sub: s.desc, chevron: true, onClick: () => showSkill(s.id) }));
     const auto = row({ lead: "text-magnifyingglass", title: "Bei Bedarf laden", sub: "Aql darf einen passenden Skill selbst dazunehmen", onClick: () => {
       try { localStorage.setItem(AUTO, autoOn() ? "0" : "1"); } catch {}
       auto.setAttribute("aria-checked", String(autoOn()));
@@ -62,7 +62,7 @@ export function createSkills(app) {
     const s = get(id); if (!s) return showList();
     openPage(s.name, [
       group(
-        row({ lead: "sparkles", title: "In neuem Chat starten", cls: "act", onClick: () => { closePage(); app.start(s.id); } }),
+        row({ lead: "graduationcap", title: "In neuem Chat starten", cls: "act", onClick: () => { closePage(); app.start(s.id); } }),
         row({ lead: "pencil", title: "Anleitung ansehen und ändern", chevron: true, onClick: () => showEditor(s) }),
       ),
       s.desc ? foot(s.desc) : null,
