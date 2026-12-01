@@ -374,7 +374,7 @@ body.sheet-open #sheet,body.fsheet-open #fsheet,body.psheet-open #psheet{transfo
     <button class="opt" id="bkLoad"><svg class="ic lead"><use href="#sf-square-and-arrow-down"/></svg><span><strong>Backup laden</strong><small>Fehlende Chats und Unterlagen ergänzen</small></span></button>
   </div>
   <input type="file" id="bkFile" accept="application/json,.json" hidden>
-  <p class="foot">Version 22 · Fragen und Unterlagen gehen an OpenRouter</p>
+  <p class="foot">Version 23 · Fragen und Unterlagen gehen an OpenRouter</p>
 </div>
 
 <div class="sheet" id="psheet" role="dialog" aria-labelledby="pTitle">
@@ -386,6 +386,7 @@ import { getFile, putFile, delFile, importFile, openPdf, renderPage, openPages, 
 import { MODELS, READERS, params, LIMIT, LIMIT_THINK, MAX_CONTEXT, WEB_TOOL } from "./models.js";
 import { openPage, closePage, pageOpen } from "./ui.js";
 import { createCompare, comparing, MAX_PAGES } from "./compare.js";
+import { openChats } from "./db.js";
 const API = "https://openrouter.ai/api/v1/chat/completions";
 const SYSTEM = "Du bist Aql, ein persönlicher Assistent. Du duzt den Nutzer und antwortest auf Deutsch, kurz, klar und sachlich. Erst die Antwort, dann eine kurze Begründung. Wenn du etwas nicht sicher weißt, sag das. Code steht in Markdown-Codeblöcken.";
 
@@ -417,10 +418,16 @@ chat.addEventListener("scroll", () => { stick = chat.scrollHeight - chat.scrollT
 const toBottom = (force) => { if (force || stick) chat.scrollTop = chat.scrollHeight; };
 
 /* Verlauf (nur auf diesem Gerät) */
-const KEY = "aql.chats";
-let chats = [];
-try { chats = JSON.parse(store.get(KEY, "[]")); } catch {}
-const persist = () => store.set(KEY, JSON.stringify(chats));
+let chats = [], vault = null;
+/* Alles, was Chats liest oder schreibt, wartet auf "ready" */
+const ready = openChats().then((v) => {
+  vault = v; chats = v.chats; renderList();
+  if (!v.safe && v.moved) warn("Der Chat-Speicher antwortet nicht. Neuere Chats fehlen gerade, sie sind nicht gelöscht. Öffne Aql neu.");
+});
+const SAVE_FAILED = "Speichern fehlgeschlagen. Sichere in den Einstellungen ein Backup.";
+function warn(text) { add("error", esc(text)); toBottom(true); }
+/* Speichert die genannten Chats */
+const persist = (...list) => ready.then(() => vault.save(list, chats)).catch(() => warn(SAVE_FAILED));
 
 function esc(s) { return s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c])); }
 function renderList() {
@@ -460,7 +467,8 @@ $("dNew").addEventListener("click", newChat);
 $("delChat").addEventListener("click", () => {
   if (!cur || busy) return;
   const gone = cur.files || [];
-  chats = chats.filter((c) => c !== cur); persist(); setMenu(false); newChat();
+  const id = cur.id;
+  chats = chats.filter((c) => c !== cur); vault.remove(id, chats).catch(() => warn(SAVE_FAILED)); setMenu(false); newChat();
   for (const id of gone) if (!chats.some((c) => c.files?.includes(id))) { ocr.get(id)?.ctrl.abort(); recs.delete(id); delFile(id).catch(() => {}); }
 });
 
@@ -546,12 +554,14 @@ markThink();
 /* Unterlagen vorab laden: Teilen braucht auf iOS den Tipp ohne Wartezeit davor */
 let backupFiles = [];
 async function prepareBackup() {
+  await ready;
   const ids = [...new Set(chats.flatMap((c) => c.files || []))];
   const list = await Promise.all(ids.map((id) => load(id)));
   backupFiles = list.filter(Boolean).map((r) => ({ ...r, docs: r.docs.map(({ data, ...d }) => d) }));
 }
 function bkState() {
   prepareBackup().catch(() => {});
+  if (!vault) ready.then(bkState);
   const t = +store.get("aql.backup", 0), n = `${chats.length} ${chats.length === 1 ? "Chat" : "Chats"}`;
   $("bkState").textContent = t ? `Zuletzt am ${new Date(t).toLocaleDateString("de-DE")} · ${n}` : `Noch nie gesichert · ${n}`;
 }
@@ -571,13 +581,17 @@ $("bkFile").addEventListener("change", async (e) => {
   try {
     const d = JSON.parse(await f.text()), list = Array.isArray(d) ? d : d?.chats;
     if (!Array.isArray(list)) throw 0;
-    const have = new Set(chats.map((c) => c.id)); let n = 0;
-    for (const c of list) if (c?.id && Array.isArray(c.messages) && !have.has(c.id)) { chats.push(c); n++; }
+    await ready;
+    const have = new Set(chats.map((c) => c.id)), added = [];
+    for (const c of list) if (c?.id && Array.isArray(c.messages) && !have.has(c.id)) { chats.push(c); added.push(c); }
+    const n = added.length;
     for (const r of d?.files || []) if (r?.id && Array.isArray(r.docs) && !(await getFile(r.id))) await putFile(r);
     recs.clear();
-    chats.sort((a, b) => (b.ts || 0) - (a.ts || 0)); persist(); renderList(); renderFiles();
+    chats.sort((a, b) => (b.ts || 0) - (a.ts || 0)); await vault.save(added, chats); renderList(); renderFiles();
     $("bkState").textContent = `${n} Chats ergänzt, ${list.length - n} waren schon da.`;
-  } catch { $("bkState").textContent = "Die Datei ist kein Aql-Backup."; }
+  } catch (err) {
+    $("bkState").textContent = err === 0 || err instanceof SyntaxError ? "Die Datei ist kein Aql-Backup." : `Laden fehlgeschlagen: ${err?.message || "Speicher voll?"}`;
+  }
 });
 
 function render(text) {
@@ -675,6 +689,8 @@ function setBusy(on) {
 $("form").addEventListener("submit", async (e) => {
   e.preventDefault();
   if (busy) { abort?.abort(); return; }
+  await ready;
+  if (busy) return;
   const q = input.value.trim();
   if (!q) return;
   if (!getKey()) { setSheet(true); $("keyIn").focus(); return; }
@@ -744,7 +760,7 @@ function finish(bot, q, out, t0, first, usage, stopped, reas = "", tThink = 0, c
   bot.innerHTML = botHtml(answer);
   if (!cur) { cur = { id: Date.now().toString(36), title: q.slice(0, 48), ts: Date.now(), messages: [], files: draft.files }; chats.unshift(cur); draft = { files: [] }; }
   cur.messages.push({ role: "user", content: q }, answer);
-  cur.ts = Date.now(); persist(); renderList();
+  cur.ts = Date.now(); persist(cur); renderList();
   toBottom();
 }
 /* ---------- Anhänge ---------- */
@@ -787,7 +803,7 @@ async function renderFiles() {
   const run = ++drawRun, own = ctx().files, list = await Promise.all(own.map(async (id) => [id, await load(id)]));
   if (run !== drawRun) return;
   const els = list.map(([id, r]) => {
-    const drop = () => { ocr.get(id)?.ctrl.abort(); const i = own.indexOf(id); if (i >= 0) own.splice(i, 1); if (cur?.files === own) persist(); renderFiles(); };
+    const drop = () => { ocr.get(id)?.ctrl.abort(); const i = own.indexOf(id); if (i >= 0) own.splice(i, 1); if (cur?.files === own) persist(cur); renderFiles(); };
     if (!r) return chip(id, "Datei fehlt", "Bitte neu anhängen", "warn", () => $("fileIn").click(), drop);
     const job = ocr.get(id), open = openPages(r).length;
     const cmp = comparing(id);
@@ -828,7 +844,7 @@ async function runImport(file, job) {
     if (total + tokens(rec) > MAX_CONTEXT) throw new Error(`Zu groß: zusammen über ${num(MAX_CONTEXT)} Tokens. Bitte aufteilen.`);
     drop();
     if (!job.files.includes(rec.id)) job.files.push(rec.id);
-    if (chats.some((c) => c.files === job.files)) persist();
+    const owner = chats.find((c) => c.files === job.files); if (owner) persist(owner);
     await renderFiles();
     if (job.files === ctx().files && canRead(rec).length && !rec.asked && !ocr.has(rec.id)) askLater(rec.id);
   } catch (e) {
