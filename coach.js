@@ -69,7 +69,7 @@ export function createCoach(host, app) {
         el("button.tip-open", { type: "button", "aria-label": `Projekt ${project.name}: auswählen, was mitgeht`, onclick: () => app.openProject() },
           el("i", { html: icon("folder") }), el("span", { text: `${project.name} · ${project.sub}` })),
         el("button.tip-x", { type: "button", "aria-label": `Projekt ${project.name} aus diesem Chat nehmen`, html: icon("xmark"), onclick: () => { app.dropProject(); render(); } })) : null,
-      skill ? el("div.tip.on", {}, el("i", { html: icon("graduationcap") }), el("span", { text: skill.name }),
+      skill ? el("div.tip.on", {}, el("i", { html: icon("puzzlepiece-extension") }), el("span", { text: skill.name }),
         el("button.tip-x", { type: "button", "aria-label": `Skill ${skill.name} beenden`, html: icon("xmark"), onclick: () => { app.dropSkill(); render(); } })) : null,
     ].filter(Boolean));
   }

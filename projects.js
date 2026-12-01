@@ -92,7 +92,7 @@ export function createProjects(app) {
     openPage(p.name, [
       group(
         row({ lead: "square-and-pencil", title: "Neuer Chat", cls: "act", onClick: () => { closePage(); app.start(id); } }),
-        ...app.skills().map((s) => row({ lead: "graduationcap", title: `${s.name} starten`, cls: "act", onClick: () => { closePage(); app.start(id, s.id); } })),
+        ...app.skills().map((s) => row({ lead: "puzzlepiece-extension", title: `${s.name} starten`, cls: "act", onClick: () => { closePage(); app.start(id, s.id); } })),
       ),
       heading("Anweisung"), group(instruction),
       heading("Dateien"),
