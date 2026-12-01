@@ -11,7 +11,8 @@ function addDetail(list, d) {
 }
 
 /* totals wird laufend gefüllt (cost in Dollar, completion_tokens, searches), auch wenn abgebrochen wird.
-   tools: [{ def, run(args) → Text }] */
+   tools: [{ def, run(args) → Text, quiet }]. Ruft das Modell nur "quiet"-Werkzeuge auf und hat schon
+   geantwortet, entfällt die Folgerunde: sie würde nur alles noch einmal senden und kosten. */
 export async function converse({ ask, body, tools = [], totals, onChunk, onRound, signal, maxRounds = 4 }) {
   const messages = [...body.messages];
   const server = body.tools || [];
@@ -51,6 +52,7 @@ export async function converse({ ask, body, tools = [], totals, onChunk, onRound
     } finally { count(); }
     const mine = calls.filter((c) => c && own.some((t) => t.def.function.name === c.function.name));
     if (!mine.length || signal?.aborted) return;
+    const done = text.trim() && mine.every((c) => own.find((t) => t.def.function.name === c.function.name).quiet);
     messages.push({ role: "assistant", content: text || null, tool_calls: mine, ...(details.length ? { reasoning_details: details } : {}) });
     for (const c of mine) {
       let result;
@@ -58,6 +60,7 @@ export async function converse({ ask, body, tools = [], totals, onChunk, onRound
       catch (e) { result = `Fehler: ${e?.message || e}`; }
       messages.push({ role: "tool", tool_call_id: c.id, content: String(result) });
     }
+    if (done) return;
     onRound?.();
   }
 }
