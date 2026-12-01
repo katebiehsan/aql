@@ -108,10 +108,6 @@ body.drawer-open .main::after{opacity:.6;pointer-events:auto}
 .chat{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:calc(env(safe-area-inset-top,0px) + 4.5rem) var(--pad) calc(var(--ch,4.5rem) + env(safe-area-inset-bottom,0px) + 1.5rem);display:flex;flex-direction:column;gap:1.5rem}
 .empty{margin:auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:.5rem;padding-bottom:2rem}
 .empty svg{width:4.5rem;height:4.5rem;fill:var(--ink);overflow:visible}
-.fl{stroke:#f3cf58;stroke-width:4.4;stroke-linecap:round;fill:none;stroke-dasharray:.45 1.55;stroke-dashoffset:.45;opacity:0}
-.first .fl{animation:flick 700ms var(--ease-out) forwards}
-@keyframes flick{0%{stroke-dashoffset:.45;opacity:1}99%{stroke-dashoffset:-1;opacity:1}100%{stroke-dashoffset:-1;opacity:0}}
-@media (prefers-reduced-motion:reduce){.first .fl{animation:none}}
 .empty b{font:500 2.125rem/1.2 var(--serif);letter-spacing:-.01em}
 .empty span{font-size:.9375rem;line-height:1.35;color:var(--text-2);max-width:18rem}
 .msg{max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere;opacity:1;transform:none;transition:opacity 200ms var(--ease-out),transform 200ms var(--ease-out)}
@@ -411,7 +407,7 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
 
   <main class="chat" id="chat">
     <div class="empty" id="empty">
-      <svg viewBox="-75 -75 150 150" aria-hidden="true"><path transform="rotate(-9)" d="M0 -38 C9 -12 9 12 0 38 C-9 12 -9 -12 0 -38Z"/><path transform="rotate(14)" d="M-27 0 C-9 -5.5 9 -5.5 27 0 C9 5.5 -9 5.5 -27 0Z"/><line class="fl" pathLength="1" x1="-7.9" y1="-44.4" x2="-11.8" y2="-66.5" style="animation-delay:350ms"/><line class="fl" pathLength="1" x1="19" y1="-40.8" x2="28.5" y2="-61.1" style="animation-delay:450ms"/><line class="fl" pathLength="1" x1="39" y1="-22.5" x2="58.5" y2="-33.8" style="animation-delay:550ms"/></svg>
+      <svg viewBox="-75 -75 150 150" aria-hidden="true"><path transform="rotate(-9)" d="M0 -38 C9 -12 9 12 0 38 C-9 12 -9 -12 0 -38Z"/><path transform="rotate(14)" d="M-27 0 C-9 -5.5 9 -5.5 27 0 C9 5.5 -9 5.5 -27 0Z"/></svg>
     </div>
   </main>
 
@@ -490,7 +486,7 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
     <button class="opt" id="bkLoad"><svg class="ic lead"><use href="#sf-square-and-arrow-down"/></svg><span><strong>Backup laden</strong><small>Fehlende Chats und Unterlagen ergänzen</small></span></button>
   </div>
   <input type="file" id="bkFile" accept="application/json,.json" hidden>
-  <p class="foot">Version 29 · Fragen und Unterlagen gehen an OpenRouter</p>
+  <p class="foot">Version 30 · Fragen und Unterlagen gehen an OpenRouter</p>
 </div>
 
 <div class="sheet" id="psheet" role="dialog" aria-labelledby="pTitle">
@@ -538,7 +534,6 @@ const memory = createMemory();       /* Präferenzen, Profil, Notizen */
 window.__aql = { MODELS, state: () => ({ choice, busy }) };
 
 const emptyEl = $("empty");
-if (!store.get("aql.seen")) { emptyEl.classList.add("first"); store.set("aql.seen", "1"); }
 const star = '<svg viewBox="-42 -42 84 84" aria-hidden="true"><g transform="rotate(-9)"><path class="c1" d="M0 -38 C9 -12 9 12 0 38 C-9 12 -9 -12 0 -38Z"/></g><g transform="rotate(14)"><path class="c2" d="M-27 0 C-9 -5.5 9 -5.5 27 0 C9 5.5 -9 5.5 -27 0Z"/></g><circle class="cc" cx="0" cy="0" r="4.5"/></svg>';
 const thinking = (label) => `<span class="thinking">${star}<span>${label}</span></span>`;
 
