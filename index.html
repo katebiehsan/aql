@@ -78,7 +78,7 @@ body.drawer-open .main::after{opacity:.3;pointer-events:auto}
 
 .chat{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:calc(env(safe-area-inset-top,0px) + 4.5rem) var(--pad) calc(var(--ch,4.5rem) + env(safe-area-inset-bottom,0px) + 1.5rem);display:flex;flex-direction:column;gap:1.5rem}
 .empty{margin:auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:.5rem;padding-bottom:2rem}
-.empty svg{width:2.5rem;height:2.5rem;margin-bottom:.75rem;fill:var(--ink)}
+.empty svg{width:2.5rem;height:2.5rem;fill:var(--ink)}
 .empty b{font:500 2.125rem/1.2 var(--serif);letter-spacing:-.01em}
 .empty span{font-size:.9375rem;line-height:1.35;color:var(--text-2);max-width:18rem}
 .msg{max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere;opacity:1;transform:none;transition:opacity 200ms var(--ease-out),transform 200ms var(--ease-out)}
@@ -194,7 +194,6 @@ body.sheet-open .sheet{transform:none;visibility:visible;transition:transform 25
   <main class="chat" id="chat">
     <div class="empty" id="empty">
       <svg viewBox="-42 -42 84 84" aria-hidden="true"><path transform="rotate(-9)" d="M0 -38 C9 -12 9 12 0 38 C-9 12 -9 -12 0 -38Z"/><path transform="rotate(14)" d="M-27 0 C-9 -5.5 9 -5.5 27 0 C9 5.5 -9 5.5 -27 0Z"/></svg>
-      <b id="greet">Hallo</b>
     </div>
   </main>
 
@@ -231,7 +230,7 @@ body.sheet-open .sheet{transform:none;visibility:visible;transition:transform 25
     <button class="opt" id="bkLoad"><span><strong>Backup laden</strong><small>Fehlende Chats aus einer Datei ergänzen</small></span></button>
   </div>
   <input type="file" id="bkFile" accept="application/json,.json" hidden>
-  <p class="foot">Version 15 · Fragen gehen an OpenRouter</p>
+  <p class="foot">Version 16 · Fragen gehen an OpenRouter</p>
 </div>
 
 <script type="module">
@@ -259,8 +258,6 @@ window.__aql = { MODELS, state: () => ({ choice, busy }) };
 const emptyEl = $("empty");
 const star = '<svg viewBox="-42 -42 84 84" aria-hidden="true"><g transform="rotate(-9)"><path class="c1" d="M0 -38 C9 -12 9 12 0 38 C-9 12 -9 -12 0 -38Z"/></g><g transform="rotate(14)"><path class="c2" d="M-27 0 C-9 -5.5 9 -5.5 27 0 C9 5.5 -9 5.5 -27 0Z"/></g><circle class="cc" cx="0" cy="0" r="4.5"/></svg>';
 const thinking = (label) => `<span class="thinking">${star}<span>${label}</span></span>`;
-const hr = new Date().getHours();
-$("greet").textContent = hr < 5 ? "Gute Nacht" : hr < 11 ? "Guten Morgen" : hr < 18 ? "Hallo" : "Guten Abend";
 
 /* Scrollen: nur nachführen, wenn du unten bist */
 let stick = true;
