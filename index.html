@@ -159,7 +159,7 @@ body.drawer-open .main::after{opacity:.6;pointer-events:auto}
 .fbar .second{background:var(--g-circle);box-shadow:var(--rim-in)}
 .fbar [hidden]{display:none}
 textarea{flex:1;min-width:0;resize:none;font:400 1.0625rem/1.3 var(--sans);color:var(--ink);background:none;border:0;padding:.625rem .25rem;min-height:2.75rem;max-height:10rem;outline:none}
-textarea::placeholder{color:var(--hint)}
+textarea::placeholder{color:var(--hint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .send{width:2.75rem;height:2.75rem;flex:none;border-radius:50%;background:var(--ink);color:#151515;display:grid;place-items:center;transition:transform 160ms var(--ease-out),opacity 160ms ease}
 .send:active{transform:scale(.97)}
 .send:disabled{opacity:.3}
@@ -236,7 +236,27 @@ body.sheet-open #sheet,body.fsheet-open #fsheet,body.psheet-open #psheet{transfo
 /* Seiten-Sheet (zur Laufzeit gefüllt) */
 #psheet{z-index:12}
 #psheet .shead h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#psheet .opt .go{visibility:visible;width:.75rem;height:1rem;color:var(--hint);--ic-b:3}
+#psheet .opt .go,#sheet #skillsBtn .go{visibility:visible;width:.75rem;height:1rem;color:var(--hint);--ic-b:3}
+/* Leiste über dem Eingabefeld: Skill, Erinnerung, Pause */
+.above{display:flex;flex-direction:column;align-items:flex-start;gap:.5rem;padding-bottom:.5rem}
+.above:empty{display:none}
+.tip{display:flex;align-items:center;gap:.625rem;max-width:100%;min-height:2.75rem;padding:0 .25rem 0 1rem;border-radius:1.375rem;background:var(--g-field);box-shadow:var(--rim);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);font-size:.9375rem;line-height:1.3;opacity:1;transform:none;transition:opacity 160ms var(--ease-out),transform 160ms var(--ease-out)}
+@starting-style{.tip{opacity:0;transform:scale(.97)}}
+.tip:not(:has(button)){padding-right:1rem}
+.tip span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tip i{display:grid;place-items:center;color:var(--label);margin-right:-.25rem}
+.tip i .ic{width:1.25rem;height:1.25rem}
+.tip-go{flex:none;min-height:2.25rem;padding:0 .875rem;border-radius:1.125rem;background:var(--ink);color:#151515;font-weight:500;font-size:.875rem;white-space:nowrap;transition:transform 160ms var(--ease-out)}
+.tip-go:active{transform:scale(.97)}
+.tip-x{flex:none;width:2.5rem;height:2.75rem;display:grid;place-items:center;color:var(--text-2);transition:transform 160ms var(--ease-out),opacity 160ms ease}
+.tip-x:active{transform:scale(.97);opacity:.6}
+.tip-x .ic{width:.75rem;height:.75rem;--ic-b:4}
+/* Textfelder im Seiten-Sheet */
+:is(#sheet,#psheet) .opt.area{padding:.75rem 1.25rem .75rem 1rem}
+:is(#sheet,#psheet) .opt.field textarea{display:block;width:100%;max-height:none;min-height:0;resize:none;padding:0;font:400 1rem/1.45 var(--sans)}
+:is(#sheet,#psheet) .opt.field textarea::placeholder{color:var(--hint)}
+#pBody .foot+.seg{margin-top:1rem}
+.msg b.h{display:inline-block;font-size:1.125em;padding-top:.25rem}
 /* Quellen unter Antworten, Links */
 .msg a{color:var(--ink);text-decoration:underline;text-decoration-color:#38383a;text-decoration-thickness:1.5px;text-underline-offset:3px}
 .sources{margin-top:.75rem;font:400 .8125rem/1.35 var(--sans);white-space:normal;display:flex;flex-direction:column;gap:.125rem}
@@ -310,7 +330,7 @@ body.sheet-open #sheet,body.fsheet-open #fsheet,body.psheet-open #psheet{transfo
     <button id="newChat" aria-label="Neuer Chat"><svg class="ic"><use href="#sf-square-and-pencil"/></svg></button>
     <button id="moreBtn" aria-label="Mehr"><svg class="ic"><use href="#sf-ellipsis"/></svg></button>
   </div>
-  <div class="menu" id="menu"><button id="delChat" class="danger"><svg class="ic"><use href="#sf-trash"/></svg>Löschen</button></div>
+  <div class="menu" id="menu"><button id="makeSkill"><svg class="ic"><use href="#sf-sparkles"/></svg>Skill daraus machen</button><button id="delChat" class="danger"><svg class="ic"><use href="#sf-trash"/></svg>Löschen</button></div>
 
   <main class="chat" id="chat">
     <div class="empty" id="empty">
@@ -319,6 +339,7 @@ body.sheet-open #sheet,body.fsheet-open #fsheet,body.psheet-open #psheet{transfo
   </main>
 
   <form class="composer" id="form">
+    <div class="above" id="above"></div>
     <div class="box">
       <div class="files" id="files"></div>
       <div class="crow">
@@ -361,6 +382,9 @@ body.sheet-open #sheet,body.fsheet-open #fsheet,body.psheet-open #psheet{transfo
     <button class="opt" id="thinkBtn" role="switch" aria-checked="false"><svg class="ic lead"><use href="#sf-brain"/></svg><span><strong>Nachdenken</strong><small>Erst überlegen, dann antworten · langsamer</small></span><i class="sw"></i></button>
     <button class="opt" id="webBtn" role="switch" aria-checked="false"><svg class="ic lead"><use href="#sf-globe"/></svg><span><strong>Websuche</strong><small>Sucht bei Bedarf im Netz · ca. 0,5 ct je Suche</small></span><i class="sw"></i></button>
   </div>
+  <div class="seg" id="more">
+    <button class="opt" id="skillsBtn" type="button"><svg class="ic lead"><use href="#sf-sparkles"/></svg><span><strong>Skills</strong><small>Anleitungen wie die Nachbereitung</small></span><svg class="ic go"><use href="#sf-chevron-right"/></svg></button>
+  </div>
   <h2 class="h2k">OpenRouter-Schlüssel</h2>
   <form class="seg" id="keyForm">
     <label class="opt field"><svg class="ic lead"><use href="#sf-key"/></svg><input id="keyIn" type="password" placeholder="sk-or-v1-…" aria-label="OpenRouter-Schlüssel" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>
@@ -374,7 +398,7 @@ body.sheet-open #sheet,body.fsheet-open #fsheet,body.psheet-open #psheet{transfo
     <button class="opt" id="bkLoad"><svg class="ic lead"><use href="#sf-square-and-arrow-down"/></svg><span><strong>Backup laden</strong><small>Fehlende Chats und Unterlagen ergänzen</small></span></button>
   </div>
   <input type="file" id="bkFile" accept="application/json,.json" hidden>
-  <p class="foot">Version 23 · Fragen und Unterlagen gehen an OpenRouter</p>
+  <p class="foot">Version 24 · Fragen und Unterlagen gehen an OpenRouter</p>
 </div>
 
 <div class="sheet" id="psheet" role="dialog" aria-labelledby="pTitle">
@@ -383,10 +407,13 @@ body.sheet-open #sheet,body.fsheet-open #fsheet,body.psheet-open #psheet{transfo
 </div>
 <script type="module">
 import { getFile, putFile, delFile, importFile, openPdf, renderPage, openPages, canRead, allPages, tokens, contextText } from "./files.js";
-import { MODELS, READERS, params, LIMIT, LIMIT_THINK, MAX_CONTEXT, WEB_TOOL } from "./models.js";
+import { MODELS, READERS, params, HELPER, LIMIT, LIMIT_THINK, MAX_CONTEXT, WEB_TOOL } from "./models.js";
 import { openPage, closePage, pageOpen } from "./ui.js";
 import { createCompare, comparing, MAX_PAGES } from "./compare.js";
 import { openChats } from "./db.js";
+import { converse } from "./agent.js";
+import { createSkills } from "./skills.js";
+import { createCoach } from "./coach.js";
 const API = "https://openrouter.ai/api/v1/chat/completions";
 const SYSTEM = "Du bist Aql, ein persönlicher Assistent. Du duzt den Nutzer und antwortest auf Deutsch, kurz, klar und sachlich. Erst die Antwort, dann eine kurze Begründung. Wenn du etwas nicht sicher weißt, sag das. Code steht in Markdown-Codeblöcken.";
 
@@ -405,6 +432,7 @@ let web = store.get("aql.web") === "1";
 const getReader = () => (READERS[store.get("aql.reader")] ? store.get("aql.reader") : "kimi");
 const reader = () => READERS[getReader()];
 let busy = false, abort = null, history = [], cur = null;
+let coach = null;                    /* Leiste über dem Eingabefeld, entsteht weiter unten */
 window.__aql = { MODELS, state: () => ({ choice, busy }) };
 
 const emptyEl = $("empty");
@@ -494,7 +522,7 @@ main.addEventListener("pointerup", endMd); main.addEventListener("pointercancel"
 main.addEventListener("click", (e) => { if (isDrawer()) { e.preventDefault(); e.stopPropagation(); } }, true);
 
 /* Menü */
-function setMenu(on) { $("menu").classList.toggle("on", on); $("delChat").disabled = !cur; }
+function setMenu(on) { $("menu").classList.toggle("on", on); $("delChat").disabled = !cur; $("makeSkill").disabled = !cur || busy; }
 $("moreBtn").addEventListener("click", (e) => { e.stopPropagation(); setMenu(!$("menu").classList.contains("on")); });
 document.addEventListener("click", (e) => { if (!e.target.closest("#menu")) setMenu(false); });
 
@@ -530,8 +558,9 @@ function markChoice() {
 }
 document.querySelectorAll(".opt[data-model]").forEach((b) => b.addEventListener("click", () => {
   if (busy) return;
-  choice = b.dataset.model; store.set("aql.model", choice); markChoice(); setSheet(false);
+  setModel(b.dataset.model); setSheet(false);
 }));
+function setModel(key) { choice = key; store.set("aql.model", choice); markChoice(); coach?.render(); }
 $("keyForm").addEventListener("submit", (e) => {
   e.preventDefault();
   const v = $("keyIn").value.trim();
@@ -544,7 +573,8 @@ $("keyDel").addEventListener("click", () => { store.del("aql.key"); keyState(); 
 markChoice();
 function markThink() {
   $("thinkBtn").setAttribute("aria-checked", String(think)); $("webBtn").setAttribute("aria-checked", String(web));
-  input.placeholder = think && web ? "Nachdenken und Websuche an" : think ? "Nachdenken an" : web ? "Websuche an" : "Frage stellen";
+  input.placeholder = coach && !cur && ctx().skill ? "Material anhängen"
+    : think && web ? "Nachdenken und Websuche an" : think ? "Nachdenken an" : web ? "Websuche an" : "Frage stellen";
 }
 $("thinkBtn").addEventListener("click", () => { think = !think; store.set("aql.think", think ? "1" : "0"); markThink(); });
 $("webBtn").addEventListener("click", () => { web = !web; store.set("aql.web", web ? "1" : "0"); markThink(); });
@@ -567,7 +597,7 @@ function bkState() {
 }
 $("bkSave").addEventListener("click", async () => {
   const day = new Date().toISOString().slice(0, 10), name = `aql-backup-${day}.json`;
-  const file = new File([JSON.stringify({ app: "aql", v: 2, date: new Date().toISOString(), chats, files: backupFiles })], name, { type: "application/json" });
+  const file = new File([JSON.stringify({ app: "aql", v: 3, date: new Date().toISOString(), chats, files: backupFiles, skills: skills.exportList() })], name, { type: "application/json" });
   const done = () => { store.set("aql.backup", String(Date.now())); bkState(); };
   try {
     if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); done(); return; }
@@ -588,7 +618,8 @@ $("bkFile").addEventListener("change", async (e) => {
     for (const r of d?.files || []) if (r?.id && Array.isArray(r.docs) && !(await getFile(r.id))) await putFile(r);
     recs.clear();
     chats.sort((a, b) => (b.ts || 0) - (a.ts || 0)); await vault.save(added, chats); renderList(); renderFiles();
-    $("bkState").textContent = `${n} Chats ergänzt, ${list.length - n} waren schon da.`;
+    const s = await skills.importList(d?.skills);
+    $("bkState").textContent = `${n} Chats ergänzt, ${list.length - n} waren schon da.${s ? ` ${s} Skills ergänzt.` : ""}`;
   } catch (err) {
     $("bkState").textContent = err === 0 || err instanceof SyntaxError ? "Die Datei ist kein Aql-Backup." : `Laden fehlgeschlagen: ${err?.message || "Speicher voll?"}`;
   }
@@ -598,7 +629,7 @@ function render(text) {
   let t = text.replace(/<think>[\s\S]*?(<\/think>|$)/g, "");
   const blocks = [];
   t = esc(t).replace(/```[a-zA-Z]*\n?([\s\S]*?)(```|$)/g, (_, code) => { blocks.push(code.replace(/\n$/, "")); return `\u0001${blocks.length - 1}\u0001`; });
-  t = t.replace(/`([^`\n]+)`/g, "<code>$1</code>").replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>")
+  t = t.replace(/^#{1,4} +(.+)$/gm, '<b class="h">$1</b>').replace(/`([^`\n]+)`/g, "<code>$1</code>").replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>")
     .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)"'<>]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
   t = t.replace(/\u0001(\d+)\u0001/g, (_, i) => `<pre>${blocks[+i]}</pre>`);
   return t.trim();
@@ -691,7 +722,9 @@ $("form").addEventListener("submit", async (e) => {
   if (busy) { abort?.abort(); return; }
   await ready;
   if (busy) return;
-  const q = input.value.trim();
+  let q = input.value.trim();
+  const started = skills.get(ctx().skill);
+  if (!q && started && !cur && ctx().files.length) q = started.opener || `Starte den Skill „${started.name}“.`;
   if (!q) return;
   if (!getKey()) { setSheet(true); $("keyIn").focus(); return; }
   if (blocked()) return;
@@ -702,19 +735,29 @@ $("form").addEventListener("submit", async (e) => {
   const bot = add("bot", thinking("denkt …"));
   stick = true; toBottom(true);
   setBusy(true);
-  let out = "", reas = "", tThink = 0, pushed = false, cut = false, searches = 0;
-  const sources = new Map();
-  const t0 = performance.now(); let first = 0, usage = null;
+  let out = "", reas = "", tThink = 0, pushed = false, cut = false;
+  const sources = new Map(), totals = {}, loadedNow = [];
+  const t0 = performance.now(); let first = 0;
+  const extra = () => ({ sources: [...sources.values()], searches: totals.searches, skills: loadedNow });
   try {
     history.push({ role: "user", content: q }); pushed = true;
     abort = new AbortController();
     const material = contextText(used);
-    await ask({
-      ...params(choice, think),
-      messages: [{ role: "system", content: [SYSTEM, web ? `Heute ist der ${new Date().toLocaleDateString("de-DE")}.` : "", material].filter(Boolean).join("\n\n") }, ...history.slice(-20)],
-      max_tokens: think ? LIMIT_THINK : LIMIT, ...(web ? { tools: [WEB_TOOL] } : {}),
-    }, (j) => {
-      if (j.usage) { usage = j.usage; searches = usage.server_tool_use_details?.web_search_requests ?? usage.server_tool_use?.web_search_requests ?? 0; }
+    const here = ctx();
+    const active = [here.skill, ...(here.loaded || [])].map((id) => skills.get(id)).filter(Boolean);
+    const onDemand = skills.onDemand(active.map((s) => s.id), (s) => {
+      if (here.skill) (here.loaded ||= []).push(s.id); else here.skill = s.id;
+      loadedNow.push(s.name); coach.render();
+    });
+    const system = [SYSTEM, web || active.length ? `Heute ist der ${new Date().toLocaleDateString("de-DE")}.` : "",
+      ...active.map((s) => `Aktiver Skill „${s.name}“. Seine Anleitung gilt in diesem Chat und geht der allgemeinen Kürze vor:\n\n${s.body}`),
+      onDemand.prompt, material].filter(Boolean).join("\n\n");
+    coach.touch();
+    await converse({ ask, tools: onDemand.tools, totals, signal: abort.signal,
+      onRound: () => { if (out) out += "\n\n"; if (reas) reas += "\n\n"; },
+      body: { ...params(choice, think), messages: [{ role: "system", content: system }, ...history.slice(-20)],
+        max_tokens: think ? LIMIT_THINK : LIMIT, ...(web ? { tools: [WEB_TOOL] } : {}) },
+      onChunk: (j) => {
       for (const a of j.choices?.[0]?.delta?.annotations || j.choices?.[0]?.message?.annotations || []) {
         const c = a?.url_citation; if (c?.url && !sources.has(c.url)) sources.set(c.url, { url: c.url, title: c.title || "" });
       }
@@ -725,11 +768,11 @@ $("form").addEventListener("submit", async (e) => {
       if (r) { if (!tThink) tThink = performance.now(); reas += r; if (!out) paint(bot, "", reas); }
       const d = dl.content || "";
       if (d) { if (!first) first = performance.now(); out += d; paint(bot, out, reas); }
-    }, abort.signal);
-    if (!out) throw new Error("Das Modell hat nichts geantwortet. Anderes Modell versuchen.");
-    finish(bot, q, out, t0, first, usage, false, reas, tThink, cut, { sources: [...sources.values()], searches });
+    } });
+    if (!out.trim()) throw new Error("Das Modell hat nichts geantwortet. Anderes Modell versuchen.");
+    finish(bot, q, out, t0, first, totals, false, reas, tThink, cut, extra());
   } catch (err) {
-    if (err?.name === "AbortError" || abort?.signal.aborted) { finish(bot, q, out, t0, first, usage, true, reas, tThink, false, { sources: [...sources.values()], searches }); }
+    if (err?.name === "AbortError" || abort?.signal.aborted) { finish(bot, q, out, t0, first, totals, true, reas, tThink, false, extra()); }
     else {
       if (pushed) history.pop();
       bot.remove();
@@ -754,13 +797,19 @@ function finish(bot, q, out, t0, first, usage, stopped, reas = "", tThink = 0, c
   if (typeof usage?.cost === "number") parts.push(cents(usage.cost * 100));
   if (cut) parts.push("am Längenlimit abgebrochen, schreib „weiter“");
   if (stopped) parts.push("gestoppt");
+  if (extra.skills?.length) parts.push(`Skill geladen: ${extra.skills.join(", ")}`);
   const meta = parts.join(" · ");
   const sec = reas && tThink ? Math.max(1, Math.round(((first || end) - tThink) / 1000)) : 0;
   const answer = { role: "assistant", content: out, meta, ...(reas ? { think: reas, thinkSec: sec } : {}), ...(extra.sources?.length ? { sources: extra.sources } : {}) };
   bot.innerHTML = botHtml(answer);
-  if (!cur) { cur = { id: Date.now().toString(36), title: q.slice(0, 48), ts: Date.now(), messages: [], files: draft.files }; chats.unshift(cur); draft = { files: [] }; }
+  if (!cur) {
+    const { files, skill, loaded, dismissed } = draft, s = skills.get(skill), first = recs.get(files[0])?.name;
+    const title = s && q === (s.opener || `Starte den Skill „${s.name}“.`) ? [s.name, first].filter(Boolean).join(": ") : q;
+    cur = { id: Date.now().toString(36), title: title.slice(0, 48), ts: Date.now(), messages: [], files, ...(skill ? { skill } : {}), ...(loaded ? { loaded } : {}), ...(dismissed ? { dismissed } : {}) };
+    chats.unshift(cur); draft = { files: [] };
+  }
   cur.messages.push({ role: "user", content: q }, answer);
-  cur.ts = Date.now(); persist(cur); renderList();
+  cur.ts = Date.now(); persist(cur); renderList(); coach.render(); markThink();
   toBottom();
 }
 /* ---------- Anhänge ---------- */
@@ -800,6 +849,7 @@ function chip(key, title, sub, cls, onTap, onX) {
 }
 let drawRun = 0;
 async function renderFiles() {
+  coach?.render(); if (coach) markThink();
   const run = ++drawRun, own = ctx().files, list = await Promise.all(own.map(async (id) => [id, await load(id)]));
   if (run !== drawRun) return;
   const els = list.map(([id, r]) => {
@@ -1045,6 +1095,35 @@ $("fCompare").addEventListener("click", () => {
   setFileSheet(false); compare.start(r, pages);
 });
 $("fLast").addEventListener("click", () => { const r = recs.get(shownFile); if (r?.compare) { setFileSheet(false); compare.show(r); } });
+/* ---------- Skills ---------- */
+const skills = createSkills({
+  ask, cents, warn,
+  helper: () => params(HELPER, false),
+  changed: () => { coach?.render(); },
+  start: (id) => {
+    if (busy) return;
+    newChat(); draft.skill = id; setSheet(false); setDrawer(false); coach.render(); markThink();
+  },
+});
+coach = createCoach($("above"), {
+  chat: ctx,
+  skill: (id) => skills.get(id),
+  model: () => choice, setModel,
+  names: Object.fromEntries(Object.entries(MODELS).map(([k, m]) => [k, m.short])),
+  dropSkill: () => {
+    if (busy) return;
+    const c = ctx(); c.skill = c.loaded?.shift();
+    if (!c.skill) delete c.skill;
+    if (cur === c) persist(cur);
+    markThink();
+  },
+});
+$("skillsBtn").addEventListener("click", () => { setSheet(false); skills.showList(); });
+$("makeSkill").addEventListener("click", () => {
+  setMenu(false); if (!cur || busy) return;
+  if (!getKey()) { setSheet(true); $("keyIn").focus(); return; }
+  skills.fromChat(cur);
+});
 renderList(); renderFiles();
 </script>
 </body>
