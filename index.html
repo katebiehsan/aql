@@ -282,6 +282,14 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
 .art-text{margin:.75rem .5rem;white-space:pre-wrap}
 .art-frame{display:block;width:100%;height:65dvh;border:0;border-radius:.75rem;background:#fff}
 #pBody .art-code+.seg,#pBody .art-text+.seg{margin-top:.75rem}
+/* Vorschlag zum Merken */
+.memo{margin-top:.75rem;padding:.75rem 1rem;border-radius:1rem;background:var(--card);font-family:var(--sans);white-space:normal}
+.memo small{display:block;font-size:.8125rem;line-height:1.4;color:var(--text-2)}
+.memo p{margin:.25rem 0;font-size:1rem;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
+.memo .memo-error{color:var(--err)}
+.memo-act{display:flex;flex-wrap:wrap;gap:.5rem}
+.memo .act-btn{margin-top:.5rem}
+.act-btn.primary-act{background:var(--ink);color:var(--page)}
 /* Textfelder im Seiten-Sheet */
 :is(#sheet,#psheet,.view) .opt.area{padding:.75rem 1.25rem .75rem 1rem}
 :is(#sheet,#psheet,.view) .opt.field textarea{display:block;width:100%;max-height:none;min-height:0;resize:none;padding:0;font:400 1rem/1.45 var(--sans)}
@@ -427,6 +435,7 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
   <div class="seg" id="more">
     <button class="opt" id="projectsBtn" type="button"><svg class="ic lead"><use href="#sf-folder"/></svg><span><strong>Projekte</strong><small>Anweisung, Dateien und Zusammenfassungen</small></span><svg class="ic go"><use href="#sf-chevron-right"/></svg></button>
     <button class="opt" id="skillsBtn" type="button"><svg class="ic lead"><use href="#sf-sparkles"/></svg><span><strong>Skills</strong><small>Anleitungen wie die Nachbereitung</small></span><svg class="ic go"><use href="#sf-chevron-right"/></svg></button>
+    <button class="opt" id="memoryBtn" type="button"><svg class="ic lead"><use href="#sf-person-text-rectangle"/></svg><span><strong>Gedächtnis</strong><small>Präferenzen, Profil und alte Chats</small></span><svg class="ic go"><use href="#sf-chevron-right"/></svg></button>
   </div>
   <h2 class="h2k">OpenRouter-Schlüssel</h2>
   <form class="seg" id="keyForm">
@@ -441,7 +450,7 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
     <button class="opt" id="bkLoad"><svg class="ic lead"><use href="#sf-square-and-arrow-down"/></svg><span><strong>Backup laden</strong><small>Fehlende Chats und Unterlagen ergänzen</small></span></button>
   </div>
   <input type="file" id="bkFile" accept="application/json,.json" hidden>
-  <p class="foot">Version 26 · Fragen und Unterlagen gehen an OpenRouter</p>
+  <p class="foot">Version 27 · Fragen und Unterlagen gehen an OpenRouter</p>
 </div>
 
 <div class="sheet" id="psheet" role="dialog" aria-labelledby="pTitle">
@@ -461,6 +470,8 @@ import { createProjects } from "./projects.js";
 import { due, compact, context as pastContext } from "./compact.js";
 import { createTabs } from "./views.js";
 import { createArtifacts, copyText } from "./artifacts.js";
+import { createMemory, memoCard } from "./memory.js";
+import { searchTool } from "./chatsearch.js";
 const API = "https://openrouter.ai/api/v1/chat/completions";
 const SYSTEM = "Du bist Aql, ein persönlicher Assistent. Du duzt den Nutzer und antwortest auf Deutsch, kurz, klar und sachlich. Erst die Antwort, dann eine kurze Begründung. Wenn du etwas nicht sicher weißt, sag das. Code steht in Markdown-Codeblöcken.";
 
@@ -481,6 +492,7 @@ const reader = () => READERS[getReader()];
 let busy = false, abort = null, cur = null;
 let coach = null;                    /* Leiste über dem Eingabefeld, entsteht weiter unten */
 let tabs = null;                     /* untere Leiste, ebenso */
+const memory = createMemory();       /* Präferenzen, Profil, Notizen */
 window.__aql = { MODELS, state: () => ({ choice, busy }) };
 
 const emptyEl = $("empty");
@@ -643,7 +655,7 @@ markThink();
 let backupFiles = [];
 async function prepareBackup() {
   await ready;
-  await projects.ready;
+  await Promise.all([projects.ready, memory.ready]);
   const ids = [...new Set([...chats.flatMap((c) => c.files || []), ...projects.usedFiles()])];
   const list = await Promise.all(ids.map((id) => load(id)));
   backupFiles = list.filter(Boolean).map((r) => ({ ...r, docs: r.docs.map(({ data, ...d }) => d) }));
@@ -656,7 +668,7 @@ function bkState() {
 }
 $("bkSave").addEventListener("click", async () => {
   const day = new Date().toISOString().slice(0, 10), name = `aql-backup-${day}.json`;
-  const file = new File([JSON.stringify({ app: "aql", v: 3, date: new Date().toISOString(), chats, files: backupFiles, skills: skills.exportList(), projects: projects.exportList(), saved: artifacts.exportList() })], name, { type: "application/json" });
+  const file = new File([JSON.stringify({ app: "aql", v: 3, date: new Date().toISOString(), chats, files: backupFiles, skills: skills.exportList(), projects: projects.exportList(), saved: artifacts.exportList(), memory: memory.exportMemory(), prefs: memory.exportPrefs() })], name, { type: "application/json" });
   const done = () => { store.set("aql.backup", String(Date.now())); bkState(); };
   try {
     if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); done(); return; }
@@ -677,9 +689,9 @@ $("bkFile").addEventListener("change", async (e) => {
     for (const r of d?.files || []) if (r?.id && Array.isArray(r.docs) && !(await getFile(r.id))) await putFile(r);
     recs.clear();
     chats.sort((a, b) => (b.ts || 0) - (a.ts || 0)); await vault.save(added, chats); renderList(); renderFiles(); tabs.refresh();
-    const s = await skills.importList(d?.skills), p = await projects.importList(d?.projects), a = await artifacts.importList(d?.saved);
+    const s = await skills.importList(d?.skills), p = await projects.importList(d?.projects), a = await artifacts.importList(d?.saved), g = await memory.importData(d?.memory, d?.prefs);
     const many = (k, one, more) => `${k} ${k === 1 ? one : more}`, old = list.length - n;
-    $("bkState").textContent = `${many(n, "Chat", "Chats")} ergänzt, ${old} ${old === 1 ? "war" : "waren"} schon da.${s ? ` ${many(s, "Skill", "Skills")} ergänzt.` : ""}${p ? ` ${many(p, "Projekt", "Projekte")} ergänzt.` : ""}${a ? ` ${many(a, "Artefakt", "Artefakte")} ergänzt.` : ""}`;
+    $("bkState").textContent = `${many(n, "Chat", "Chats")} ergänzt, ${old} ${old === 1 ? "war" : "waren"} schon da.${s ? ` ${many(s, "Skill", "Skills")} ergänzt.` : ""}${p ? ` ${many(p, "Projekt", "Projekte")} ergänzt.` : ""}${a ? ` ${many(a, "Artefakt", "Artefakte")} ergänzt.` : ""}${g.added ? ` Gedächtnis um ${many(g.added, "Zeile", "Zeilen")} ergänzt.` : ""}${g.skipped ? ` ${many(g.skipped, "Zeile passte", "Zeilen passten")} nicht mehr ins Gedächtnis.` : ""}`;
   } catch (err) {
     $("bkState").textContent = err === 0 || err instanceof SyntaxError ? "Die Datei ist kein Aql-Backup." : `Laden fehlgeschlagen: ${err?.message || "Speicher voll?"}`;
   }
@@ -741,6 +753,7 @@ function decorate(node, m, chatObj) {
   node.insertBefore(row, meta);
   artifacts?.ready.then(marked);
   if (/^\s*#{1,3}\s*Zusammenfassung\b/i.test(m.content)) node.insertBefore(summaryButton(m, chatObj), row);
+  for (const memo of m.memo || []) node.insertBefore(memoCard(memo, { memory, changed: () => persist(chatObj) }), row);
   return node;
 }
 function summaryButton(m, chatObj) {
@@ -838,7 +851,7 @@ $("form").addEventListener("submit", async (e) => {
   if (!q) return;
   if (!getKey()) { setSheet(true); $("keyIn").focus(); return; }
   if (blocked()) return;
-  await Promise.all([skills.ready, projects.ready]);
+  await Promise.all([skills.ready, projects.ready, memory.ready]);
   const project = projects.context(ctx());
   const used = (await Promise.all([...new Set([...ctx().files, ...(project?.files || [])])].map((id) => load(id)))).filter(Boolean);
   if (busy) return;
@@ -850,9 +863,10 @@ $("form").addEventListener("submit", async (e) => {
   stick = true; toBottom(true);
   setBusy(true);
   let out = "", reas = "", tThink = 0, cut = false, compacted = null;
-  const sources = new Map(), totals = {}, loadedNow = [];
+  const sources = new Map(), totals = {}, loadedNow = [], memos = [];
+  let searched = false;
   const t0 = performance.now(); let first = 0;
-  const extra = () => ({ sources: [...sources.values()], searches: totals.searches, skills: loadedNow, compacted });
+  const extra = () => ({ sources: [...sources.values()], searches: totals.searches, skills: loadedNow, compacted, memos, searched });
   try {
     abort = new AbortController();
     const material = contextText(used);
@@ -877,11 +891,13 @@ $("form").addEventListener("submit", async (e) => {
       if (here.skill) (here.loaded ||= []).push(s.id); else here.skill = s.id;
       loadedNow.push(s.name); coach.render();
     });
-    const system = [SYSTEM, web || active.length ? `Heute ist der ${new Date().toLocaleDateString("de-DE")}.` : "",
+    const system = [SYSTEM, web || active.length ? `Heute ist der ${new Date().toLocaleDateString("de-DE")}.` : "", memory.prompt(),
       ...active.map((s) => `Aktiver Skill „${s.name}“. Seine Anleitung gilt in diesem Chat und geht der allgemeinen Kürze vor:\n\n${s.body}`),
       project?.prompt, onDemand.prompt, material, past.note].filter(Boolean).join("\n\n");
     coach.touch();
-    await converse({ ask, tools: onDemand.tools, totals, signal: abort.signal,
+    const tools = [...onDemand.tools, ...memory.tools((m) => memos.push(m)),
+      ...searchTool({ chats: () => chats, current: () => here }, () => { searched = true; })];
+    await converse({ ask, tools, totals, signal: abort.signal,
       onRound: () => { if (out) out += "\n\n"; if (reas) reas += "\n\n"; },
       body: { ...params(choice, think), messages: [{ role: "system", content: system }, ...past.messages, { role: "user", content: q }],
         max_tokens: think ? LIMIT_THINK : LIMIT, ...(web ? { tools: [WEB_TOOL] } : {}) },
@@ -897,6 +913,7 @@ $("form").addEventListener("submit", async (e) => {
       const d = dl.content || "";
       if (d) { if (!first) first = performance.now(); out += d; paint(bot, out, reas); }
     } });
+    if (!out.trim() && memos.length) out = "Dazu habe ich einen Vorschlag:";
     if (!out.trim()) throw new Error("Das Modell hat nichts geantwortet. Anderes Modell versuchen.");
     finish(bot, q, out, t0, first, totals, false, reas, tThink, cut, extra());
   } catch (err) {
@@ -925,9 +942,10 @@ function finish(bot, q, out, t0, first, usage, stopped, reas = "", tThink = 0, c
   if (stopped) parts.push("gestoppt");
   if (extra.skills?.length) parts.push(`Skill geladen: ${extra.skills.join(", ")}`);
   if (typeof extra.compacted === "number") parts.push(`Verlauf verdichtet (${cents(extra.compacted)})`);
+  if (extra.searched) parts.push("Alte Chats durchsucht");
   const meta = parts.join(" · ");
   const sec = reas && tThink ? Math.max(1, Math.round(((first || end) - tThink) / 1000)) : 0;
-  const answer = { role: "assistant", content: out, meta, ...(reas ? { think: reas, thinkSec: sec } : {}), ...(extra.sources?.length ? { sources: extra.sources } : {}) };
+  const answer = { role: "assistant", content: out, meta, ...(reas ? { think: reas, thinkSec: sec } : {}), ...(extra.sources?.length ? { sources: extra.sources } : {}), ...(extra.memos?.length ? { memo: extra.memos } : {}) };
   bot.innerHTML = botHtml(answer);
   if (!cur) {
     const { files, skill, loaded, dismissed, project, include } = draft, s = skills.get(skill), first = recs.get(files[0])?.name;
@@ -1282,6 +1300,7 @@ coach = createCoach($("above"), {
 });
 $("skillsBtn").addEventListener("click", () => { setSheet(false); setDrawer(false); skills.showList(); });
 $("projectsBtn").addEventListener("click", () => { setSheet(false); setDrawer(false); projects.showList(); });
+$("memoryBtn").addEventListener("click", () => { setSheet(false); memory.showPage(); });
 tabs = createTabs({
   projects: { title: "Projekte", nodes: projects.listNodes, add: projects.create },
   skills: { title: "Skills", nodes: skills.listNodes, add: skills.create },
