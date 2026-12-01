@@ -78,6 +78,7 @@ button,[role="button"]{touch-action:manipulation;user-select:none;-webkit-user-s
 .cm-menu .ic{flex:none;width:1.5rem;height:1.5rem;--ic-b:1}
 .cm-menu .danger{color:var(--red)}
 .cm-menu button:first-child:not(:has([href="#sf-pin-slash"])) .ic{transform:rotate(45deg)}
+.cm-menu button:has([href="#sf-circlebadge-fill"]) .ic{width:.75rem;height:.75rem;margin:0 .375rem;color:var(--blue)}
 .cm-menu hr{height:1px;margin:.5rem 1.5rem;border:0;background:rgba(255,255,255,.12)}
 @starting-style{.cm{opacity:0}.cm-card,.cm-menu{transform:scale(.97)}}
 @media (prefers-reduced-motion:reduce){.cm-card,.cm-menu{transition:none}}
@@ -113,6 +114,16 @@ body.drawer-open .main::after{opacity:.6;pointer-events:auto}
 .empty svg{width:4.5rem;height:4.5rem;fill:var(--mark);overflow:visible}
 .empty b{font:500 2.125rem/1.2 var(--serif);letter-spacing:-.01em}
 .empty span{font-size:.9375rem;line-height:1.35;color:var(--text-2);max-width:18rem}
+.temp-note{display:none}
+body.temp .temp-note{display:block}
+.hp button[hidden]{display:none}
+#tempBtn{color:var(--label);transition:transform 160ms var(--ease-out),opacity 160ms ease,color 160ms ease}
+#tempBtn[aria-pressed="true"]{color:var(--mark)}
+#tempBtn[aria-pressed="true"] .ic{--ic-b:3}
+.d-dot{flex:none;width:.625rem;height:.625rem;margin:0 .375rem 0 auto;border-radius:50%;background:var(--blue)}
+.opt .vr{margin-left:auto;display:flex;align-items:center;gap:.5rem;font-style:normal;color:var(--text-2)}
+.pill{font:500 .8125rem/1 var(--sans);padding:.375rem .625rem;border-radius:.75rem;background:var(--g-btn);color:var(--label)}
+.msg.info .meta{margin-top:0}
 .msg{max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere;opacity:1;transform:none;transition:opacity 200ms var(--ease-out),transform 200ms var(--ease-out)}
 @starting-style{.msg{opacity:0;transform:translateY(8px)}}
 .msg.user{align-self:flex-end;background:var(--g-bubble);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-radius:1.5rem;padding:.75rem 1rem;max-width:85%}
@@ -267,7 +278,7 @@ a.opt span{flex:1;min-width:0}
 /* Seiten-Sheet (zur Laufzeit gefüllt) */
 #psheet{z-index:12}
 #psheet .shead h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#psheet .opt .go,#sheet #more .go,.view .opt .go{visibility:visible;width:.75rem;height:1rem;color:var(--hint);--ic-b:3}
+#psheet .opt .go,#sheet #more .go,#sheet #modelRow .go,.view .opt .go{visibility:visible;width:.75rem;height:1rem;color:var(--hint);--ic-b:3}
 /* Leiste über dem Eingabefeld: Skill, Erinnerung, Pause */
 .above{display:flex;flex-direction:column;align-items:flex-start;gap:.5rem;padding-bottom:.5rem}
 .above:empty{display:none}
@@ -412,6 +423,8 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
 <symbol id="sf-arrow-down-right-and-arrow-up-left" viewBox="0 0 68.2773 79.707"><path transform="scale(1,-1) translate(0,-79.707)" d="M 11.580078125,42.990234375 Q 10.634765625,42.990234375 10.0009765625,43.6025390625 Q 9.3671875,44.21484375 9.3671875,45.16015625 Q 9.388671875,46.10546875 10.0224609375,46.6962890625 Q 10.65625,47.287109375 11.580078125,47.287109375 L 15.361328125,47.287109375 L 24.857421875,46.79296875 L 16.5859375,54.7421875 L 7.712890625,63.615234375 Q 7.390625,63.916015625 7.2294921875,64.3349609375 Q 7.068359375,64.75390625 7.068359375,65.205078125 Q 7.068359375,66.21484375 7.7236328125,66.81640625 Q 8.37890625,67.41796875 9.3671875,67.41796875 Q 10.26953125,67.41796875 10.87109375,66.794921875 L 19.6796875,57.900390625 L 27.671875,49.62890625 L 27.177734375,59.103515625 L 27.177734375,62.884765625 Q 27.177734375,63.830078125 27.779296875,64.453125 Q 28.380859375,65.076171875 29.3046875,65.076171875 Q 30.271484375,65.076171875 30.873046875,64.431640625 Q 31.474609375,63.787109375 31.474609375,62.884765625 L 31.474609375,46.79296875 Q 31.474609375,44.98828125 30.4755859375,43.9892578125 Q 29.4765625,42.990234375 27.693359375,42.990234375 Z M 38.62890625,14.39453125 Q 37.68359375,14.39453125 37.0712890625,15.0390625 Q 36.458984375,15.68359375 36.458984375,16.5859375 L 36.458984375,33.236328125 Q 36.458984375,35.01953125 37.4580078125,36.0185546875 Q 38.45703125,37.017578125 40.240234375,37.017578125 L 56.912109375,37.017578125 Q 57.857421875,37.017578125 58.4912109375,36.416015625 Q 59.125,35.814453125 59.125,34.869140625 Q 59.103515625,33.90234375 58.4697265625,33.3115234375 Q 57.8359375,32.720703125 56.912109375,32.720703125 L 52.572265625,32.720703125 L 43.076171875,33.236328125 L 51.369140625,25.265625 L 60.54296875,16.091796875 Q 60.865234375,15.76953125 61.037109375,15.3505859375 Q 61.208984375,14.931640625 61.208984375,14.48046875 Q 61.208984375,13.470703125 60.5537109375,12.8798828125 Q 59.8984375,12.2890625 58.888671875,12.2890625 Q 57.986328125,12.2890625 57.40625,12.912109375 L 48.25390625,22.107421875 L 40.26171875,30.37890625 L 40.755859375,20.92578125 L 40.755859375,16.5859375 Q 40.755859375,15.640625 40.154296875,15.017578125 Q 39.552734375,14.39453125 38.62890625,14.39453125 Z" fill="currentColor" stroke="currentColor" style="stroke-width:var(--ic-b,2)"/></symbol>
 <symbol id="sf-pin" viewBox="0 0 63.4219 98.7637"><path transform="scale(1,-1) translate(0,-98.7637)" d="M 31.7109375,17.423828125 Q 31.474609375,17.423828125 31.1201171875,17.9716796875 Q 30.765625,18.51953125 30.4111328125,19.4755859375 Q 30.056640625,20.431640625 29.8095703125,21.6884765625 Q 29.5625,22.9453125 29.5625,24.341796875 L 29.5625,40.283203125 L 33.859375,40.283203125 L 33.859375,24.341796875 Q 33.859375,22.9453125 33.623046875,21.6884765625 Q 33.38671875,20.431640625 33.021484375,19.4755859375 Q 32.65625,18.51953125 32.3017578125,17.9716796875 Q 31.947265625,17.423828125 31.7109375,17.423828125 Z M 14.501953125,38.37109375 Q 12.76171875,38.37109375 11.7412109375,39.3486328125 Q 10.720703125,40.326171875 10.720703125,41.916015625 Q 10.720703125,44.966796875 12.2783203125,47.8349609375 Q 13.8359375,50.703125 16.671875,53.001953125 Q 19.5078125,55.30078125 23.33203125,56.6650390625 Q 27.15625,58.029296875 31.7109375,58.029296875 Q 36.265625,58.029296875 40.1005859375,56.6650390625 Q 43.935546875,55.30078125 46.7607421875,53.001953125 Q 49.5859375,50.703125 51.1435546875,47.8349609375 Q 52.701171875,44.966796875 52.701171875,41.916015625 Q 52.701171875,40.326171875 51.6806640625,39.3486328125 Q 50.66015625,38.37109375 48.94140625,38.37109375 Z M 15.361328125,41.958984375 L 48.060546875,41.958984375 Q 49.0703125,41.958984375 48.94140625,43.076171875 Q 48.76953125,45.138671875 47.4697265625,47.1689453125 Q 46.169921875,49.19921875 43.9033203125,50.8642578125 Q 41.63671875,52.529296875 38.5537109375,53.5390625 Q 35.470703125,54.548828125 31.7109375,54.548828125 Q 27.97265625,54.548828125 24.87890625,53.5390625 Q 21.78515625,52.529296875 19.5185546875,50.8642578125 Q 17.251953125,49.19921875 15.9521484375,47.1689453125 Q 14.65234375,45.138671875 14.48046875,43.076171875 Q 14.3515625,41.958984375 15.361328125,41.958984375 Z M 14.458984375,78.611328125 Q 14.458984375,79.79296875 15.2861328125,80.56640625 Q 16.11328125,81.33984375 17.48828125,81.33984375 L 45.955078125,81.33984375 Q 47.30859375,81.33984375 48.1357421875,80.56640625 Q 48.962890625,79.79296875 48.962890625,78.611328125 Q 48.962890625,77.408203125 47.99609375,76.119140625 Q 47.287109375,75.15234375 46.0087890625,74.013671875 Q 44.73046875,72.875 43.1513671875,71.693359375 Q 41.572265625,70.51171875 39.91796875,69.4375 L 40.927734375,54.935546875 L 37.146484375,54.935546875 L 36.13671875,71.11328125 Q 36.09375,71.5859375 36.39453125,71.7578125 Q 37.8984375,72.53125 39.2412109375,73.390625 Q 40.583984375,74.25 41.63671875,75.0556640625 Q 42.689453125,75.861328125 43.3232421875,76.4736328125 Q 43.95703125,77.0859375 44.021484375,77.365234375 Q 44.150390625,77.623046875 44.021484375,77.794921875 Q 43.892578125,77.966796875 43.634765625,77.966796875 L 19.787109375,77.966796875 Q 19.529296875,77.966796875 19.400390625,77.794921875 Q 19.271484375,77.623046875 19.400390625,77.365234375 Q 19.46484375,77.0859375 20.0986328125,76.4736328125 Q 20.732421875,75.861328125 21.78515625,75.0556640625 Q 22.837890625,74.25 24.19140625,73.390625 Q 25.544921875,72.53125 27.02734375,71.7578125 Q 27.328125,71.5859375 27.28515625,71.11328125 L 26.296875,54.935546875 L 22.515625,54.935546875 L 23.50390625,69.4375 Q 21.849609375,70.51171875 20.2705078125,71.693359375 Q 18.69140625,72.875 17.4130859375,74.013671875 Q 16.134765625,75.15234375 15.42578125,76.119140625 Q 14.458984375,77.408203125 14.458984375,78.611328125 Z" fill="currentColor" stroke="currentColor" style="stroke-width:var(--ic-b,2)"/></symbol>
 <symbol id="sf-pin-slash" viewBox="0 0 61.6816 98.7637"><path transform="scale(1,-1) translate(0,-98.7637)" d="M 10.720703125,41.916015625 Q 10.720703125,44.47265625 11.837890625,46.9111328125 Q 12.955078125,49.349609375 14.99609375,51.412109375 Q 17.037109375,53.474609375 19.830078125,54.935546875 L 22.365234375,52.400390625 Q 20.06640625,51.369140625 18.34765625,49.8759765625 Q 16.62890625,48.3828125 15.619140625,46.6318359375 Q 14.609375,44.880859375 14.48046875,43.076171875 Q 14.3515625,41.958984375 15.361328125,41.958984375 L 32.828125,41.958984375 L 36.673828125,38.11328125 L 33.859375,38.11328125 L 33.859375,24.341796875 Q 33.859375,22.9453125 33.623046875,21.6884765625 Q 33.38671875,20.431640625 33.021484375,19.4755859375 Q 32.65625,18.51953125 32.3017578125,17.9716796875 Q 31.947265625,17.423828125 31.7109375,17.423828125 Q 31.474609375,17.423828125 31.1201171875,17.9716796875 Q 30.765625,18.51953125 30.4111328125,19.4755859375 Q 30.056640625,20.431640625 29.8095703125,21.6884765625 Q 29.5625,22.9453125 29.5625,24.341796875 L 29.5625,38.37109375 L 14.501953125,38.37109375 Q 12.76171875,38.37109375 11.7412109375,39.3486328125 Q 10.720703125,40.326171875 10.720703125,41.916015625 Z M 14.458984375,78.611328125 Q 14.458984375,79.79296875 15.2861328125,80.56640625 Q 16.11328125,81.33984375 17.48828125,81.33984375 L 45.955078125,81.33984375 Q 47.30859375,81.33984375 48.1357421875,80.56640625 Q 48.962890625,79.79296875 48.962890625,78.611328125 Q 48.962890625,77.408203125 47.99609375,76.119140625 Q 47.287109375,75.15234375 46.0087890625,74.013671875 Q 44.73046875,72.875 43.1513671875,71.693359375 Q 41.572265625,70.51171875 39.91796875,69.4375 L 40.8203125,56.375 Q 44.4296875,55 47.09375,52.7333984375 Q 49.7578125,50.466796875 51.2294921875,47.6630859375 Q 52.701171875,44.859375 52.701171875,41.916015625 Q 52.701171875,40.884765625 52.29296875,40.154296875 Q 51.884765625,39.423828125 51.283203125,39.037109375 L 48.68359375,41.98046875 Q 48.705078125,42.087890625 48.7158203125,42.1953125 Q 48.7265625,42.302734375 48.7265625,42.431640625 Q 48.7265625,44.30078125 47.673828125,46.2666015625 Q 46.62109375,48.232421875 44.73046875,49.9619140625 Q 42.83984375,51.69140625 40.3046875,52.8623046875 Q 37.76953125,54.033203125 34.8046875,54.3125 L 31.130859375,58.029296875 L 31.732421875,58.029296875 Q 34.4609375,58.029296875 36.974609375,57.4921875 L 36.13671875,71.11328125 Q 36.09375,71.5859375 36.39453125,71.7578125 Q 37.8984375,72.53125 39.2412109375,73.390625 Q 40.583984375,74.25 41.63671875,75.0556640625 Q 42.689453125,75.861328125 43.3232421875,76.4736328125 Q 43.95703125,77.0859375 44.021484375,77.365234375 Q 44.150390625,77.623046875 44.021484375,77.794921875 Q 43.892578125,77.966796875 43.634765625,77.966796875 L 19.787109375,77.966796875 Q 19.529296875,77.966796875 19.400390625,77.794921875 Q 19.271484375,77.623046875 19.400390625,77.365234375 Q 19.46484375,77.0859375 20.0986328125,76.4736328125 Q 20.732421875,75.861328125 21.78515625,75.0556640625 Q 22.837890625,74.25 24.19140625,73.390625 Q 25.544921875,72.53125 27.02734375,71.7578125 Q 27.328125,71.5859375 27.28515625,71.11328125 L 26.76953125,62.369140625 L 23.24609375,65.87109375 L 23.50390625,69.4375 Q 21.849609375,70.51171875 20.2705078125,71.693359375 Q 18.69140625,72.875 17.4130859375,74.013671875 Q 16.134765625,75.15234375 15.42578125,76.119140625 Q 14.458984375,77.408203125 14.458984375,78.611328125 Z M 4.76953125,74.59375 Q 4.232421875,75.109375 4.232421875,75.8828125 Q 4.232421875,76.65625 4.76953125,77.171875 Q 5.306640625,77.73046875 6.080078125,77.7197265625 Q 6.853515625,77.708984375 7.369140625,77.171875 L 56.912109375,27.650390625 Q 57.44921875,27.11328125 57.44921875,26.361328125 Q 57.44921875,25.609375 56.912109375,25.072265625 Q 56.396484375,24.53515625 55.6337890625,24.53515625 Q 54.87109375,24.53515625 54.3125,25.072265625 Z" fill="currentColor" stroke="currentColor" style="stroke-width:var(--ic-b,2)"/></symbol>
+<symbol id="sf-eye-slash" viewBox="0 0 86.2598 68.6211"><path transform="scale(1,-1) translate(0,-68.6211)" d="M 43.140625,57.298828125 Q 48.640625,57.298828125 53.5390625,55.966796875 Q 58.4375,54.634765625 62.6162109375,52.443359375 Q 66.794921875,50.251953125 70.1142578125,47.609375 Q 73.43359375,44.966796875 75.775390625,42.302734375 Q 78.1171875,39.638671875 79.3525390625,37.3720703125 Q 80.587890625,35.10546875 80.587890625,33.708984375 Q 80.587890625,32.505859375 79.685546875,30.6474609375 Q 78.783203125,28.7890625 77.04296875,26.5869140625 Q 75.302734375,24.384765625 72.8212890625,22.0859375 Q 70.33984375,19.787109375 67.203125,17.681640625 L 64.302734375,20.58203125 Q 67.095703125,22.38671875 69.330078125,24.3310546875 Q 71.564453125,26.275390625 73.1435546875,28.0908203125 Q 74.72265625,29.90625 75.560546875,31.3779296875 Q 76.3984375,32.849609375 76.3984375,33.708984375 Q 76.3984375,34.58984375 75.23828125,36.373046875 Q 74.078125,38.15625 71.9189453125,40.390625 Q 69.759765625,42.625 66.751953125,44.923828125 Q 63.744140625,47.22265625 60.02734375,49.1669921875 Q 56.310546875,51.111328125 52.056640625,52.314453125 Q 47.802734375,53.517578125 43.140625,53.517578125 Q 40.455078125,53.517578125 37.919921875,53.0556640625 Q 35.384765625,52.59375 33.064453125,51.8203125 L 29.90625,54.978515625 Q 32.935546875,56.03125 36.2548828125,56.6650390625 Q 39.57421875,57.298828125 43.140625,57.298828125 Z M 43.140625,10.09765625 Q 37.68359375,10.09765625 32.7958984375,11.4296875 Q 27.908203125,12.76171875 23.7294921875,14.9638671875 Q 19.55078125,17.166015625 16.220703125,19.80859375 Q 12.890625,22.451171875 10.52734375,25.115234375 Q 8.1640625,27.779296875 6.91796875,30.0458984375 Q 5.671875,32.3125 5.671875,33.708984375 Q 5.671875,34.93359375 6.6494140625,36.8349609375 Q 7.626953125,38.736328125 9.4638671875,41.013671875 Q 11.30078125,43.291015625 13.921875,45.654296875 Q 16.54296875,48.017578125 19.8515625,50.14453125 L 22.794921875,47.1796875 Q 19.830078125,45.33203125 17.4453125,43.3017578125 Q 15.060546875,41.271484375 13.36328125,39.359375 Q 11.666015625,37.447265625 10.763671875,35.9541015625 Q 9.861328125,34.4609375 9.861328125,33.708984375 Q 9.861328125,32.69921875 11.021484375,30.873046875 Q 12.181640625,29.046875 14.3408203125,26.8017578125 Q 16.5,24.556640625 19.5185546875,22.30078125 Q 22.537109375,20.044921875 26.2431640625,18.1435546875 Q 29.94921875,16.2421875 34.2138671875,15.0712890625 Q 38.478515625,13.900390625 43.140625,13.900390625 Q 46.083984375,13.900390625 48.8662109375,14.416015625 Q 51.6484375,14.931640625 54.205078125,15.8125 L 57.3203125,12.697265625 Q 54.09765625,11.494140625 50.5419921875,10.7958984375 Q 46.986328125,10.09765625 43.140625,10.09765625 Z M 43.140625,49.19921875 Q 46.36328125,49.19921875 49.1884765625,48.017578125 Q 52.013671875,46.8359375 54.1513671875,44.708984375 Q 56.2890625,42.58203125 57.4921875,39.767578125 Q 58.6953125,36.953125 58.6953125,33.708984375 Q 58.6953125,32.076171875 58.3193359375,30.5400390625 Q 57.943359375,29.00390625 57.255859375,27.62890625 L 37.060546875,47.82421875 Q 38.435546875,48.490234375 39.9716796875,48.8447265625 Q 41.5078125,49.19921875 43.140625,49.19921875 Z M 43.140625,18.197265625 Q 39.896484375,18.197265625 37.0712890625,19.421875 Q 34.24609375,20.646484375 32.1083984375,22.7841796875 Q 29.970703125,24.921875 28.767578125,27.7255859375 Q 27.564453125,30.529296875 27.564453125,33.708984375 Q 27.564453125,35.599609375 28.0263671875,37.3720703125 Q 28.48828125,39.14453125 29.326171875,40.669921875 L 50.05859375,19.9375 Q 48.533203125,19.099609375 46.771484375,18.6484375 Q 45.009765625,18.197265625 43.140625,18.197265625 Z M 65.18359375,9.66796875 L 18.455078125,56.353515625 Q 17.91796875,56.890625 17.91796875,57.6640625 Q 17.91796875,58.4375 18.455078125,58.953125 Q 18.9921875,59.51171875 19.765625,59.5009765625 Q 20.5390625,59.490234375 21.0546875,58.953125 L 67.783203125,12.267578125 Q 68.3203125,11.73046875 68.341796875,11 Q 68.36328125,10.26953125 67.783203125,9.66796875 Q 67.224609375,9.109375 66.47265625,9.1201171875 Q 65.720703125,9.130859375 65.18359375,9.66796875 Z" fill="currentColor" stroke="currentColor" style="stroke-width:var(--ic-b,2)"/></symbol>
+<symbol id="sf-circlebadge-fill" viewBox="0 0 52.3789 53.9043"><path transform="scale(1,-1) translate(0,-53.9043)" d="M 26.189453125,5.71484375 Q 21.806640625,5.71484375 17.9609375,7.369140625 Q 14.115234375,9.0234375 11.193359375,11.9453125 Q 8.271484375,14.8671875 6.6171875,18.712890625 Q 4.962890625,22.55859375 4.962890625,26.94140625 Q 4.962890625,31.345703125 6.6171875,35.19140625 Q 8.271484375,39.037109375 11.193359375,41.958984375 Q 14.115234375,44.880859375 17.9609375,46.53515625 Q 21.806640625,48.189453125 26.189453125,48.189453125 Q 30.59375,48.189453125 34.439453125,46.53515625 Q 38.28515625,44.880859375 41.20703125,41.958984375 Q 44.12890625,39.037109375 45.7724609375,35.19140625 Q 47.416015625,31.345703125 47.416015625,26.94140625 Q 47.416015625,22.55859375 45.7724609375,18.712890625 Q 44.12890625,14.8671875 41.20703125,11.9453125 Q 38.28515625,9.0234375 34.439453125,7.369140625 Q 30.59375,5.71484375 26.189453125,5.71484375 Z" fill="currentColor" stroke="currentColor" style="stroke-width:var(--ic-b,2)"/></symbol>
 </defs></svg>
 
 <aside class="drawer" id="drawer" aria-label="Chats">
@@ -429,14 +442,16 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
   <div class="fade"></div>
   <button class="circle hb" id="menuBtn" aria-label="Chats"><svg class="ic"><use href="#sf-menu"/></svg></button>
   <div class="hp">
+    <button id="tempBtn" type="button" aria-label="Inkognito-Chat" aria-pressed="false"><svg class="ic"><use href="#sf-eye-slash"/></svg></button>
     <button id="newChat" aria-label="Neuer Chat"><svg class="ic"><use href="#sf-square-and-pencil"/></svg></button>
     <button id="moreBtn" aria-label="Mehr"><svg class="ic"><use href="#sf-ellipsis"/></svg></button>
   </div>
-  <div class="menu" id="menu"><button id="makeSkill"><svg class="ic"><use href="#sf-puzzlepiece-extension"/></svg>Skill daraus machen</button><button id="delChat" class="danger"><svg class="ic"><use href="#sf-trash"/></svg>Löschen</button></div>
+  <div class="menu" id="menu"><button id="squeeze"><svg class="ic"><use href="#sf-arrow-down-right-and-arrow-up-left"/></svg>Verlauf verdichten</button><button id="makeSkill"><svg class="ic"><use href="#sf-puzzlepiece-extension"/></svg>Skill daraus machen</button><button id="delChat" class="danger"><svg class="ic"><use href="#sf-trash"/></svg>Löschen</button></div>
 
   <main class="chat" id="chat">
     <div class="empty" id="empty">
       <svg viewBox="-75 -75 150 150" aria-hidden="true"><path transform="rotate(-9)" d="M0 -38 C9 -12 9 12 0 38 C-9 12 -9 -12 0 -38Z"/><path transform="rotate(14)" d="M-27 0 C-9 -5.5 9 -5.5 27 0 C9 5.5 -9 5.5 -27 0Z"/></svg>
+      <b class="temp-note">Inkognito</b><span class="temp-note">Dieser Chat wird nicht gespeichert und nicht ins Gedächtnis übernommen. Er ist weg, sobald du ihn verlässt.</span>
     </div>
   </main>
 
@@ -451,7 +466,6 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
       <div class="files" id="files"></div>
       <div class="crow">
       <button type="button" class="circle" id="addBtn" aria-label="Datei anhängen"><svg class="ic"><use href="#sf-plus"/></svg></button>
-      <button type="button" class="circle" id="modelBtn" aria-label="Modell und Schlüssel"><svg class="ic"><use href="#sf-slider-horizontal-3"/></svg></button>
       <textarea id="input" rows="1" placeholder="Frage stellen" enterkeyhint="send"></textarea>
       <button type="button" class="mic" id="micBtn" aria-label="Diktieren" aria-pressed="false"><svg class="ic"><use href="#sf-microphone"/></svg></button>
       <button class="send" id="send" type="submit" aria-label="Senden"><svg class="ic up"><use href="#sf-arrow-up"/></svg><svg class="ic stop"><use href="#sf-stop-fill"/></svg></button>
@@ -488,13 +502,8 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
 <div class="sheet" id="sheet" role="dialog" aria-labelledby="sheetTitle">
   <div class="shead" id="grab"><button type="button" class="circle" id="sheetX" aria-label="Schließen"><svg class="ic"><use href="#sf-xmark"/></svg></button><h2 id="sheetTitle">Einstellungen</h2></div>
   <h2>Modell</h2>
-  <div class="seg" role="group" aria-label="Modell">
-    <button class="opt" data-model="ds" aria-pressed="true"><svg class="ic lead"><use href="#sf-bolt"/></svg><span><strong>DeepSeek V4.1 Flash 1017</strong><small>Für fast alles · schnell und sehr günstig</small></span><svg class="ic"><use href="#sf-checkmark"/></svg></button>
-    <button class="opt" data-model="max" aria-pressed="false"><svg class="ic lead"><use href="#sf-function"/></svg><span><strong>Qwen4 Max</strong><small>Für Mathe und schwere Fragen · teurer</small></span><svg class="ic"><use href="#sf-checkmark"/></svg></button>
-    <button class="opt" data-model="kimi" aria-pressed="false"><svg class="ic lead"><use href="#sf-eye"/></svg><span><strong>Kimi K3.1 Pro</strong><small>Für Folien, Bilder und Einstieg · am teuersten</small></span><svg class="ic"><use href="#sf-checkmark"/></svg></button>
-  </div>
   <div class="seg">
-    <button class="opt" id="thinkBtn" role="switch" aria-checked="false"><svg class="ic lead"><use href="#sf-brain"/></svg><span><strong>Nachdenken</strong><small>Erst überlegen, dann antworten · langsamer</small></span><i class="sw"></i></button>
+    <button class="opt" id="modelRow" type="button"><svg class="ic lead"><use href="#sf-slider-horizontal-3"/></svg><span><strong>Modellauswahl</strong><small id="modelSub">DeepSeek · Aufwand Aus</small></span><svg class="ic go"><use href="#sf-chevron-right"/></svg></button>
     <button class="opt" id="webBtn" role="switch" aria-checked="false"><svg class="ic lead"><use href="#sf-globe"/></svg><span><strong>Websuche</strong><small>Sucht bei Bedarf im Netz · ca. 0,5 ct je Suche</small></span><i class="sw"></i></button>
   </div>
   <div class="seg" id="more">
@@ -522,7 +531,7 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
     <button class="opt" id="bkLoad"><svg class="ic lead"><use href="#sf-square-and-arrow-down"/></svg><span><strong>Backup laden</strong><small>Fehlende Chats und Unterlagen ergänzen</small></span></button>
   </div>
   <input type="file" id="bkFile" accept="application/json,.json" hidden>
-  <p class="foot">Version 37 · Fragen und Unterlagen gehen an OpenRouter</p>
+  <p class="foot">Version 38 · Fragen und Unterlagen gehen an OpenRouter</p>
 </div>
 
 <div class="sheet" id="psheet" role="dialog" aria-labelledby="pTitle">
@@ -577,8 +586,8 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
 </script>
 <script type="module">
 import { getFile, putFile, delFile, importFile, openPdf, renderPage, openPages, canRead, allPages, tokens, contextText } from "./files.js";
-import { MODELS, READERS, params, HELPER, LIMIT, LIMIT_THINK, MAX_CONTEXT, WEB_TOOL } from "./models.js";
-import { openPage, closePage, pageOpen } from "./ui.js";
+import { MODELS, READERS, params, HELPER, LIMIT, LIMIT_THINK, MAX_CONTEXT, WEB_TOOL, EFFORTS, RECOMMENDED, extras, addExtra, dropExtra, lookupModel } from "./models.js";
+import { openPage, closePage, pageOpen, el, icon, row, group, foot, field, confirmRow } from "./ui.js";
 import { createCompare, comparing, MAX_PAGES } from "./compare.js";
 import { openChats } from "./db.js";
 import { converse } from "./agent.js";
@@ -587,7 +596,7 @@ import { loadCredit } from "./credit.js";
 import { spinner } from "./think3d.js";
 import { createCoach } from "./coach.js";
 import { createProjects } from "./projects.js";
-import { due, compact, context as pastContext } from "./compact.js";
+import { due, rangeNow, compact, context as pastContext } from "./compact.js";
 import { createTabs } from "./views.js";
 import { createArtifacts, copyText } from "./artifacts.js";
 import { createMemory, memoCard } from "./memory.js";
@@ -608,6 +617,8 @@ try { new ResizeObserver(() => document.documentElement.style.setProperty("--ch"
 navigator.storage?.persist?.(); } catch {}
 let choice = MODELS[store.get("aql.model")] ? store.get("aql.model") : "ds";
 let think = store.get("aql.think") === "1";
+let effort = ["low", "medium", "high"].includes(store.get("aql.effort")) ? store.get("aql.effort") : "high";
+let temp = false;                    /* Inkognito für den nächsten, noch leeren Chat */
 let web = store.get("aql.web") === "1";
 const getReader = () => (READERS[store.get("aql.reader")] ? store.get("aql.reader") : "kimi");
 const reader = () => READERS[getReader()];
@@ -636,7 +647,20 @@ const ready = openChats().then((v) => {
 const SAVE_FAILED = "Speichern fehlgeschlagen. Sichere in den Einstellungen ein Backup.";
 function warn(text) { add("error", esc(text)); toBottom(true); }
 /* Speichert die genannten Chats */
-const persist = (...list) => ready.then(() => vault.save(list, chats)).catch(() => warn(SAVE_FAILED));
+/* Inkognito-Chats (temp) werden nie gespeichert */
+const persist = (...list) => { list = list.filter((c) => c && !c.temp); return list.length ? ready.then(() => vault.save(list, chats)).catch(() => warn(SAVE_FAILED)) : Promise.resolve(); };
+const isTemp = () => (cur ? !!cur.temp : temp);
+function markTemp() {
+  const on = isTemp(), b = $("tempBtn");
+  document.body.classList.toggle("temp", on);
+  b.setAttribute("aria-pressed", String(on));
+  b.setAttribute("aria-label", on ? "Inkognito-Chat ist an" : "Inkognito-Chat");
+  b.hidden = !!cur && !cur.temp;
+  markThink();
+}
+/* Wer einen Inkognito-Chat verlässt, nimmt seine Dateien mit: sie bleiben nur liegen, wenn sie sonst noch gebraucht werden */
+function leave(prev) { if (prev?.temp) dropUnused(prev.files || []); }
+$("tempBtn").addEventListener("click", () => { if (busy || cur) return; temp = !temp; markTemp(); });
 
 function esc(s) { return s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c])); }
 function renderList() {
@@ -651,7 +675,7 @@ function renderList() {
     const b = document.createElement("button");
     b.className = "d-row"; b.dataset.id = c.id;
     if (cur && cur.id === c.id) b.setAttribute("aria-current", "true");
-    b.innerHTML = `<svg class="ic"><use href="#sf-message"/></svg><span>${esc(c.title)}</span>`;
+    b.innerHTML = `<svg class="ic"><use href="#sf-message"/></svg><span>${esc(c.title)}</span>${c.unread ? '<i class="d-dot" role="img" aria-label="Ungelesen"></i>' : ""}`;
     b.addEventListener("click", () => openChat(c.id));
     list.appendChild(b);
   }
@@ -659,7 +683,9 @@ function renderList() {
 function openChat(id) {
   if (busy) return;
   const c = chats.find((x) => x.id === id); if (!c) return;
+  const prev = cur;
   cur = c;
+  if (c.unread) { delete c.unread; persist(c); }
   stopSpeaking();
   tabs?.show("chat");
   draft = { files: [] };
@@ -669,20 +695,24 @@ function openChat(id) {
     else decorate(add("bot", botHtml(m)), m, c);
   }
   setDrawer(false); renderList(); renderFiles();
+  leave(prev); markTemp();
   toBottom(true);
 }
 function newChat() {
   if (busy) return;
-  cur = null; draft = { files: [] };
+  const prev = cur;
+  cur = null; draft = { files: [] }; temp = false;
   stopSpeaking();
   tabs?.show("chat");
   chat.innerHTML = ""; chat.appendChild(emptyEl);
   setDrawer(false); renderList(); renderFiles();
+  leave(prev); markTemp();
 }
 $("newChat").addEventListener("click", newChat);
 $("dNew").addEventListener("click", newChat);
 function removeChat(c) {
   if (busy && c === cur) return;
+  if (c.temp) { if (c === cur) newChat(); return; }
   const gone = c.files || [], open = c === cur;
   chats = chats.filter((x) => x !== c); vault.remove(c.id, chats).catch(() => warn(SAVE_FAILED));
   if (open) newChat(); else renderList();
@@ -723,7 +753,7 @@ main.addEventListener("pointerup", endMd); main.addEventListener("pointercancel"
 main.addEventListener("click", (e) => { if (isDrawer()) { e.preventDefault(); e.stopPropagation(); } }, true);
 
 /* Menü */
-function setMenu(on) { $("menu").classList.toggle("on", on); $("delChat").disabled = !cur; $("makeSkill").disabled = !cur || busy; }
+function setMenu(on) { $("menu").classList.toggle("on", on); $("delChat").disabled = !cur; $("makeSkill").disabled = !cur || busy; $("squeeze").disabled = !cur || busy; }
 $("moreBtn").addEventListener("click", (e) => { e.stopPropagation(); setMenu(!$("menu").classList.contains("on")); });
 document.addEventListener("click", (e) => { if (!e.target.closest("#menu")) setMenu(false); });
 
@@ -746,7 +776,6 @@ async function creditState() {
   try { const c = await loadCredit(key); if (run === creditRun) show(c); }
   catch (e) { if (run === creditRun) empty("Nicht abrufbar", e.status === 401 || e.status === 403 ? "OpenRouter lehnt den Schlüssel ab." : "Prüf die Verbindung und öffne die Einstellungen noch einmal."); }
 }
-$("modelBtn").addEventListener("click", () => { if (!busy) setSheet(true); });
 $("avatar").addEventListener("click", () => setSheet(true));
 $("scrim").addEventListener("click", () => { setSheet(false); setFileSheet(false); closePage(); });
 $("pX").addEventListener("click", closePage);
@@ -765,14 +794,69 @@ function draggable(grab, el, shut) {
 draggable($("grab"), sheet, () => setSheet(false));
 draggable($("pgrab"), $("psheet"), closePage);
 $("sheetX").addEventListener("click", () => setSheet(false));
+/* Modellauswahl: Seite aus den Einstellungen, wie in der Claude-App. Aufwand = wie gründlich das Modell nachdenkt. */
+const effortKey = () => (think ? effort : MODELS[choice]?.always ? "low" : "off");
+const effortLabel = () => EFFORTS.find((e) => e.key === effortKey())?.label || "Aus";
 function markChoice() {
-  document.querySelectorAll(".opt[data-model]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.model === choice)));
+  const m = MODELS[choice];
+  if (m) $("modelSub").textContent = `${m.short} · Aufwand ${effortLabel()}`;
 }
-document.querySelectorAll(".opt[data-model]").forEach((b) => b.addEventListener("click", () => {
-  if (busy) return;
-  setModel(b.dataset.model); setSheet(false);
-}));
 function setModel(key) { choice = key; store.set("aql.model", choice); markChoice(); coach?.render(); }
+function setEffort(k) {
+  think = k !== "off" && !(MODELS[choice]?.always && k === "low");
+  if (k !== "off") { effort = k; store.set("aql.effort", k); }
+  store.set("aql.think", think ? "1" : "0");
+  markThink(); markChoice();
+}
+const choose = (key) => { if (busy) return; setModel(key); closePage(); };
+function modelPage() {
+  const main = Object.keys(MODELS).filter((k) => !MODELS[k].extra), more = extras();
+  const val = el("em.vr", {}, el("b.pill", { text: "Empfohlen" }), el("span", { text: effortLabel() }));
+  val.firstChild.hidden = effortKey() !== RECOMMENDED(choice);
+  const aufwand = el("button.opt", { type: "button", onclick: effortPage }, el("span", {}, el("strong", { text: "Aufwand" })), val);
+  aufwand.insertAdjacentHTML("beforeend", icon("chevron-right", "go"));
+  const weitere = row({ title: "Weitere Modelle", sub: MODELS[choice]?.extra ? `Aktiv: ${MODELS[choice].short}` : undefined, chevron: true, onClick: morePage });
+  openPage("Modellauswahl", [
+    group(...main.map((k) => row({ title: MODELS[k].name, sub: MODELS[k].desc, check: true, pressed: k === choice, onClick: () => choose(k) }))),
+    group(aufwand), group(weitere),
+  ]);
+}
+function effortPage() {
+  const always = MODELS[choice]?.always;
+  const sub = { off: "Antwortet sofort", low: "Kurz überlegen", medium: "Gründlich überlegen", high: "Sehr gründlich · am teuersten" };
+  openPage("Aufwand", [
+    group(...EFFORTS.filter((e) => !(always && e.key === "off")).map((e) => row({
+      title: e.label, sub: e.key === RECOMMENDED(choice) ? `${sub[e.key]} · empfohlen` : sub[e.key], check: true, pressed: e.key === effortKey(),
+      onClick: () => { if (busy) return; setEffort(e.key); modelPage(); },
+    }))),
+    foot(always ? "Kimi denkt immer, mindestens auf Niedrig. Mehr Aufwand kostet mehr und dauert länger." : "Mehr Aufwand kostet mehr und dauert länger."),
+  ]);
+}
+function morePage(note = "") {
+  const keys = extras();
+  const box = field({ placeholder: "z. B. z-ai/glm-5.3-flash", label: "OpenRouter-Modellname", max: 120 });
+  box.input.setAttribute("autocapitalize", "off"); box.input.setAttribute("autocorrect", "off"); box.input.setAttribute("spellcheck", "false");
+  const status = foot(typeof note === "string" && note ? note : "Gib den Namen so ein, wie er bei OpenRouter steht. Der Preis wird dort nachgeschlagen.");
+  const add = async () => {
+    const slug = box.input.value.trim();
+    if (!slug) return;
+    status.textContent = "Wird gesucht …";
+    try {
+      const m = await lookupModel(slug);
+      addExtra(m);
+      morePage(`${m.name} ist da. Preis ${m.est[0]} $ rein, ${m.est[1]} $ raus je Mio. Tokens.`);
+    } catch (e) { status.textContent = String(e?.message || e); }
+  };
+  box.input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); add(); } });
+  openPage("Weitere Modelle", [
+    keys.length ? group(...keys.map((k) => row({ title: MODELS[k].name, sub: MODELS[k].desc, check: true, pressed: k === choice, onClick: () => choose(k) }))) : null,
+    group(box, row({ lead: "plus", title: "Hinzufügen", cls: "act", onClick: add })), status,
+    keys.length ? group(...keys.map((k) => confirmRow({ lead: "trash", title: `${MODELS[k].short} entfernen`, again: "Nochmal tippen zum Entfernen", onConfirm: () => {
+      const was = choice === k; dropExtra(k); if (was) setModel("ds"); morePage();
+    } }))) : null,
+  ]);
+}
+$("modelRow").addEventListener("click", () => { if (busy) return; setSheet(false); modelPage(); });
 $("keyForm").addEventListener("submit", (e) => {
   e.preventDefault();
   const v = $("keyIn").value.trim();
@@ -784,11 +868,11 @@ $("keyForm").addEventListener("submit", (e) => {
 $("keyDel").addEventListener("click", () => { store.del("aql.key"); keyState(); creditState(); });
 markChoice();
 function markThink() {
-  $("thinkBtn").setAttribute("aria-checked", String(think)); $("webBtn").setAttribute("aria-checked", String(web));
+  $("webBtn").setAttribute("aria-checked", String(web));
   input.placeholder = coach && !cur && ctx().skill ? "Material anhängen"
     : think && web ? "Nachdenken und Websuche an" : think ? "Nachdenken an" : web ? "Websuche an" : "Frage stellen";
+  if (isTemp()) input.placeholder = `Inkognito · ${input.placeholder}`;
 }
-$("thinkBtn").addEventListener("click", () => { think = !think; store.set("aql.think", think ? "1" : "0"); markThink(); });
 $("webBtn").addEventListener("click", () => { web = !web; store.set("aql.web", web ? "1" : "0"); markThink(); });
 markThink();
 
@@ -1023,7 +1107,7 @@ $("form").addEventListener("submit", async (e) => {
   try {
     abort = new AbortController();
     const material = contextText(used);
-    const here = ctx();
+    const here = ctx(), incog = isTemp();
     /* Lange Chats: Älteres einmal zusammenfassen. Klappt das nicht, gehen die letzten Nachrichten mit. */
     let squeezeFailed = false;
     const range = due(here);
@@ -1044,15 +1128,15 @@ $("form").addEventListener("submit", async (e) => {
       if (here.skill) (here.loaded ||= []).push(s.id); else here.skill = s.id;
       loadedNow.push(s.name); coach.render();
     });
-    const system = [SYSTEM, web || active.length ? `Heute ist der ${new Date().toLocaleDateString("de-DE")}.` : "", memory.prompt(rejected()),
+    const system = [SYSTEM, web || active.length ? `Heute ist der ${new Date().toLocaleDateString("de-DE")}.` : "", incog ? "" : memory.prompt(rejected()),
       ...active.map((s) => `Aktiver Skill „${s.name}“. Seine Anleitung gilt in diesem Chat und geht der allgemeinen Kürze vor:\n\n${s.body}`),
       project?.prompt, onDemand.prompt, material, past.note].filter(Boolean).join("\n\n");
     coach.touch();
-    const tools = [...onDemand.tools, ...memory.tools((m) => memos.push(m), proposed()),
-      ...searchTool({ chats: () => chats, current: () => here }, () => { searched = true; })];
+    const tools = [...onDemand.tools, ...(incog ? [] : memory.tools((m) => memos.push(m), proposed())),
+      ...(incog ? [] : searchTool({ chats: () => chats, current: () => here }, () => { searched = true; }))];
     await converse({ ask, tools, totals, signal: abort.signal,
       onRound: () => { if (out) out += "\n\n"; if (reas) reas += "\n\n"; },
-      body: { ...params(choice, think), messages: [{ role: "system", content: system }, ...past.messages, { role: "user", content: q }],
+      body: { ...params(choice, think, effort), messages: [{ role: "system", content: system }, ...past.messages, { role: "user", content: q }],
         max_tokens: think ? LIMIT_THINK : LIMIT, ...(web ? { tools: [WEB_TOOL] } : {}) },
       onChunk: (j) => {
       for (const a of j.choices?.[0]?.delta?.annotations || j.choices?.[0]?.message?.annotations || []) {
@@ -1089,7 +1173,7 @@ function finish(bot, q, out, t0, first, usage, stopped, reas = "", tThink = 0, c
   if (raf) { cancelAnimationFrame(raf); raf = 0; }
   if (stopped && !out) { bot.remove(); return; }
   const end = performance.now(), parts = [MODELS[choice].name];
-  if (think) parts.push("Nachdenken");
+  if (think) parts.push(`Nachdenken ${EFFORTS.find((e) => e.key === effort)?.label.toLowerCase() || ""}`.trim());
   if (first) parts.push(`Erstes Wort nach ${((first - t0) / 1000).toFixed(1)} s`);
   if (usage?.completion_tokens && first && end - first > 300) parts.push(`${Math.round(usage.completion_tokens / ((end - first) / 1000))} Token/s`);
   parts.push(`gesamt ${((end - t0) / 1000).toFixed(1)} s`);
@@ -1107,11 +1191,12 @@ function finish(bot, q, out, t0, first, usage, stopped, reas = "", tThink = 0, c
   if (!cur) {
     const { files, skill, loaded, dismissed, project, include } = draft, s = skills.get(skill), first = recs.get(files[0])?.name;
     const title = s && q === (s.opener || `Starte den Skill „${s.name}“.`) ? [s.name, first].filter(Boolean).join(": ") : q;
-    cur = { id: Date.now().toString(36), title: title.slice(0, 48), ts: Date.now(), messages: [], files, ...(skill ? { skill } : {}), ...(loaded ? { loaded } : {}), ...(dismissed ? { dismissed } : {}), ...(project ? { project, include } : {}) };
-    chats.unshift(cur); draft = { files: [] };
+    cur = { id: Date.now().toString(36), title: title.slice(0, 48), ts: Date.now(), messages: [], files, ...(skill ? { skill } : {}), ...(loaded ? { loaded } : {}), ...(dismissed ? { dismissed } : {}), ...(project ? { project, include } : {}), ...(temp ? { temp: true } : {}) };
+    if (!temp) chats.unshift(cur);
+    draft = { files: [] };
   }
   cur.messages.push({ role: "user", content: q }, answer);
-  cur.ts = Date.now(); persist(cur); renderList(); coach.render(); markThink();
+  cur.ts = Date.now(); persist(cur); renderList(); coach.render(); markTemp();
   decorate(bot, answer, cur);
   toBottom();
 }
@@ -1469,6 +1554,7 @@ createChatMenu({
   list: $("dList"), render, busy: (c) => busy && c === cur,
   get: (id) => chats.find((c) => c.id === id),
   pin: (c) => { if (c.pinned) delete c.pinned; else c.pinned = true; persist(c); renderList(); },
+  unread: (c) => { if (c.unread) delete c.unread; else c.unread = true; persist(c); renderList(); },
   rename: (c, title) => { c.title = title; persist(c); renderList(); tabs.refresh(); },
   /* Im Chat, aus dem gelöscht wird, bleibt die Liste offen */
   remove: (c) => { removeChat(c); setDrawer(true); },
@@ -1493,6 +1579,23 @@ tabs = createTabs({
   projects: { title: "Projekte", nodes: projects.listNodes, add: projects.create },
   skills: { title: "Skills", nodes: skills.listNodes, add: skills.create },
   artifacts: { title: "Artefakte", nodes: async () => { await ready; return artifacts.nodes(); } },
+});
+$("squeeze").addEventListener("click", async () => {
+  setMenu(false); if (!cur || busy) return;
+  if (!getKey()) { setSheet(true); $("keyIn").focus(); return; }
+  const here = cur, range = rangeNow(here);
+  const info = (text) => { const n = add("bot info", `<span class="meta">${esc(text)}</span>`); toBottom(true); return n; };
+  if (!range) { info("Der Verlauf ist noch zu kurz zum Verdichten."); return; }
+  setBusy(true); abort = new AbortController();
+  const bot = add("bot", thinking("verdichtet den Verlauf …")); toBottom(true);
+  try {
+    const cost = await compact({ ask, params: params(HELPER, false), chat: here, range, signal: abort.signal });
+    persist(here); bot.remove();
+    info(`Verlauf verdichtet · ${cents(cost)} · ab jetzt gehen weniger Token mit. Im Chat bleibt alles stehen.`);
+  } catch (e) {
+    bot.remove();
+    if (e?.name !== "AbortError" && !abort?.signal.aborted) { add("error", `Fehler: ${esc(String(e?.message || e))}`); toBottom(true); }
+  } finally { abort = null; setBusy(false); }
 });
 $("makeSkill").addEventListener("click", () => {
   setMenu(false); if (!cur || busy) return;

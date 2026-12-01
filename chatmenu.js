@@ -4,7 +4,7 @@ import { el, icon, row, group, foot, field, openPage, closePage } from "./ui.js"
 
 const HOLD = 450, SLACK = 10, SHOWN = 6;
 
-/* app: { list, get(id), render(text) → HTML, busy(chat), pin(chat), rename(chat, titel), remove(chat),
+/* app: { list, get(id), render(text) → HTML, busy(chat), pin(chat), unread(chat), rename(chat, titel), remove(chat),
           projects() → Liste, setProject(chat, id | null), newProject() } */
 export function createChatMenu(app) {
   const { list } = app;
@@ -51,15 +51,17 @@ export function createChatMenu(app) {
     }, "danger");
     const busy = app.busy(c);
     del.disabled = busy;
+    const proj = item("square-stack", c.project && app.projects().some((p) => p.id === c.project) ? "Projekt ändern" : "Zu Projekt hinzufügen", () => { close(); assign(c); });
+    proj.disabled = busy;
     const menu = el("div.cm-menu", { role: "menu" },
       item(c.pinned ? "pin-slash" : "pin", c.pinned ? "Nicht mehr anpinnen" : "Anpinnen", () => { close(); app.pin(c); }),
       el("hr"),
+      item(c.unread ? "checkmark" : "circlebadge-fill", c.unread ? "Als gelesen markieren" : "Als ungelesen markieren", () => { close(); app.unread(c); }),
       item("pencil", "Umbenennen", () => { close(); rename(c); }),
-      item("square-stack", c.project && app.projects().some((p) => p.id === c.project) ? "Projekt ändern" : "Zu Projekt hinzufügen", () => { close(); assign(c); }),
+      proj,
       el("hr"),
       del,
     );
-    menu.querySelectorAll("button")[2].disabled = busy;
     layer = el("div.cm", { "data-id": id }, el("div.cm-card", { "aria-hidden": "true" }, el("strong", { text: c.title }), talk), menu);
     /* Tipp daneben schließt; direkt nach dem Öffnen noch nicht, sonst trifft das Loslassen */
     layer.addEventListener("click", (e) => { if (!e.target.closest(".cm-menu") && performance.now() - opened > 350) close(); });
