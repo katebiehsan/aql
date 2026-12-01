@@ -1,8 +1,9 @@
-/* Alle Modelle an einer Stelle. Preise: OpenRouter, Stand Dez. 2026, je nach Anbieter verschieden. */
+/* Alle Modelle an einer Stelle. Preise: OpenRouter, Stand Dez. 2026, je nach Anbieter verschieden.
+   est = Dollar je Mio. Tokens rein und raus beim Hersteller selbst, nur für die Schätzung der Modell-Weiche. */
 export const MODELS = {
-  ds:   { name: "DeepSeek V4.1 Flash 1017", slug: "deepseek/deepseek-v4.1-flash-1017", short: "DeepSeek", inUsd: 0.05 },
-  max:  { name: "Qwen4 Max",                slug: "qwen/qwen4-max",                    short: "Qwen",     inUsd: 1.43 },
-  kimi: { name: "Kimi K3.1 Pro",            slug: "moonshotai/kimi-k3.1-pro",          short: "Kimi",     inUsd: 2, always: true },
+  ds:   { name: "DeepSeek V4.1 Flash 1017", slug: "deepseek/deepseek-v4.1-flash-1017", short: "DeepSeek", inUsd: 0.05, est: [0.15, 0.6] },
+  max:  { name: "Qwen4 Max",                slug: "qwen/qwen4-max",                    short: "Qwen",     inUsd: 1.43, est: [1.43, 4.3] },
+  kimi: { name: "Kimi K3.1 Pro",            slug: "moonshotai/kimi-k3.1-pro",          short: "Kimi",     inUsd: 2, est: [2, 10], always: true },
 };
 /* Kimi denkt immer: ausdrücklich "low" (Standard wäre "max"), Temperatur weglassen. */
 export function params(key, think) {

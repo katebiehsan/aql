@@ -17,7 +17,7 @@
   color-scheme:dark;
   /* Farben aus Screenshots der Claude-iOS-App gemessen (Display P3 nach sRGB umgerechnet) */
   --page:#151515;--drawer:#111111;--card:#20201f;--sep:#363635;--red:#ff6467;--blue:#6da7ec;--field:#333333;--circle:#444444;--bubble:#2c2c2a;--row:#404040;--rim-in:inset 0 .5px 0 rgba(255,255,255,.14);--press:rgba(255,255,255,.06);
-  --ink:#f9f9f7;--label:#c2c2b7;--text-2:#969591;--hint:#96958f;--line:rgba(255,255,255,.08);--sheet:rgba(44,44,43,.3);
+  --ink:#f9f9f7;--mark:#e8e3d8;--label:#c2c2b7;--text-2:#969591;--hint:#96958f;--line:rgba(255,255,255,.08);--sheet:rgba(44,44,43,.3);
   /* Glas: helle Überlagerung, ergibt über --page genau #333333, auf dem Glas #454545, Blase #2c2c2a */
   --g-field:rgba(255,255,255,.128);--g-circle:rgba(255,255,255,.128);--g-btn:rgba(255,255,255,.085);--g-bubble:rgba(255,255,235,.102);
   --rim:0 0 0 .5px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.22),0 2px 12px rgba(0,0,0,.12);--blur:blur(14px) saturate(1.8);
@@ -107,7 +107,7 @@ body.drawer-open .main::after{opacity:.6;pointer-events:auto}
 
 .chat{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:calc(env(safe-area-inset-top,0px) + 4.5rem) var(--pad) calc(var(--ch,4.5rem) + env(safe-area-inset-bottom,0px) + 1.5rem);display:flex;flex-direction:column;gap:1.5rem}
 .empty{margin:auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:.5rem;padding-bottom:2rem}
-.empty svg{width:4.5rem;height:4.5rem;fill:var(--ink);overflow:visible}
+.empty svg{width:4.5rem;height:4.5rem;fill:var(--mark);overflow:visible}
 .empty b{font:500 2.125rem/1.2 var(--serif);letter-spacing:-.01em}
 .empty span{font-size:.9375rem;line-height:1.35;color:var(--text-2);max-width:18rem}
 .msg{max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere;opacity:1;transform:none;transition:opacity 200ms var(--ease-out),transform 200ms var(--ease-out)}
@@ -121,7 +121,7 @@ body.drawer-open .main::after{opacity:.6;pointer-events:auto}
 .msg pre code{background:none;padding:0;font:inherit}
 .msg.error{color:var(--err);background:var(--err-bg);border:1px solid var(--err-line);border-radius:1rem;padding:.75rem 1rem;font:400 .9375rem/1.4 var(--sans)}
 .thinking{display:inline-flex;align-items:center;gap:.5rem;font:400 1rem/1.3 var(--sans);color:var(--text-2)}
-.thinking svg{width:1.25rem;height:1.25rem;fill:var(--ink);overflow:visible}
+.thinking svg{width:1.25rem;height:1.25rem;fill:var(--mark);overflow:visible}
 .thinking path,.thinking circle{transform-box:fill-box;transform-origin:center}
 .thinking .c1{animation:c1 2.6s infinite}
 .thinking .c2{animation:c2 2.6s infinite}
@@ -264,6 +264,9 @@ body.sheet-open #sheet,body.fsheet-open #fsheet,body.psheet-open #psheet{transfo
 .tip{display:flex;align-items:center;gap:.625rem;max-width:100%;min-height:2.75rem;padding:0 .25rem 0 1rem;border-radius:1.375rem;background:var(--g-field);box-shadow:var(--rim);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);font-size:.9375rem;line-height:1.3;opacity:1;transform:none;transition:opacity 160ms var(--ease-out),transform 160ms var(--ease-out)}
 @starting-style{.tip{opacity:0;transform:scale(.97)}}
 .tip:not(:has(button)){padding-right:1rem}
+.tip.two{min-height:3.25rem;padding-block:.5rem;border-radius:1.625rem}
+.tip.two span{white-space:normal}
+.tip.two small{display:block;font-size:.8125rem;color:var(--text-2)}
 .tip span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
 .tip i{display:grid;place-items:center;color:var(--label);margin-right:-.25rem}
 .tip i .ic{width:1.25rem;height:1.25rem}
@@ -339,6 +342,17 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
 .cmp-text{white-space:pre-wrap;overflow-wrap:anywhere;font:400 .8125rem/1.45 ui-monospace,Menlo,monospace;max-height:16rem;overflow-y:auto;overscroll-behavior:contain;user-select:text;-webkit-user-select:text}
 .cmp-text.bad{color:var(--err)}
 @media (prefers-reduced-motion:reduce){.msg{transition:opacity 200ms ease;transform:none}@starting-style{.msg{transform:none}}.thinking path,.thinking circle,.thinking span{animation:none}.thinking span{color:var(--text-2);-webkit-text-fill-color:currentColor;background:none}.sheet,.main{transition-duration:0ms}.chip,.thumb b{transform:none!important}}
+/* Startanimation */
+/* Die letzte Zeile ist die Notbremse: Spätestens nach 3 s ist die Fläche weg, auch wenn das Skript scheitert. */
+.start{position:fixed;inset:0;z-index:100;display:grid;place-items:center;pointer-events:none;animation:start-weg 0s 3s forwards}
+@keyframes start-weg{to{visibility:hidden}}
+.start[hidden]{display:none}
+.start-bg{position:absolute;inset:0;background:var(--page)}
+.start svg{position:relative;width:11rem;height:11rem;fill:var(--mark);overflow:visible}
+.start path{animation:ruhepuls 620ms cubic-bezier(.4,0,.3,1) both}
+.start .h{animation-delay:60ms}
+@keyframes ruhepuls{0%{transform:scale(1)}20%{transform:scale(1.11)}41%{transform:scale(.98)}61%{transform:scale(1.06)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.start path{animation:none}}
 </style>
 </head>
 <body data-tab="chat">
@@ -486,13 +500,59 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
     <button class="opt" id="bkLoad"><svg class="ic lead"><use href="#sf-square-and-arrow-down"/></svg><span><strong>Backup laden</strong><small>Fehlende Chats und Unterlagen ergänzen</small></span></button>
   </div>
   <input type="file" id="bkFile" accept="application/json,.json" hidden>
-  <p class="foot">Version 30 · Fragen und Unterlagen gehen an OpenRouter</p>
+  <p class="foot">Version 31 · Fragen und Unterlagen gehen an OpenRouter</p>
 </div>
 
 <div class="sheet" id="psheet" role="dialog" aria-labelledby="pTitle">
   <div class="shead" id="pgrab"><button type="button" class="circle" id="pX" aria-label="Schließen"><svg class="ic"><use href="#sf-xmark"/></svg></button><h2 id="pTitle"></h2></div>
   <div id="pBody"></div>
 </div>
+<!-- Startanimation „Ruhepuls“: liegt nur darüber, fängt keine Tipps ab -->
+<div class="start" id="start" aria-hidden="true"><div class="start-bg"></div><svg viewBox="-75 -75 150 150"><g transform="rotate(-9)"><path class="v" d="M0 -38 C9 -12 9 12 0 38 C-9 12 -9 -12 0 -38Z"/></g><g transform="rotate(14)"><path class="h" d="M-27 0 C-9 -5.5 9 -5.5 27 0 C9 5.5 -9 5.5 -27 0Z"/></g></svg></div>
+<script>
+(() => {
+  const box = document.getElementById("start"), bg = box.firstElementChild, mark = box.lastElementChild;
+  const AWAY = 30000;                 /* Erst nach so langer Abwesenheit noch einmal */
+  let run = 0, timer = 0, hidden = 0, target = null;
+  function done() {
+    box.hidden = true;
+    for (const a of [...bg.getAnimations(), ...mark.getAnimations(), ...box.getAnimations()]) a.cancel();
+    if (target) target.style.visibility = "";
+    target = null;
+  }
+  /* Das Zeichen sinkt in den leeren Chat; sonst blendet alles aus */
+  function leave(me) {
+    if (me !== run) return;
+    const empty = document.querySelector("#empty svg"), to = empty?.getBoundingClientRect();
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const timing = { duration: 300, easing: "cubic-bezier(0.77,0,0.175,1)", fill: "forwards" };
+    let last;
+    /* Nur dorthin fliegen, wo der leere Chat auch wirklich zu sehen ist */
+    const seen = to && to.width && document.getElementById("chat").contains(document.elementFromPoint(to.left + to.width / 2, to.top + to.height / 2));
+    if (!calm && seen) {
+      const from = mark.getBoundingClientRect();
+      target = empty; empty.style.visibility = "hidden";
+      bg.animate([{ opacity: 1 }, { opacity: 0 }], timing);
+      last = mark.animate([{ transform: "none" }, { transform: `translate(${to.left + to.width / 2 - from.left - from.width / 2}px,${to.top + to.height / 2 - from.top - from.height / 2}px) scale(${to.width / from.width})` }], timing);
+    } else last = box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: "ease", fill: "forwards" });
+    last.finished.then(() => { if (me === run) done(); }, () => {});
+  }
+  function play(again) {
+    clearTimeout(timer); done();
+    const me = ++run;
+    void box.offsetWidth; box.hidden = false;   /* neu einblenden startet den Herzschlag von vorn */
+    if (again) box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: "ease-out" });
+    timer = setTimeout(() => leave(me), 680);
+  }
+  timer = setTimeout(() => leave(run), 680);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { hidden = Date.now(); clearTimeout(timer); done(); return; }
+    const away = hidden ? Date.now() - hidden : 0;
+    hidden = 0;
+    if (away >= AWAY && !window.__aql?.state().busy) play(true);
+  });
+})();
+</script>
 <script type="module">
 import { getFile, putFile, delFile, importFile, openPdf, renderPage, openPages, canRead, allPages, tokens, contextText } from "./files.js";
 import { MODELS, READERS, params, HELPER, LIMIT, LIMIT_THINK, MAX_CONTEXT, WEB_TOOL } from "./models.js";
@@ -882,6 +942,9 @@ async function ask(body, onChunk, signal) {
 }
 
 input.addEventListener("input", () => { input.style.height = "auto"; input.style.height = `${input.scrollHeight}px`; });
+/* Modell-Weiche erst nach einer kurzen Tipppause; das Senden wartet nie darauf */
+let weighTimer = 0;
+input.addEventListener("input", () => { clearTimeout(weighTimer); weighTimer = setTimeout(() => coach?.render(), 400); });
 input.addEventListener("focus", () => setTimeout(() => toBottom(true), 300));
 input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("form").requestSubmit(); } });
 
@@ -911,6 +974,7 @@ $("form").addEventListener("submit", async (e) => {
   const size = used.reduce((n, r) => n + tokens(r), project?.tokens || 0);
   if (size > MAX_CONTEXT) { add("error", `Zu viel auf einmal: ${num(size)} Tokens, möglich sind ${num(MAX_CONTEXT)}. Wähle weniger Dateien oder Zusammenfassungen aus.`); toBottom(true); return; }
   input.value = ""; input.style.height = "auto";
+  coach.render();
   stopSpeaking();
   add("user", esc(q));
   const bot = add("bot", thinking("denkt …"));
@@ -1347,6 +1411,13 @@ coach = createCoach($("above"), {
   chat: ctx,
   skill: (id) => skills.get(id),
   model: () => choice, setModel,
+  /* Für die Modell-Weiche: getippter Text und ungefähre Menge, die mitgeschickt würde */
+  draft: () => {
+    const c = ctx(), p = projects.context(c), ids = [...new Set([...(c.files || []), ...(p?.files || [])])];
+    const material = ids.reduce((n, id) => n + (recs.has(id) ? tokens(recs.get(id)) : 0), p?.tokens || 0);
+    const history = (c.messages || []).reduce((n, m) => n + String(m.content || "").length, 0);
+    return { text: input.value, chars: input.value.length + history + material * 3.5, hasFiles: ids.length > 0 };
+  },
   names: Object.fromEntries(Object.entries(MODELS).map(([k, m]) => [k, m.short])),
   dropSkill: () => {
     if (busy) return;
