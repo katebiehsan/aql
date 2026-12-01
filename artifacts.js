@@ -29,13 +29,11 @@ export async function copyText(text) {
   return ok;
 }
 
-/* Vorschau ohne Netz und ohne Zugriff auf Aql: eigener, abgeschotteter Rahmen */
+/* Vorschau in einem abgeschotteten Rahmen: kein Zugriff auf Aql, keine Abrufe und nachgeladenen Dateien.
+   Die Regel steht ganz vorn, damit kein Skript vor ihr läuft. */
 export function previewDoc(code) {
   const csp = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; form-action 'none'">`;
-  const at = code.match(/<head[^>]*>/i) || code.match(/<!doctype[^>]*>/i);
-  if (!at) return `<!doctype html>${csp}${code}`;
-  const i = at.index + at[0].length;
-  return code.slice(0, i) + csp + code.slice(i);
+  return `<!doctype html>${csp}${code}`;
 }
 
 /* app: { chats(), openChat(id), render(text) → HTML, changed(), persist(chat) } */
@@ -87,7 +85,7 @@ export function createArtifacts(app) {
   function preview(item) {
     const frame = el("iframe.art-frame", { sandbox: "allow-scripts", title: item.title });
     frame.srcdoc = previewDoc(item.text);
-    openPage("Vorschau", [frame, foot("Läuft abgeschottet, ohne Netzzugriff."), group(row({ lead: "chevron-left", title: "Zurück", onClick: () => show(item) }))]);
+    openPage("Vorschau", [frame, foot("Läuft abgeschottet: kein Zugriff auf Aql, deine Daten oder deinen Schlüssel."), group(row({ lead: "chevron-left", title: "Zurück", onClick: () => show(item) }))]);
   }
 
   async function nodes() {

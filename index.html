@@ -1327,7 +1327,7 @@ coach = createCoach($("above"), {
 $("skillsBtn").addEventListener("click", () => { setSheet(false); setDrawer(false); skills.showList(); });
 $("projectsBtn").addEventListener("click", () => { setSheet(false); setDrawer(false); projects.showList(); });
 $("memoryBtn").addEventListener("click", () => { setSheet(false); memory.showPage(); });
-createDictation({
+const dictation = createDictation({
   button: $("micBtn"), host: $("dict"), key: getKey, cents,
   needKey: () => { setSheet(true); $("keyIn").focus(); },
   insert: (t) => {
@@ -1335,6 +1335,8 @@ createDictation({
     input.dispatchEvent(new Event("input"));
   },
 });
+/* Wer während der Aufnahme den Bereich wechselt, sieht sie nicht mehr: dann gleich abschreiben */
+$("tabs").addEventListener("click", (e) => { if (e.target.closest("button")?.dataset.tab !== "chat") dictation.finish(); });
 tabs = createTabs({
   projects: { title: "Projekte", nodes: projects.listNodes, add: projects.create },
   skills: { title: "Skills", nodes: skills.listNodes, add: skills.create },
