@@ -160,6 +160,9 @@ body.drawer-open .main::after{opacity:.6;pointer-events:auto}
 .fbar [hidden]{display:none}
 textarea{flex:1;min-width:0;resize:none;font:400 1.0625rem/1.3 var(--sans);color:var(--ink);background:none;border:0;padding:.625rem .25rem;min-height:2.75rem;max-height:10rem;outline:none}
 textarea::placeholder{color:var(--hint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Sehr schmale Geräte: enger zusammenrücken, damit der Platzhalter lesbar bleibt */
+.crow .mic{margin-inline:-.25rem}
+@media (max-width:359px){.crow{gap:.125rem}#input{padding-inline:.125rem;font-size:1rem}}
 .send{width:2.75rem;height:2.75rem;flex:none;border-radius:50%;background:var(--ink);color:#151515;display:grid;place-items:center;transition:transform 160ms var(--ease-out),opacity 160ms ease}
 .send:active{transform:scale(.97)}
 .send:disabled{opacity:.3}
@@ -282,6 +285,17 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
 .art-text{margin:.75rem .5rem;white-space:pre-wrap}
 .art-frame{display:block;width:100%;height:65dvh;border:0;border-radius:.75rem;background:#fff}
 #pBody .art-code+.seg,#pBody .art-text+.seg{margin-top:.75rem}
+/* Diktieren und Vorlesen */
+.mic{width:2.75rem;height:2.75rem;flex:none;border-radius:50%;display:grid;place-items:center;color:var(--label);transition:transform 160ms var(--ease-out),opacity 160ms ease,color 160ms ease}
+.mic:active{transform:scale(.97);opacity:.6}
+.mic:disabled{opacity:.3}
+.mic .ic{width:1.25rem;height:1.375rem;--ic-b:2}
+.mic[aria-pressed="true"]{color:var(--red)}
+.mic[aria-pressed="true"] .ic{width:.875rem;height:.875rem;--ic-b:0}
+.tip.long{padding-block:.5rem}
+.tip.long span{white-space:normal}
+.actions button.playing{color:var(--ink)}
+.actions button.playing .ic{width:.875rem;height:.875rem;--ic-b:0}
 /* Vorschlag zum Merken */
 .memo{margin-top:.75rem;padding:.75rem 1rem;border-radius:1rem;background:var(--card);font-family:var(--sans);white-space:normal}
 .memo small{display:block;font-size:.8125rem;line-height:1.4;color:var(--text-2)}
@@ -382,6 +396,7 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
   <section class="view" id="view" aria-labelledby="vTitle" hidden><div id="vBody"></div></section>
 
   <form class="composer" id="form">
+    <div class="above" id="dict"></div>
     <div class="above" id="above"></div>
     <div class="box">
       <div class="files" id="files"></div>
@@ -389,6 +404,7 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
       <button type="button" class="circle" id="addBtn" aria-label="Datei anhängen"><svg class="ic"><use href="#sf-plus"/></svg></button>
       <button type="button" class="circle" id="modelBtn" aria-label="Modell und Schlüssel"><svg class="ic"><use href="#sf-slider-horizontal-3"/></svg></button>
       <textarea id="input" rows="1" placeholder="Frage stellen" enterkeyhint="send"></textarea>
+      <button type="button" class="mic" id="micBtn" aria-label="Diktieren" aria-pressed="false"><svg class="ic"><use href="#sf-microphone"/></svg></button>
       <button class="send" id="send" type="submit" aria-label="Senden"><svg class="ic up"><use href="#sf-arrow-up"/></svg><svg class="ic stop"><use href="#sf-stop-fill"/></svg></button>
       </div>
     </div>
@@ -450,7 +466,7 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
     <button class="opt" id="bkLoad"><svg class="ic lead"><use href="#sf-square-and-arrow-down"/></svg><span><strong>Backup laden</strong><small>Fehlende Chats und Unterlagen ergänzen</small></span></button>
   </div>
   <input type="file" id="bkFile" accept="application/json,.json" hidden>
-  <p class="foot">Version 27 · Fragen und Unterlagen gehen an OpenRouter</p>
+  <p class="foot">Version 28 · Fragen und Unterlagen gehen an OpenRouter</p>
 </div>
 
 <div class="sheet" id="psheet" role="dialog" aria-labelledby="pTitle">
@@ -472,6 +488,7 @@ import { createTabs } from "./views.js";
 import { createArtifacts, copyText } from "./artifacts.js";
 import { createMemory, memoCard } from "./memory.js";
 import { searchTool } from "./chatsearch.js";
+import { canSpeak, toggleSpeak, stopSpeaking, createDictation } from "./voice.js";
 const API = "https://openrouter.ai/api/v1/chat/completions";
 const SYSTEM = "Du bist Aql, ein persönlicher Assistent. Du duzt den Nutzer und antwortest auf Deutsch, kurz, klar und sachlich. Erst die Antwort, dann eine kurze Begründung. Wenn du etwas nicht sicher weißt, sag das. Code steht in Markdown-Codeblöcken.";
 
@@ -535,6 +552,7 @@ function openChat(id) {
   if (busy) return;
   const c = chats.find((x) => x.id === id); if (!c) return;
   cur = c;
+  stopSpeaking();
   tabs?.show("chat");
   draft = { files: [] };
   chat.innerHTML = "";
@@ -548,6 +566,7 @@ function openChat(id) {
 function newChat() {
   if (busy) return;
   cur = null; draft = { files: [] };
+  stopSpeaking();
   tabs?.show("chat");
   chat.innerHTML = ""; chat.appendChild(emptyEl);
   setDrawer(false); renderList(); renderFiles();
@@ -750,6 +769,12 @@ function decorate(node, m, chatObj) {
     keep.setAttribute("aria-label", on ? "Gesichert, in Artefakte ansehen" : "In Artefakte sichern");
   };
   row.append(copy, keep);
+  if (canSpeak()) {
+    const id = {};
+    row.append(actionButton("speaker-wave-2", "Vorlesen", (b) => toggleSpeak(id, text(), (on) => {
+      b.classList.toggle("playing", on); b.setIcon(on ? "stop-fill" : "speaker-wave-2"); b.setAttribute("aria-label", on ? "Vorlesen stoppen" : "Vorlesen");
+    })));
+  }
   node.insertBefore(row, meta);
   artifacts?.ready.then(marked);
   if (/^\s*#{1,3}\s*Zusammenfassung\b/i.test(m.content)) node.insertBefore(summaryButton(m, chatObj), row);
@@ -858,6 +883,7 @@ $("form").addEventListener("submit", async (e) => {
   const size = used.reduce((n, r) => n + tokens(r), project?.tokens || 0);
   if (size > MAX_CONTEXT) { add("error", `Zu viel auf einmal: ${num(size)} Tokens, möglich sind ${num(MAX_CONTEXT)}. Wähle weniger Dateien oder Zusammenfassungen aus.`); toBottom(true); return; }
   input.value = ""; input.style.height = "auto";
+  stopSpeaking();
   add("user", esc(q));
   const bot = add("bot", thinking("denkt …"));
   stick = true; toBottom(true);
@@ -1301,6 +1327,14 @@ coach = createCoach($("above"), {
 $("skillsBtn").addEventListener("click", () => { setSheet(false); setDrawer(false); skills.showList(); });
 $("projectsBtn").addEventListener("click", () => { setSheet(false); setDrawer(false); projects.showList(); });
 $("memoryBtn").addEventListener("click", () => { setSheet(false); memory.showPage(); });
+createDictation({
+  button: $("micBtn"), host: $("dict"), key: getKey, cents,
+  needKey: () => { setSheet(true); $("keyIn").focus(); },
+  insert: (t) => {
+    input.value = input.value.trim() ? `${input.value.replace(/\s+$/, "")} ${t}` : t;
+    input.dispatchEvent(new Event("input"));
+  },
+});
 tabs = createTabs({
   projects: { title: "Projekte", nodes: projects.listNodes, add: projects.create },
   skills: { title: "Skills", nodes: skills.listNodes, add: skills.create },
