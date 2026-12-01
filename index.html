@@ -236,7 +236,7 @@ body.sheet-open #sheet,body.fsheet-open #fsheet,body.psheet-open #psheet{transfo
 /* Seiten-Sheet (zur Laufzeit gefüllt) */
 #psheet{z-index:12}
 #psheet .shead h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#psheet .opt .go,#sheet #skillsBtn .go{visibility:visible;width:.75rem;height:1rem;color:var(--hint);--ic-b:3}
+#psheet .opt .go,#sheet #more .go{visibility:visible;width:.75rem;height:1rem;color:var(--hint);--ic-b:3}
 /* Leiste über dem Eingabefeld: Skill, Erinnerung, Pause */
 .above{display:flex;flex-direction:column;align-items:flex-start;gap:.5rem;padding-bottom:.5rem}
 .above:empty{display:none}
@@ -251,6 +251,11 @@ body.sheet-open #sheet,body.fsheet-open #fsheet,body.psheet-open #psheet{transfo
 .tip-x{flex:none;width:2.5rem;height:2.75rem;display:grid;place-items:center;color:var(--text-2);transition:transform 160ms var(--ease-out),opacity 160ms ease}
 .tip-x:active{transform:scale(.97);opacity:.6}
 .tip-x .ic{width:.75rem;height:.75rem;--ic-b:4}
+.act-btn{display:flex;align-items:center;gap:.5rem;min-height:2.75rem;margin-top:.75rem;padding:0 1rem;border-radius:1.375rem;background:var(--g-btn);font:500 .875rem/1.3 var(--sans);white-space:nowrap;max-width:100%;transition:transform 160ms var(--ease-out)}
+.act-btn:active{transform:scale(.97)}
+.act-btn .ic{flex:none;width:1.125rem;height:1.125rem}
+.act-btn span{overflow:hidden;text-overflow:ellipsis}
+.tip-open{display:flex;align-items:center;gap:.625rem;min-width:0;min-height:2.75rem;text-align:left}
 /* Textfelder im Seiten-Sheet */
 :is(#sheet,#psheet) .opt.area{padding:.75rem 1.25rem .75rem 1rem}
 :is(#sheet,#psheet) .opt.field textarea{display:block;width:100%;max-height:none;min-height:0;resize:none;padding:0;font:400 1rem/1.45 var(--sans)}
@@ -383,6 +388,7 @@ body.sheet-open #sheet,body.fsheet-open #fsheet,body.psheet-open #psheet{transfo
     <button class="opt" id="webBtn" role="switch" aria-checked="false"><svg class="ic lead"><use href="#sf-globe"/></svg><span><strong>Websuche</strong><small>Sucht bei Bedarf im Netz · ca. 0,5 ct je Suche</small></span><i class="sw"></i></button>
   </div>
   <div class="seg" id="more">
+    <button class="opt" id="projectsBtn" type="button"><svg class="ic lead"><use href="#sf-folder"/></svg><span><strong>Projekte</strong><small>Anweisung, Dateien und Zusammenfassungen</small></span><svg class="ic go"><use href="#sf-chevron-right"/></svg></button>
     <button class="opt" id="skillsBtn" type="button"><svg class="ic lead"><use href="#sf-sparkles"/></svg><span><strong>Skills</strong><small>Anleitungen wie die Nachbereitung</small></span><svg class="ic go"><use href="#sf-chevron-right"/></svg></button>
   </div>
   <h2 class="h2k">OpenRouter-Schlüssel</h2>
@@ -398,7 +404,7 @@ body.sheet-open #sheet,body.fsheet-open #fsheet,body.psheet-open #psheet{transfo
     <button class="opt" id="bkLoad"><svg class="ic lead"><use href="#sf-square-and-arrow-down"/></svg><span><strong>Backup laden</strong><small>Fehlende Chats und Unterlagen ergänzen</small></span></button>
   </div>
   <input type="file" id="bkFile" accept="application/json,.json" hidden>
-  <p class="foot">Version 24 · Fragen und Unterlagen gehen an OpenRouter</p>
+  <p class="foot">Version 25 · Fragen und Unterlagen gehen an OpenRouter</p>
 </div>
 
 <div class="sheet" id="psheet" role="dialog" aria-labelledby="pTitle">
@@ -414,6 +420,8 @@ import { openChats } from "./db.js";
 import { converse } from "./agent.js";
 import { createSkills } from "./skills.js";
 import { createCoach } from "./coach.js";
+import { createProjects } from "./projects.js";
+import { due, compact, context as pastContext } from "./compact.js";
 const API = "https://openrouter.ai/api/v1/chat/completions";
 const SYSTEM = "Du bist Aql, ein persönlicher Assistent. Du duzt den Nutzer und antwortest auf Deutsch, kurz, klar und sachlich. Erst die Antwort, dann eine kurze Begründung. Wenn du etwas nicht sicher weißt, sag das. Code steht in Markdown-Codeblöcken.";
 
@@ -431,7 +439,7 @@ let think = store.get("aql.think") === "1";
 let web = store.get("aql.web") === "1";
 const getReader = () => (READERS[store.get("aql.reader")] ? store.get("aql.reader") : "kimi");
 const reader = () => READERS[getReader()];
-let busy = false, abort = null, history = [], cur = null;
+let busy = false, abort = null, cur = null;
 let coach = null;                    /* Leiste über dem Eingabefeld, entsteht weiter unten */
 window.__aql = { MODELS, state: () => ({ choice, busy }) };
 
@@ -474,19 +482,19 @@ function renderList() {
 function openChat(id) {
   if (busy) return;
   const c = chats.find((x) => x.id === id); if (!c) return;
-  cur = c; history = c.messages.map(({ role, content }) => ({ role, content }));
+  cur = c;
   draft = { files: [] };
   chat.innerHTML = "";
   for (const m of c.messages) {
     if (m.role === "user") add("user", esc(m.content));
-    else add("bot", botHtml(m));
+    else decorate(add("bot", botHtml(m)), m, c);
   }
   setDrawer(false); renderList(); renderFiles();
   toBottom(true);
 }
 function newChat() {
   if (busy) return;
-  cur = null; history = []; draft = { files: [] };
+  cur = null; draft = { files: [] };
   chat.innerHTML = ""; chat.appendChild(emptyEl);
   setDrawer(false); renderList(); renderFiles();
 }
@@ -497,8 +505,16 @@ $("delChat").addEventListener("click", () => {
   const gone = cur.files || [];
   const id = cur.id;
   chats = chats.filter((c) => c !== cur); vault.remove(id, chats).catch(() => warn(SAVE_FAILED)); setMenu(false); newChat();
-  for (const id of gone) if (!chats.some((c) => c.files?.includes(id))) { ocr.get(id)?.ctrl.abort(); recs.delete(id); delFile(id).catch(() => {}); }
+  dropUnused(gone);
 });
+/* Eine Datei verschwindet erst, wenn kein Chat, kein Projekt und kein Entwurf sie mehr nutzt.
+   Ist unklar, was gespeichert ist, bleibt sie liegen. */
+async function dropUnused(ids) {
+  await Promise.all([ready, projects.ready]);
+  if (!vault?.safe || !projects.loaded()) return;
+  const used = new Set([...chats.flatMap((c) => c.files || []), ...projects.usedFiles(), ...draft.files, ...reading.flatMap((j) => j.files)]);
+  for (const id of ids) if (!used.has(id)) { ocr.get(id)?.ctrl.abort(); recs.delete(id); delFile(id).catch(() => {}); }
+}
 
 /* Seitenleiste */
 const isDrawer = () => document.body.classList.contains("drawer-open");
@@ -585,7 +601,8 @@ markThink();
 let backupFiles = [];
 async function prepareBackup() {
   await ready;
-  const ids = [...new Set(chats.flatMap((c) => c.files || []))];
+  await projects.ready;
+  const ids = [...new Set([...chats.flatMap((c) => c.files || []), ...projects.usedFiles()])];
   const list = await Promise.all(ids.map((id) => load(id)));
   backupFiles = list.filter(Boolean).map((r) => ({ ...r, docs: r.docs.map(({ data, ...d }) => d) }));
 }
@@ -597,7 +614,7 @@ function bkState() {
 }
 $("bkSave").addEventListener("click", async () => {
   const day = new Date().toISOString().slice(0, 10), name = `aql-backup-${day}.json`;
-  const file = new File([JSON.stringify({ app: "aql", v: 3, date: new Date().toISOString(), chats, files: backupFiles, skills: skills.exportList() })], name, { type: "application/json" });
+  const file = new File([JSON.stringify({ app: "aql", v: 3, date: new Date().toISOString(), chats, files: backupFiles, skills: skills.exportList(), projects: projects.exportList() })], name, { type: "application/json" });
   const done = () => { store.set("aql.backup", String(Date.now())); bkState(); };
   try {
     if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); done(); return; }
@@ -618,8 +635,9 @@ $("bkFile").addEventListener("change", async (e) => {
     for (const r of d?.files || []) if (r?.id && Array.isArray(r.docs) && !(await getFile(r.id))) await putFile(r);
     recs.clear();
     chats.sort((a, b) => (b.ts || 0) - (a.ts || 0)); await vault.save(added, chats); renderList(); renderFiles();
-    const s = await skills.importList(d?.skills);
-    $("bkState").textContent = `${n} Chats ergänzt, ${list.length - n} waren schon da.${s ? ` ${s} Skills ergänzt.` : ""}`;
+    const s = await skills.importList(d?.skills), p = await projects.importList(d?.projects);
+    const many = (k, one, more) => `${k} ${k === 1 ? one : more}`, old = list.length - n;
+    $("bkState").textContent = `${many(n, "Chat", "Chats")} ergänzt, ${old} ${old === 1 ? "war" : "waren"} schon da.${s ? ` ${many(s, "Skill", "Skills")} ergänzt.` : ""}${p ? ` ${many(p, "Projekt", "Projekte")} ergänzt.` : ""}`;
   } catch (err) {
     $("bkState").textContent = err === 0 || err instanceof SyntaxError ? "Die Datei ist kein Aql-Backup." : `Laden fehlgeschlagen: ${err?.message || "Speicher voll?"}`;
   }
@@ -647,6 +665,24 @@ function sourceList(sources) {
 }
 function botHtml(m) {
   return thinkBox(m.think, m.thinkSec) + render(m.content) + sourceList(m.sources) + (m.meta ? `<span class="meta">${esc(m.meta)}</span>` : "");
+}
+/* Knöpfe unter einer Antwort */
+function decorate(node, m, chatObj) {
+  if (!/^\s*#{1,3}\s*Zusammenfassung\b/i.test(m.content)) return node;
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "act-btn save-sum";
+  const mark = () => {
+    const p = m.savedTo && projects.get(m.savedTo);
+    b.innerHTML = `<svg class="ic"><use href="#sf-${p ? "checkmark" : "folder"}"/></svg><span></span>`;
+    b.lastChild.textContent = p ? `Gespeichert in ${p.name}` : "Als Zusammenfassung ins Projekt";
+  };
+  b.addEventListener("click", async () => {
+    await projects.ready;
+    projects.saveAnswer(m.content, chatObj.project, (pid) => { m.savedTo = pid; persist(chatObj); mark(); });
+  });
+  mark(); projects?.ready.then(mark);
+  node.insertBefore(b, node.querySelector(".meta"));
+  return node;
 }
 function add(cls, html) {
   $("empty")?.remove();
@@ -728,22 +764,40 @@ $("form").addEventListener("submit", async (e) => {
   if (!q) return;
   if (!getKey()) { setSheet(true); $("keyIn").focus(); return; }
   if (blocked()) return;
-  const used = (await Promise.all(ctx().files.map((id) => load(id)))).filter(Boolean);
+  await Promise.all([skills.ready, projects.ready]);
+  const project = projects.context(ctx());
+  const used = (await Promise.all([...new Set([...ctx().files, ...(project?.files || [])])].map((id) => load(id)))).filter(Boolean);
   if (busy) return;
+  const size = used.reduce((n, r) => n + tokens(r), project?.tokens || 0);
+  if (size > MAX_CONTEXT) { add("error", `Zu viel auf einmal: ${num(size)} Tokens, möglich sind ${num(MAX_CONTEXT)}. Wähle weniger Dateien oder Zusammenfassungen aus.`); toBottom(true); return; }
   input.value = ""; input.style.height = "auto";
   add("user", esc(q));
   const bot = add("bot", thinking("denkt …"));
   stick = true; toBottom(true);
   setBusy(true);
-  let out = "", reas = "", tThink = 0, pushed = false, cut = false;
+  let out = "", reas = "", tThink = 0, cut = false, compacted = null;
   const sources = new Map(), totals = {}, loadedNow = [];
   const t0 = performance.now(); let first = 0;
-  const extra = () => ({ sources: [...sources.values()], searches: totals.searches, skills: loadedNow });
+  const extra = () => ({ sources: [...sources.values()], searches: totals.searches, skills: loadedNow, compacted });
   try {
-    history.push({ role: "user", content: q }); pushed = true;
     abort = new AbortController();
     const material = contextText(used);
     const here = ctx();
+    /* Lange Chats: Älteres einmal zusammenfassen. Klappt das nicht, gehen die letzten Nachrichten mit. */
+    let squeezeFailed = false;
+    const range = due(here);
+    if (range) {
+      bot.innerHTML = thinking("verdichtet den Verlauf …");
+      try {
+        compacted = await compact({ ask, params: params(HELPER, false), chat: here, range, signal: abort.signal });
+        persist(here);
+        bot.innerHTML = thinking("denkt …");
+      } catch (e) {
+        if (abort.signal.aborted) throw e;
+        squeezeFailed = true;
+      }
+    }
+    const past = pastContext(here, squeezeFailed);
     const active = [here.skill, ...(here.loaded || [])].map((id) => skills.get(id)).filter(Boolean);
     const onDemand = skills.onDemand(active.map((s) => s.id), (s) => {
       if (here.skill) (here.loaded ||= []).push(s.id); else here.skill = s.id;
@@ -751,11 +805,11 @@ $("form").addEventListener("submit", async (e) => {
     });
     const system = [SYSTEM, web || active.length ? `Heute ist der ${new Date().toLocaleDateString("de-DE")}.` : "",
       ...active.map((s) => `Aktiver Skill „${s.name}“. Seine Anleitung gilt in diesem Chat und geht der allgemeinen Kürze vor:\n\n${s.body}`),
-      onDemand.prompt, material].filter(Boolean).join("\n\n");
+      project?.prompt, onDemand.prompt, material, past.note].filter(Boolean).join("\n\n");
     coach.touch();
     await converse({ ask, tools: onDemand.tools, totals, signal: abort.signal,
       onRound: () => { if (out) out += "\n\n"; if (reas) reas += "\n\n"; },
-      body: { ...params(choice, think), messages: [{ role: "system", content: system }, ...history.slice(-20)],
+      body: { ...params(choice, think), messages: [{ role: "system", content: system }, ...past.messages, { role: "user", content: q }],
         max_tokens: think ? LIMIT_THINK : LIMIT, ...(web ? { tools: [WEB_TOOL] } : {}) },
       onChunk: (j) => {
       for (const a of j.choices?.[0]?.delta?.annotations || j.choices?.[0]?.message?.annotations || []) {
@@ -774,7 +828,6 @@ $("form").addEventListener("submit", async (e) => {
   } catch (err) {
     if (err?.name === "AbortError" || abort?.signal.aborted) { finish(bot, q, out, t0, first, totals, true, reas, tThink, false, extra()); }
     else {
-      if (pushed) history.pop();
       bot.remove();
       add("error", `Fehler: ${esc(String(err?.message || err))}`);
       toBottom(true);
@@ -786,8 +839,7 @@ $("form").addEventListener("submit", async (e) => {
 
 function finish(bot, q, out, t0, first, usage, stopped, reas = "", tThink = 0, cut = false, extra = {}) {
   if (raf) { cancelAnimationFrame(raf); raf = 0; }
-  if (stopped && !out) { history.pop(); bot.remove(); return; }
-  history.push({ role: "assistant", content: out });
+  if (stopped && !out) { bot.remove(); return; }
   const end = performance.now(), parts = [MODELS[choice].name];
   if (think) parts.push("Nachdenken");
   if (first) parts.push(`Erstes Wort nach ${((first - t0) / 1000).toFixed(1)} s`);
@@ -798,18 +850,20 @@ function finish(bot, q, out, t0, first, usage, stopped, reas = "", tThink = 0, c
   if (cut) parts.push("am Längenlimit abgebrochen, schreib „weiter“");
   if (stopped) parts.push("gestoppt");
   if (extra.skills?.length) parts.push(`Skill geladen: ${extra.skills.join(", ")}`);
+  if (typeof extra.compacted === "number") parts.push(`Verlauf verdichtet (${cents(extra.compacted)})`);
   const meta = parts.join(" · ");
   const sec = reas && tThink ? Math.max(1, Math.round(((first || end) - tThink) / 1000)) : 0;
   const answer = { role: "assistant", content: out, meta, ...(reas ? { think: reas, thinkSec: sec } : {}), ...(extra.sources?.length ? { sources: extra.sources } : {}) };
   bot.innerHTML = botHtml(answer);
   if (!cur) {
-    const { files, skill, loaded, dismissed } = draft, s = skills.get(skill), first = recs.get(files[0])?.name;
+    const { files, skill, loaded, dismissed, project, include } = draft, s = skills.get(skill), first = recs.get(files[0])?.name;
     const title = s && q === (s.opener || `Starte den Skill „${s.name}“.`) ? [s.name, first].filter(Boolean).join(": ") : q;
-    cur = { id: Date.now().toString(36), title: title.slice(0, 48), ts: Date.now(), messages: [], files, ...(skill ? { skill } : {}), ...(loaded ? { loaded } : {}), ...(dismissed ? { dismissed } : {}) };
+    cur = { id: Date.now().toString(36), title: title.slice(0, 48), ts: Date.now(), messages: [], files, ...(skill ? { skill } : {}), ...(loaded ? { loaded } : {}), ...(dismissed ? { dismissed } : {}), ...(project ? { project, include } : {}) };
     chats.unshift(cur); draft = { files: [] };
   }
   cur.messages.push({ role: "user", content: q }, answer);
   cur.ts = Date.now(); persist(cur); renderList(); coach.render(); markThink();
+  decorate(bot, answer, cur);
   toBottom();
 }
 /* ---------- Anhänge ---------- */
@@ -940,7 +994,7 @@ function drawFile() {
   $("fName").textContent = r.name;
   const done = allPages(r).filter((p) => p.ocr).length;
   $("fInfo").textContent = [
-    `${sizeOf(r)} · ${num(t)} Tokens. Geht bei jeder Frage mit, mit ${m.short} ca. ${cents(t * m.inUsd / 1e4)} je Frage.`,
+    `${sizeOf(r)} · ${num(t)} Tokens. ${ctx().files.includes(r.id) ? "Geht bei jeder Frage mit" : "Geht mit, wenn du sie im Chat auswählst"}, mit ${m.short} ca. ${cents(t * m.inUsd / 1e4)} je Frage.`,
     done ? `${pagesWord(done)} per Bild abgeschrieben (${cents(r.ocrCost)}).` : "",
     r.skipped?.length ? `Nicht gelesen: ${r.skipped.slice(0, 8).join(", ")}${r.skipped.length > 8 ? ` und ${r.skipped.length - 8} weitere` : ""}.` : "",
   ].filter(Boolean).join(" ");
@@ -1105,7 +1159,35 @@ const skills = createSkills({
     newChat(); draft.skill = id; setSheet(false); setDrawer(false); coach.render(); markThink();
   },
 });
+const projects = createProjects({
+  skills: () => skills.all(), num, tokens, load, cents,
+  price: (t) => `mit ${MODELS[choice].short} ca. ${cents(t * MODELS[choice].inUsd / 1e4)}`,
+  info: (r) => { const open = openPages(r).length; return `${sizeOf(r)} · ${num(tokens(r))} Tokens${open ? ` · ${open} nicht gelesen` : ""}`; },
+  changed: () => coach?.render(),
+  chats: (id) => chats.filter((c) => c.project === id),
+  openChat,
+  start: (id, skill) => {
+    if (busy) return;
+    newChat(); draft.project = id; draft.include = { sums: null, files: [] }; if (skill) draft.skill = skill;
+    setSheet(false); setDrawer(false); coach.render(); markThink();
+  },
+  importFile: async (file, step) => {
+    const rec = await importFile(file, new AbortController().signal, step);
+    if (!ocr.has(rec.id)) recs.set(rec.id, rec);
+    if (tokens(rec) > MAX_CONTEXT) { dropUnused([rec.id]); throw new Error(`Zu groß: über ${num(MAX_CONTEXT)} Tokens. Bitte aufteilen.`); }
+    return rec;
+  },
+  showFile, dropUnused,
+});
 coach = createCoach($("above"), {
+  project: () => projects.label(ctx()),
+  rec: () => projects.get(ctx().project)?.rec,
+  openProject: () => projects.showSelect(ctx(), () => { coach.render(); if (cur) persist(cur); }),
+  dropProject: () => {
+    if (busy) return;
+    const c = ctx(); delete c.project; delete c.include;
+    if (cur === c) persist(cur);
+  },
   chat: ctx,
   skill: (id) => skills.get(id),
   model: () => choice, setModel,
@@ -1119,6 +1201,7 @@ coach = createCoach($("above"), {
   },
 });
 $("skillsBtn").addEventListener("click", () => { setSheet(false); skills.showList(); });
+$("projectsBtn").addEventListener("click", async () => { setSheet(false); await projects.ready; projects.showList(); });
 $("makeSkill").addEventListener("click", () => {
   setMenu(false); if (!cur || busy) return;
   if (!getKey()) { setSheet(true); $("keyIn").focus(); return; }

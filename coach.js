@@ -8,11 +8,11 @@ const write = (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } cat
 const clock = (t) => new Date(t).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
 
 /* app: { chat() → {skill, messages, dismissed}, skill(id), rec() → "Wie im Skill" | "Kimi zum Start" | "Nur DeepSeek",
-          model(), setModel(key), names, dropSkill() } */
+          model(), setModel(key), names, dropSkill(), project() → {name, sub}, openProject(), dropProject() } */
 export function createCoach(host, app) {
   function advice() {
     const chat = app.chat(), skill = app.skill(chat.skill), rec = app.rec?.() || "Wie im Skill";
-    if (rec === "Nur DeepSeek") return { to: "ds", text: "Dieses Projekt: nur DeepSeek" };
+    if (rec === "Nur DeepSeek") return { to: "ds", text: "Hier nur DeepSeek" };
     if (!skill?.startModel && !(skill && rec === "Kimi zum Start")) return null;
     const sent = (chat.messages || []).filter((m) => m.role === "user").length;
     return sent < 2 ? { to: skill.startModel || "kimi", text: "Kimi passt für den Einstieg" } : { to: "ds", text: "Ab hier reicht DeepSeek" };
@@ -45,12 +45,17 @@ export function createCoach(host, app) {
   function render() {
     const chat = app.chat(), skill = app.skill(chat.skill), a = advice(), p = pause();
     const tip = a && a.to !== app.model() && chat.dismissed !== a.to ? a : null;
-    const sig = JSON.stringify([skill?.name, tip, p?.text, p?.button]);
+    const project = app.project?.();
+    const sig = JSON.stringify([skill?.name, tip, p?.text, p?.button, project]);
     if (sig === shown) return;
     shown = sig;
     host.replaceChildren(...[
       p ? card(p.text, p.button, p.act, p.close) : null,
       tip ? card(tip.text, `Zu ${app.names[tip.to]}`, () => app.setModel(tip.to), () => { chat.dismissed = tip.to; }) : null,
+      project ? el("div.tip.on", {},
+        el("button.tip-open", { type: "button", "aria-label": `Projekt ${project.name}: auswählen, was mitgeht`, onclick: () => app.openProject() },
+          el("i", { html: icon("folder") }), el("span", { text: `${project.name} · ${project.sub}` })),
+        el("button.tip-x", { type: "button", "aria-label": `Projekt ${project.name} aus diesem Chat nehmen`, html: icon("xmark"), onclick: () => { app.dropProject(); render(); } })) : null,
       skill ? el("div.tip.on", {}, el("i", { html: icon("sparkles") }), el("span", { text: skill.name }),
         el("button.tip-x", { type: "button", "aria-label": `Skill ${skill.name} beenden`, html: icon("xmark"), onclick: () => { app.dropSkill(); render(); } })) : null,
     ].filter(Boolean));
