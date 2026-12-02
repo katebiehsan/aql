@@ -118,9 +118,9 @@ body.drawer-open .main::after{opacity:.6;pointer-events:auto}
 body.temp .temp-note{display:block}
 .hp button[hidden]{display:none}
 #tempBtn{position:relative;color:var(--label);transition:transform 160ms var(--ease-out),opacity 160ms ease,color 160ms ease,background-color 160ms ease}
-#tempBtn[aria-pressed="true"]{color:#151515;background:var(--mark)}
+#tempBtn[aria-pressed="true"]{color:var(--mark)}
 #tempBtn:disabled{opacity:1;pointer-events:none}
-/* Geist: aus = Kontur mit offenen Augen, an = gefüllt mit geschlossenen Augen */
+/* Geist: aus = Kontur, an = ganz gefüllt in Leinen (ohne Augen) */
 #tempBtn .gh{position:absolute;inset:0;margin:auto;width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:opacity 160ms ease,transform 200ms var(--ease-out),filter 160ms ease}
 #tempBtn .gh .eye{fill:currentColor;stroke:none}
 #tempBtn .gh .solid{fill:currentColor}
@@ -472,7 +472,7 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
   <div class="fade"></div>
   <button class="circle hb" id="menuBtn" aria-label="Chats"><svg class="ic"><use href="#sf-menu"/></svg></button>
   <div class="hp">
-    <button id="tempBtn" type="button" aria-label="Inkognito-Chat" aria-pressed="false"><svg class="gh a" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 20.5V11a6.5 6.5 0 0 1 13 0v9.5l-2.2-1.9-2.1 1.9-2.2-1.9-2.2 1.9-2.1-1.9z"/><circle class="eye" cx="9.6" cy="11" r="1.1"/><circle class="eye" cx="14.4" cy="11" r="1.1"/></svg><svg class="gh b" viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M5.5 20.5V11a6.5 6.5 0 0 1 13 0v9.5l-2.2-1.9-2.1 1.9-2.2-1.9-2.2 1.9-2.1-1.9z"/><path class="lid" d="M8.3 11.2q1.3 1.2 2.6 0M13.1 11.2q1.3 1.2 2.6 0"/></svg></button>
+    <button id="tempBtn" type="button" aria-label="Inkognito-Chat" aria-pressed="false"><svg class="gh a" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 19V11a6.5 6.5 0 0 1 13 0V19a2.17 2.17 0 0 1-4.33 0a2.17 2.17 0 0 1-4.34 0a2.17 2.17 0 0 1-4.33 0Z"/></svg><svg class="gh b" viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M5.5 19V11a6.5 6.5 0 0 1 13 0V19a2.17 2.17 0 0 1-4.33 0a2.17 2.17 0 0 1-4.34 0a2.17 2.17 0 0 1-4.33 0Z"/></svg></button>
     <button id="moreBtn" aria-label="Mehr" hidden><svg class="ic"><use href="#sf-ellipsis"/></svg></button>
   </div>
   <div class="menu" id="menu"><button id="squeeze"><svg class="ic"><use href="#sf-arrow-down-right-and-arrow-up-left"/></svg>Verlauf verdichten</button><button id="makeSkill"><svg class="ic"><use href="#sf-puzzlepiece-extension"/></svg>Skill daraus machen</button><button id="delChat" class="danger"><svg class="ic"><use href="#sf-trash"/></svg>Löschen</button></div>
@@ -562,7 +562,7 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
     <button class="opt" id="bkLoad"><svg class="ic lead"><use href="#sf-square-and-arrow-down"/></svg><span><strong>Backup laden</strong><small>Fehlende Chats und Unterlagen ergänzen</small></span></button>
   </div>
   <input type="file" id="bkFile" accept="application/json,.json" hidden>
-  <p class="foot">Version 43 · Fragen und Unterlagen gehen an OpenRouter</p>
+  <p class="foot">Version 44 · Fragen und Unterlagen gehen an OpenRouter</p>
 </div>
 
 <div class="sheet" id="psheet" role="dialog" aria-labelledby="pTitle">

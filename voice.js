@@ -1,4 +1,4 @@
-/* Vorlesen (Stimme des Geräts, kostenlos) und Diktieren (Aufnahme, Abschrift über OpenRouter). */
+/* Vorlesen (Stimme des Geräts, kostenlos) und Diktieren (Apples Spracherkennung kostenlos, sonst Aufnahme mit Abschrift über OpenRouter). */
 import { el, icon } from "./ui.js";
 
 /* ---------- Vorlesen ---------- */
@@ -92,6 +92,11 @@ const base64 = (blob) => new Promise((ok, fail) => {
   r.onerror = () => fail(r.error);
   r.readAsDataURL(blob);
 });
+/* Apples Spracherkennung: in Safari da, in Home-Bildschirm-Apps oft gesperrt. Scheitert sie einmal, merkt sich Aql das und nimmt danach mit Whisper auf. */
+const APPLE_FLAG = "aql.dictApple";
+const SR = () => window.SpeechRecognition || window.webkitSpeechRecognition;
+const appleBroken = () => { try { return localStorage.getItem(APPLE_FLAG) === "off"; } catch { return false; } };
+const markAppleBroken = () => { try { localStorage.setItem(APPLE_FLAG, "off"); } catch {} };
 const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
 /* app: { button, host, canvas, key(), needKey(), insert(text), submit(), onRec(an), cents(c) } */
@@ -99,6 +104,7 @@ export function createDictation(app) {
   const { button, host, canvas } = app;
   let state = "idle", recorder = null, stream = null, parts = [], started = 0, ticker = 0, hide = 0, abort = null, kept = null;
   let audio = null, analyser = null, raf = 0, levels = [], goAfter = false, shown = false;
+  let sr = null, srText = "", srErr = "", srTimer = 0;
 
   const release = () => {
     clearInterval(ticker); cancelAnimationFrame(raf); raf = 0;
@@ -164,7 +170,48 @@ export function createDictation(app) {
     tip(text, { long: true, go: retry ? "Nochmal" : "", onGo: () => send(kept), onX: idle });
   }
 
+  /* ---------- Apples Spracherkennung (kostenlos) ---------- */
+  function appleFail() {
+    markAppleBroken();
+    fail("Apples Diktat geht in dieser App nicht. Tippe nochmal, dann nimmt Aql mit Whisper auf.");
+  }
+  function startApple() {
+    stopSpeaking();
+    let r;
+    try { r = new (SR())(); } catch { appleFail(); return; }
+    r.lang = "de-DE"; r.continuous = true; r.interimResults = false;
+    srText = ""; srErr = ""; sr = r; goAfter = false;
+    state = "starting"; mark();
+    r.onstart = () => {
+      if (sr !== r) return;
+      clearTimeout(srTimer);
+      state = "recording"; started = Date.now(); mark();
+      host.replaceChildren();
+      showWave();                                   /* ohne Mikrofon-Pegel: nur die ruhige Punktreihe */
+      ticker = setInterval(() => { if ((Date.now() - started) / 1000 >= MAX_SECONDS) finish(); }, 500);
+    };
+    r.onresult = (e) => { for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) srText += `${e.results[i][0].transcript} `; };
+    r.onerror = (e) => { srErr = e.error || "error"; };
+    r.onend = () => {
+      if (sr !== r) return;
+      sr = null; clearTimeout(srTimer); clearInterval(ticker); cancelAnimationFrame(raf); raf = 0;
+      const err = srErr, text = srText.trim(), go = goAfter, started4 = state === "starting";
+      if (err === "aborted") { idle(); return; }
+      if (["service-not-allowed", "not-allowed", "language-not-supported"].includes(err) || (started4 && !text)) { state = "idle"; appleFail(); return; }
+      if (err && err !== "no-speech" && !text) { fail("Diktieren ging nicht. Nutze das Mikrofon der Tastatur."); return; }
+      state = "idle"; kept = null; mark();
+      if (text) app.insert(text);
+      if (text && go) app.submit?.();
+      tip(text ? "Diktiert · kostenlos" : "Nichts verstanden");
+      hide = setTimeout(() => host.replaceChildren(), 4000);
+    };
+    /* Manche iOS-Versionen melden weder Start noch Fehler: dann nach 4 Sekunden aufgeben */
+    srTimer = setTimeout(() => { if (sr === r && state === "starting") { sr = null; try { r.abort(); } catch {} state = "idle"; appleFail(); } }, 4000);
+    try { r.start(); } catch { sr = null; clearTimeout(srTimer); state = "idle"; appleFail(); }
+  }
+
   async function start() {
+    if (SR() && !appleBroken()) { startApple(); return; }
     if (!app.key()) { app.needKey(); return; }
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { fail("Diktieren geht in diesem Browser nicht. Nutze das Mikrofon der Tastatur."); return; }
     stopSpeaking();
@@ -190,10 +237,18 @@ export function createDictation(app) {
     ticker = setInterval(() => { if ((Date.now() - started) / 1000 >= MAX_SECONDS) finish(); }, 500);
   }
   function cancel() {
+    if (sr) { const r = sr; sr = null; clearTimeout(srTimer); try { r.abort(); } catch {} release(); idle(); return; }
     if (recorder && recorder.state !== "inactive") { recorder.onstop = null; recorder.stop(); }
     release(); idle();
   }
   function finish(go) {
+    if (sr && state === "recording") {
+      goAfter = go === true; state = "sending"; mark(); clearInterval(ticker);
+      tip("Wird abgeschrieben …");
+      const r = sr; try { r.stop(); } catch {}
+      setTimeout(() => { if (sr === r && state === "sending") { try { r.abort(); } catch {} sr = null; idle(); } }, 6000);
+      return;
+    }
     if (state !== "recording" || !recorder) return;
     goAfter = go === true;
     state = "sending"; mark();
