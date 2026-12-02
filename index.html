@@ -453,6 +453,12 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
 .qm.on .cm-menu{opacity:1;transform:none}
 .qm .cm-menu button:first-child .ic{transform:none}
 @media (prefers-reduced-motion:reduce){.qm .cm-menu{transform:none}}
+.slash{margin-bottom:.5rem;max-height:min(22rem,42dvh);overflow-y:auto;overscroll-behavior:contain;padding:.5rem 0;border-radius:1.5rem;background:rgba(32,32,32,.82);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--rim)}
+.slash[hidden]{display:none}
+.slash button{display:block;width:100%;padding:.625rem 1.25rem;text-align:left;transition:background-color 160ms ease}
+.slash button:active,.slash button.on{background:var(--press)}
+.slash b{display:block;font:500 1.0625rem/1.3 ui-monospace,Menlo,monospace;color:#6aa5f5}
+.slash small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:.125rem;font-size:.9375rem;line-height:1.35;color:var(--text-2)}
 </style>
 </head>
 <body data-tab="chat">
@@ -533,6 +539,7 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
   <section class="view" id="view" aria-labelledby="vTitle" hidden><div id="vBody"></div></section>
 
   <form class="composer" id="form">
+    <div class="slash" id="slash" role="listbox" aria-label="Skills" hidden></div>
     <div class="queue" id="queue" aria-label="Warteschlange"></div>
     <div class="above" id="dict"></div>
     <div class="above" id="above"></div>
@@ -612,7 +619,7 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
     <button class="opt" id="bkLoad"><svg class="ic lead"><use href="#sf-square-and-arrow-down"/></svg><span><strong>Backup laden</strong><small>Fehlende Chats und Unterlagen ergänzen</small></span></button>
   </div>
   <input type="file" id="bkFile" accept="application/json,.json" hidden>
-  <p class="foot">Version 54 · Fragen und Unterlagen gehen an OpenRouter</p>
+  <p class="foot">Version 55 · Fragen und Unterlagen gehen an OpenRouter</p>
 </div>
 
 <div class="sheet" id="psheet" role="dialog" aria-labelledby="pTitle">
@@ -687,6 +694,8 @@ import { pdfJob, pdfTool } from "./pdf.js";
 import { formTool } from "./forms.js";
 import { createChatMenu } from "./chatmenu.js";
 const API = "https://openrouter.ai/api/v1/chat/completions";
+/* Steht vor Nachrichten, die der Nutzer schrieb, während Aql noch antwortete (nur für das Modell, nicht im Chat sichtbar) */
+const QUEUE_NOTE = "[Hinweis: Das hat der Nutzer geschrieben, während du noch geantwortet hast. Mehrere Absätze sind getrennte Nachrichten in der Reihenfolge, in der er sie schrieb. Sie gehören zusammen oder korrigieren sich; bei Widerspruch gilt die spätere. Prüfe deine letzte Antwort darauf und korrigiere sie, wenn nötig.]";
 const SYSTEM = "Du bist Aql, ein persönlicher Assistent. Du duzt den Nutzer und antwortest auf Deutsch, kurz, klar und sachlich. Erst die Antwort, dann eine kurze Begründung. Wenn du etwas nicht sicher weißt, sag das. Code steht in Markdown-Codeblöcken.";
 
 const $ = (id) => document.getElementById(id);
@@ -1330,7 +1339,10 @@ function drain(c) {
   const list = qOf(c);
   if (!list?.items.length || cur !== c || jobs.has(c) || (list.paused && !list.now)) return;
   list.paused = false; list.now = false;
-  const it = list.items.shift(); keepQueue(); renderQueue();
+  /* Alles Wartende geht zusammen los, in deiner Reihenfolge; Modell und Aufwand der zuletzt abgeschickten Nachricht gelten */
+  const all = list.items.splice(0);
+  const it = { q: all.map((x) => x.q).join("\n\n"), cfg: all[all.length - 1].cfg, count: all.length };
+  keepQueue(); renderQueue();
   onSubmit(null, it);
 }
 function queueMenu(it, pill) {
@@ -1366,6 +1378,36 @@ function markSend() {
   send.setAttribute("aria-label", stop ? "Stopp" : busy ? "In die Warteschlange" : "Senden");
 }
 input.addEventListener("input", markSend);
+/* "/" im leeren Feld: Skill-Liste wie bei Claude. Tippen filtert, ein Tipp (oder Enter) setzt den Skill für diesen Chat. */
+const slug = (n) => n.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+let slashHits = [];
+function slashQuery() { const m = /^\/([^\s/]*)$/.exec(input.value); return m ? m[1].toLowerCase() : null; }
+function renderSlash() {
+  const box = $("slash"), q = slashQuery();
+  slashHits = q === null ? [] : skills.all().map((sk) => ({ sk, slug: slug(sk.name) })).filter((x) => x.slug.includes(q)).sort((a, b) => (b.slug.startsWith(q) - a.slug.startsWith(q)) || a.slug.localeCompare(b.slug));
+  box.hidden = !slashHits.length;
+  box.replaceChildren(...slashHits.map((x, i) => {
+    const b = el("button", { type: "button", role: "option", class: i === 0 ? "on" : "" });
+    b.append(el("b", { text: `/${x.slug}` }), el("small", { text: x.sk.desc || "" }));
+    b.addEventListener("pointerdown", (e) => e.preventDefault());       /* Tastatur bleibt offen */
+    b.addEventListener("click", () => pickSkill(x.sk));
+    return b;
+  }));
+  if (slashHits.length) $("slash").scrollTop = 0;
+}
+function pickSkill(sk) {
+  const c = ctx();
+  if (!c.skill) c.skill = sk.id;
+  else if (c.skill !== sk.id && !(c.loaded || []).includes(sk.id)) (c.loaded ||= []).push(sk.id);
+  if (cur === c) persist(cur);
+  input.value = ""; input.style.height = "auto"; saveText(); syncOpen(); markSend(); renderSlash();
+  coach.render(); markThink(); input.focus();
+}
+input.addEventListener("input", renderSlash);
+input.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !$("slash").hidden) { e.preventDefault(); input.value = ""; renderSlash(); }
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing && !$("slash").hidden) { e.preventDefault(); e.stopImmediatePropagation(); pickSkill(slashHits[0].sk); }
+}, true);
 function saveText() {
   if (isTemp()) return;                                  /* Inkognito: nichts wird festgehalten */
   const k = textKey(); if (input.value.trim()) texts[k] = input.value; else delete texts[k];
@@ -1422,7 +1464,7 @@ async function onSubmit(e, item = null) {
     }
   }
   await ready;
-  if (busy) { if (item) { const l = qOf(cur); l?.items.unshift(item); keepQueue(); renderQueue(); } return; }
+  if (busy) { if (item) { const l = qOf(cur); l?.items.unshift(item); keepQueue(); renderQueue(); } return; }   /* Sammel-Nachricht wieder einreihen */
   let q = item ? item.q : input.value.trim();
   const started = skills.get(ctx().skill);
   if (!q && started && !cur && ctx().files.length) q = started.opener || `Starte den Skill „${started.name}“.`;
@@ -1497,7 +1539,7 @@ async function onSubmit(e, item = null) {
       ...(incog ? [] : searchTool({ chats: () => chats, current: () => here }, () => { searched = true; }))];
     await converse({ ask, tools, totals, signal: job.abort.signal,
       onRound: () => { if (out) out += "\n\n"; if (reas) reas += "\n\n"; },
-      body: { ...params(cfg.choice, cfg.think, cfg.effort), messages: [{ role: "system", content: system }, ...past.messages, { role: "user", content: q }],
+      body: { ...params(cfg.choice, cfg.think, cfg.effort), messages: [{ role: "system", content: system }, ...past.messages, { role: "user", content: item ? `${QUEUE_NOTE}\n\n${q}` : q }],
         max_tokens: cfg.think ? LIMIT_THINK : LIMIT, ...(cfg.web ? { tools: [WEB_TOOL] } : {}) },
       onChunk: (j) => {
       for (const a of j.choices?.[0]?.delta?.annotations || j.choices?.[0]?.message?.annotations || []) {
