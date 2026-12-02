@@ -272,6 +272,18 @@ body.sheet-open #sheet,body.fsheet-open #fsheet,body.psheet-open #psheet{transfo
 .think summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:.375rem;min-height:2.75rem;margin:-.5rem 0}
 .think summary::-webkit-details-marker{display:none}
 .think summary::after{content:"›";transition:transform 160ms var(--ease-out)}
+.steps{margin-bottom:.5rem;font:400 .9375rem/1.4 var(--sans);color:var(--text-2)}
+.steps summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:.5rem;min-height:2.75rem;margin:-.5rem 0;touch-action:manipulation}
+.steps summary::-webkit-details-marker{display:none}
+.steps summary::after{content:"›";transition:transform 160ms var(--ease-out)}
+.steps[open] summary::after{transform:rotate(90deg)}
+.steps .lbl{flex:none}.steps .tm{margin-left:auto;font-variant-numeric:tabular-nums;opacity:.6}
+.steps .rows{padding:.25rem 0 .5rem}
+.st{display:flex;align-items:center;gap:.5rem;min-height:2rem}
+.st i{width:1.5rem;flex:none;display:grid;place-items:center}
+.st i::before{content:"";width:.375rem;height:.375rem;border-radius:50%;background:currentColor;opacity:.4}
+.st .n{flex:1}.st em{font-style:normal;font-variant-numeric:tabular-nums;opacity:.6}
+.st.on{color:var(--ink)}.st.on i::before{background:var(--mark);opacity:1}
 .think[open] summary::after{transform:rotate(90deg)}
 .think div{white-space:pre-wrap;padding:.5rem 0 0 .75rem;border-left:1px solid var(--line);margin-top:.5rem;max-height:20rem;overflow-y:auto}
 .foot{font-size:.8125rem;line-height:1.3;color:var(--text-2);padding:.75rem .5rem 0}
@@ -622,7 +634,7 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
     <button class="opt" id="bkLoad"><svg class="ic lead"><use href="#sf-square-and-arrow-down"/></svg><span><strong>Backup laden</strong><small>Fehlende Chats und Unterlagen ergänzen</small></span></button>
   </div>
   <input type="file" id="bkFile" accept="application/json,.json" hidden>
-  <p class="foot">Version 57 · Fragen und Unterlagen gehen an OpenRouter</p>
+  <p class="foot">Version 58 · Fragen und Unterlagen gehen an OpenRouter</p>
 </div>
 
 <div class="sheet" id="psheet" role="dialog" aria-labelledby="pTitle">
@@ -685,6 +697,7 @@ import { converse } from "./agent.js";
 import { createSkills } from "./skills.js";
 import { loadCredit } from "./credit.js";
 import { spinner } from "./think3d.js";
+import { runStatus, stepsHtml, toolLabel } from "./steps.js";
 import { createCoach } from "./coach.js";
 import { createProjects } from "./projects.js";
 import { due, rangeNow, compact, context as pastContext } from "./compact.js";
@@ -1203,7 +1216,7 @@ function sourceList(sources) {
   return `<div class="sources">${list.map((s) => `<a href="${attr(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title || host(s.url))} · ${esc(host(s.url))}</a>`).join("")}</div>`;
 }
 function botHtml(m) {
-  return thinkBox(m.think, m.thinkSec) + render(m.content) + sourceList(m.sources) + (m.meta ? `<span class="meta">${esc(m.meta)}</span>` : "");
+  return stepsHtml(m) + thinkBox(m.think, m.thinkSec) + render(m.content) + sourceList(m.sources) + (m.meta ? `<span class="meta">${esc(m.meta)}</span>` : "");
 }
 /* Knöpfe unter einer Antwort */
 function actionButton(icon, label, onClick) {
@@ -1302,7 +1315,8 @@ function paint(el, text, th) {
     raf = 0; let shown = false;
     for (const e of dirty) {
       const [t, r] = e._p;
-      e.innerHTML = t ? thinkBox(r) + render(t) : thinking("denkt nach …");
+      const html = t ? thinkBox(r) + render(t) : "";
+      if (e._rb) e._rb.innerHTML = html; else e.innerHTML = html || thinking("denkt nach …");
       if (e.isConnected) shown = true;
     }
     dirty.clear();
@@ -1542,12 +1556,12 @@ async function onSubmit(e, item = null) {
   coach.render();
   stopSpeaking();
   add("user", esc(q));
-  const bot = add("bot", thinking("denkt …"));
+  const bot = add("bot", ""), run = runStatus(bot, "Denkt nach");
   stick = true; toBottom(true);
   const answer = { role: "assistant", content: "", pending: true };
   const view = { summary: here.summary, messages: here.messages.slice() };   /* Verlauf ohne die neue Frage */
   here.messages.push({ role: "user", content: q }, answer);
-  const job = { chat: here, bot, abort: new AbortController(), hidden: false };
+  const job = { chat: here, bot, run, abort: new AbortController(), hidden: false };
   jobs.set(here, job); setBusy();
   persist(here);
   let out = "", reas = "", tThink = 0, cut = false, compacted = null, saved = performance.now(), clean = false;
@@ -1562,12 +1576,12 @@ async function onSubmit(e, item = null) {
     let squeezeFailed = false;
     const range = due(view);
     if (range) {
-      bot.innerHTML = thinking("verdichtet den Verlauf …");
+      run.set("Verdichtet den Verlauf");
       try {
         compacted = await compact({ ask, params: params(HELPER, false), chat: view, range, signal: job.abort.signal });
         here.summary = view.summary;
         persist(here);
-        bot.innerHTML = thinking("denkt …");
+        run.set("Denkt nach");
       } catch (e) {
         if (job.abort.signal.aborted) throw e;
         squeezeFailed = true;
@@ -1586,7 +1600,8 @@ async function onSubmit(e, item = null) {
     const tools = [...onDemand.tools, ...(project?.tools || []), pdfTool((p) => pdfs.push(p)), formTool((p) => pdfs.push(p)), ...(incog ? [] : memory.tools((m) => memos.push(m), proposed())),
       ...(incog ? [] : searchTool({ chats: () => chats, current: () => here }, () => { searched = true; }))];
     await converse({ ask, tools, totals, signal: job.abort.signal,
-      onRound: () => { if (out) out += "\n\n"; if (reas) reas += "\n\n"; },
+      onRound: () => { if (out) out += "\n\n"; if (reas) reas += "\n\n"; run.set("Denkt nach"); },
+      onTool: (name) => run.set(toolLabel(name)),
       body: { ...params(cfg.choice, cfg.think, cfg.effort), messages: [{ role: "system", content: system }, ...past.messages, { role: "user", content: item ? `${QUEUE_NOTE}\n\n${q}` : q }],
         max_tokens: cfg.think ? LIMIT_THINK : LIMIT, ...(cfg.web ? { tools: [WEB_TOOL] } : {}) },
       onChunk: (j) => {
@@ -1597,10 +1612,11 @@ async function onSubmit(e, item = null) {
       const dl = j.choices?.[0]?.delta || {};
       let r = typeof dl.reasoning === "string" ? dl.reasoning : "";
       if (!r && Array.isArray(dl.reasoning_details)) r = dl.reasoning_details.map((x) => x?.text || x?.summary || "").join("");
-      if (r) { if (!tThink) tThink = performance.now(); reas += r; if (!out) paint(bot, "", reas); }
+      if (r) { if (!tThink) tThink = performance.now(); run.set("Denkt nach"); reas += r; if (!out) paint(bot, "", reas); }
       const d = dl.content || "";
       if (d) {
         if (!first) first = performance.now();
+        run.set("Schreibt Antwort");
         out += d; answer.content = out; paint(bot, out, reas);
         if (performance.now() - saved > 2000) { saved = performance.now(); persist(here); }   /* Teilantwort sichern, falls die App endet */
       }
@@ -1615,6 +1631,7 @@ async function onSubmit(e, item = null) {
     else if (out.trim()) done({ broken: String(err?.message || err) });   /* Verbindung weg, aber Text da: behalten */
     else fail(job, answer, q, err);
   } finally {
+    run.stop();
     jobs.delete(here); setBusy();
     const l = qOf(here); if (l && !clean && !l.now) { l.paused = true; keepQueue(); }
     setTimeout(() => drain(here), 0);
@@ -1674,9 +1691,10 @@ function finish({ job, answer, q, out, t0, first, usage, stopped = false, reas =
   if (extra.searched) parts.push("Alte Chats durchsucht");
   const meta = parts.join(" · ");
   creditSoon();
+  const st = job.run?.result(), stepInfo = st ? { steps: st.list, stepsSec: st.sec } : {};
   const sec = reas && tThink ? Math.max(1, Math.round(((first || end) - tThink) / 1000)) : 0;
   delete answer.pending;
-  Object.assign(answer, { content: out, meta, ...(reas ? { think: reas, thinkSec: sec } : {}), ...(extra.sources?.length ? { sources: extra.sources } : {}), ...(extra.memos?.length ? { memo: extra.memos } : {}), ...(extra.pdfs?.length ? { pdf: extra.pdfs } : {}) });
+  Object.assign(answer, { content: out, meta, ...stepInfo, ...(reas ? { think: reas, thinkSec: sec } : {}), ...(extra.sources?.length ? { sources: extra.sources } : {}), ...(extra.memos?.length ? { memo: extra.memos } : {}), ...(extra.pdfs?.length ? { pdf: extra.pdfs } : {}) });
   c.ts = Date.now();
   const visible = cur === c;
   if (!visible) c.unread = true;                       /* fertig, während du woanders warst: blauer Punkt */
@@ -1686,7 +1704,7 @@ function finish({ job, answer, q, out, t0, first, usage, stopped = false, reas =
   if (pid) for (const p of extra.pdfs || []) if (!p.form && p.text) filed.push(projects.autoSave(pid, p.text, "pdf", p.title));
   const tail = () => {
     persist(c); renderList();
-    if (visible && cur === c) { bot.innerHTML = botHtml(answer); decorate(bot, answer, c); coach.render(); markTemp(); toBottom(); }
+    if (visible && cur === c) { delete bot._rb; bot.innerHTML = botHtml(answer); decorate(bot, answer, c); coach.render(); markTemp(); toBottom(); }
   };
   filed.length ? Promise.allSettled(filed).then(tail) : tail();
 }

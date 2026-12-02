@@ -13,7 +13,7 @@ function addDetail(list, d) {
 /* totals wird laufend gefüllt (cost in Dollar, completion_tokens, searches), auch wenn abgebrochen wird.
    tools: [{ def, run(args) → Text, quiet }]. Ruft das Modell nur "quiet"-Werkzeuge auf und hat schon
    geantwortet, entfällt die Folgerunde: sie würde nur alles noch einmal senden und kosten. */
-export async function converse({ ask, body, tools = [], totals, onChunk, onRound, signal, maxRounds = 4 }) {
+export async function converse({ ask, body, tools = [], totals, onChunk, onRound, onTool, signal, maxRounds = 4 }) {
   const messages = [...body.messages];
   const server = body.tools || [];
   let own = tools;
@@ -56,6 +56,7 @@ export async function converse({ ask, body, tools = [], totals, onChunk, onRound
     messages.push({ role: "assistant", content: text || null, tool_calls: mine, ...(details.length ? { reasoning_details: details } : {}) });
     for (const c of mine) {
       let result;
+      try { onTool?.(c.function.name, JSON.parse(c.function.arguments || "{}")); } catch {}
       try { result = await own.find((t) => t.def.function.name === c.function.name).run(JSON.parse(c.function.arguments || "{}")); }
       catch (e) { result = `Fehler: ${e?.message || e}`; }
       messages.push({ role: "tool", tool_call_id: c.id, content: String(result) });
