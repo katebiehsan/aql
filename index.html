@@ -590,7 +590,7 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
     <button class="opt" id="bkLoad"><svg class="ic lead"><use href="#sf-square-and-arrow-down"/></svg><span><strong>Backup laden</strong><small>Fehlende Chats und Unterlagen ergänzen</small></span></button>
   </div>
   <input type="file" id="bkFile" accept="application/json,.json" hidden>
-  <p class="foot">Version 47 · Fragen und Unterlagen gehen an OpenRouter</p>
+  <p class="foot">Version 48 · Fragen und Unterlagen gehen an OpenRouter</p>
 </div>
 
 <div class="sheet" id="psheet" role="dialog" aria-labelledby="pTitle">
@@ -875,15 +875,19 @@ function keyState() {
 function setSheet(on) { if (on) { setFileSheet(false); closePage(); sheet.scrollTop = 0; } document.body.classList.toggle("sheet-open", on); if (on) { setDrawer(false); keyState(); bkState(); creditState(); voiceState(); } }
 /* Guthaben: nur beim Öffnen der Einstellungen abrufen; eine ältere Antwort überschreibt nie eine neuere */
 let creditRun = 0;
-async function creditState() {
+async function creditState(quiet = false) {
   const run = ++creditRun, key = getKey();
   const show = (c) => { $("crLeft").textContent = c.left; $("crLeftSub").textContent = c.leftSub; $("crUsed").textContent = c.used; $("crUsedSub").textContent = c.usedSub; $("crState").textContent = c.note; };
   const empty = (sub, note = "") => show({ left: "–", leftSub: sub, used: "–", usedSub: sub, note });
   if (!key) return empty("Erst den Schlüssel speichern");
-  empty("Wird geladen …");
+  if (!quiet) empty("Wird geladen …");
   try { const c = await loadCredit(key); if (run === creditRun) show(c); }
-  catch (e) { if (run === creditRun) empty("Nicht abrufbar", e.status === 401 || e.status === 403 ? "OpenRouter lehnt den Schlüssel ab." : "Prüf die Verbindung und öffne die Einstellungen noch einmal."); }
+  catch (e) { if (run === creditRun && !quiet) empty("Nicht abrufbar", e.status === 401 || e.status === 403 ? "OpenRouter lehnt den Schlüssel ab." : "Prüf die Verbindung und öffne die Einstellungen noch einmal."); }
 }
+/* OpenRouter bucht mit etwas Verzögerung: nach einer Antwort kurz warten, dann still neu laden; auch beim Zurückkehren in die App */
+let creditTimer = 0;
+const creditSoon = (ms = 5000) => { clearTimeout(creditTimer); creditTimer = setTimeout(() => creditState(true), ms); };
+document.addEventListener("visibilitychange", () => { if (!document.hidden) creditSoon(800); });
 $("avatar").addEventListener("click", () => setSheet(true));
 $("scrim").addEventListener("click", () => { setSheet(false); setFileSheet(false); closePage(); });
 $("pX").addEventListener("click", closePage);
@@ -1478,6 +1482,7 @@ function finish({ job, answer, q, out, t0, first, usage, stopped = false, reas =
   if (typeof extra.compacted === "number") parts.push(`Verlauf verdichtet (${cents(extra.compacted)})`);
   if (extra.searched) parts.push("Alte Chats durchsucht");
   const meta = parts.join(" · ");
+  creditSoon();
   const sec = reas && tThink ? Math.max(1, Math.round(((first || end) - tThink) / 1000)) : 0;
   delete answer.pending;
   Object.assign(answer, { content: out, meta, ...(reas ? { think: reas, thinkSec: sec } : {}), ...(extra.sources?.length ? { sources: extra.sources } : {}), ...(extra.memos?.length ? { memo: extra.memos } : {}), ...(extra.pdfs?.length ? { pdf: extra.pdfs } : {}) });
