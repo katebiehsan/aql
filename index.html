@@ -119,7 +119,7 @@ body.drawer-open .main::after{opacity:.6;pointer-events:auto}
 .menu button:disabled{opacity:.3}
 
 .chat{-webkit-mask-image:linear-gradient(to bottom,transparent calc(env(safe-area-inset-top,0px) + .25rem),#000 calc(env(safe-area-inset-top,0px) + 3.25rem));mask-image:linear-gradient(to bottom,transparent calc(env(safe-area-inset-top,0px) + .25rem),#000 calc(env(safe-area-inset-top,0px) + 3.25rem));flex:1;overflow-y:auto;overscroll-behavior:contain;padding:calc(env(safe-area-inset-top,0px) + 4.5rem) var(--pad) calc(var(--ch,4.5rem) + env(safe-area-inset-bottom,0px) + 1.5rem);display:flex;flex-direction:column;gap:1.5rem}
-@media (prefers-reduced-transparency:reduce){:root{--blur:none;--g-field:#333333;--g-circle:#333333;--g-btn:#454545;--g-bubble:#2c2c2a}}
+@media (prefers-reduced-transparency:reduce){.shead::before{background:var(--page)}:root{--blur:none;--g-field:#333333;--g-circle:#333333;--g-btn:#454545;--g-bubble:#2c2c2a}}
 .empty{margin:auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:.5rem;padding-bottom:2rem}
 .empty svg{width:4.5rem;height:4.5rem;fill:var(--mark);overflow:visible}
 .empty b{font:500 2.125rem/1.2 var(--serif);letter-spacing:-.01em}
@@ -284,7 +284,8 @@ body.sheet-open #sheet,body.fsheet-open #fsheet,body.psheet-open #psheet{transfo
 .menu{box-shadow:var(--rim)}
 /* Einstellungen wie in der Claude-App: deckende Fläche, Karten, Symbole links */
 :is(#sheet,#psheet){top:max(env(safe-area-inset-top,0px),.75rem);max-height:none;border-radius:2.375rem 2.375rem 0 0;background:var(--page);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 .5px 0 rgba(255,255,255,.14)}
-.shead{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:2.75rem 1fr 2.75rem;align-items:center;padding:1rem 0 1.5rem;background:linear-gradient(var(--page) 65%,rgba(21,21,21,0));touch-action:none}
+.shead{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:2.75rem 1fr 2.75rem;align-items:center;padding:1rem 0 1.5rem;touch-action:none}
+.shead::before{content:"";position:absolute;inset:0 -1rem;z-index:-1;pointer-events:none;background:rgba(21,21,21,.6);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
 :is(#sheet,#psheet,.view) .shead h2{padding:0;text-align:center;font-size:1.0625rem;font-weight:600;color:var(--ink)}
 :is(#sheet,#psheet,.view) h2{font-weight:400;font-size:.9375rem;letter-spacing:0;color:var(--label);padding:0 1.25rem .5rem}
 :is(#sheet,#psheet,.view) .h2k{padding-top:2rem!important}
@@ -294,8 +295,9 @@ body.sheet-open #sheet,body.fsheet-open #fsheet,body.psheet-open #psheet{transfo
 :is(#sheet,#psheet,.view) .opt>span{flex:1;min-width:0}
 :is(#sheet,#psheet,.view) .opt strong{font-weight:400}
 :is(#sheet,#psheet,.view) .opt small{color:var(--label)}
-:is(#sheet,#psheet,.view) .opt .lead{flex:none;width:2rem;height:1.875rem;color:var(--label);--ic-b:.5}
-:is(#sheet,#psheet,.view) .opt.act .lead{padding:.25rem}
+:is(#sheet,#psheet,.view) .opt .lead{flex:none;width:1.375rem;height:1.375rem;color:var(--label);--ic-b:.5}
+:is(#sheet,#psheet,.view) .opt:has(>.lead){gap:1rem;padding-left:1.25rem}
+:is(#sheet,#psheet,.view) .opt.act .lead{padding:.125rem}
 #sheetX .ic{--ic-b:0}
 :is(#sheet,#psheet,.view) .opt:not(:last-child)::after{left:3.625rem;right:1.25rem;background:var(--sep)}
 :is(#sheet,#psheet,.view) .opt:disabled{opacity:.3}
@@ -588,7 +590,7 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
     <button class="opt" id="bkLoad"><svg class="ic lead"><use href="#sf-square-and-arrow-down"/></svg><span><strong>Backup laden</strong><small>Fehlende Chats und Unterlagen ergänzen</small></span></button>
   </div>
   <input type="file" id="bkFile" accept="application/json,.json" hidden>
-  <p class="foot">Version 46 · Fragen und Unterlagen gehen an OpenRouter</p>
+  <p class="foot">Version 47 · Fragen und Unterlagen gehen an OpenRouter</p>
 </div>
 
 <div class="sheet" id="psheet" role="dialog" aria-labelledby="pTitle">
