@@ -7,7 +7,7 @@ export const MODELS = {
 };
 /* Aufwand = wie lange das Modell nachdenkt (reasoning.effort bei OpenRouter). "off" = nicht nachdenken. */
 export const EFFORTS = [{ key: "off", label: "Aus" }, { key: "low", label: "Niedrig" }, { key: "medium", label: "Mittel" }, { key: "high", label: "Hoch" }];
-export const RECOMMENDED = (key) => (MODELS[key]?.always ? "low" : "off");
+export const RECOMMENDED = (key) => (MODELS[key]?.always ? "low" : "medium");
 /* Kimi denkt immer: ohne Nachdenken ausdrücklich "low" (Standard wäre "max"), Temperatur weglassen. */
 export function params(key, think, level = "high") {
   const m = MODELS[key];

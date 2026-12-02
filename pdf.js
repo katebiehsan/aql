@@ -1,5 +1,6 @@
 /* PDF aus Markdown. Jedes Modell kann Text schreiben, das PDF baut Aql selbst auf dem Gerät.
    Die Bibliothek (pdfmake) und die Schrift Inter werden erst beim ersten PDF geladen. */
+import { buildForm } from "./forms.js";
 /* pdfmake lädt Schriften nur über volle Adressen */
 const font = (f) => new URL(`vendor/pdfmake/${f}`, document.baseURI).href;
 const fonts = () => ({ Inter: { normal: font("Inter-Regular.ttf"), bold: font("Inter-SemiBold.ttf"), italics: font("Inter-Italic.ttf"), bolditalics: font("Inter-Italic.ttf") } });
@@ -48,6 +49,17 @@ const QUOTE = { hLineWidth: () => 0, vLineWidth: (i) => (i === 0 ? 2 : 0), vLine
 const HEAD = { 1: [18, 14, 6], 2: [15, 14, 5], 3: [13, 12, 4], 4: [11.5, 10, 3] };
 const cells = (l) => l.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
 
+/* SVG-Zeichnung als Bild im PDF. Skripte, Ereignisse und fremde Adressen fliegen raus; Breite höchstens Seitenbreite. */
+function svgNode(src) {
+  let svg = src.replace(/<\?xml[\s\S]*?\?>|<!DOCTYPE[\s\S]*?>|<!--[\s\S]*?-->/g, "").replace(/<(script|foreignObject|iframe|image)\b[\s\S]*?(<\/\1>|\/>)/gi, "")
+    .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*')/gi, "").replace(/(xlink:)?href\s*=\s*("(?!#)[^"]*"|'(?!#)[^']*')/gi, "").trim();
+  if (!/^<svg[\s>]/i.test(svg) || !/<\/svg>\s*$/i.test(svg)) return null;
+  if (!/xmlns=/.test(svg)) svg = svg.replace(/^<svg/i, '<svg xmlns="http://www.w3.org/2000/svg"');
+  const vb = svg.match(/viewBox\s*=\s*["']\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)/i), w0 = parseFloat(svg.match(/<svg[^>]*\swidth\s*=\s*["']([\d.]+)/i)?.[1]);
+  const width = Math.min(481, Math.max(120, w0 || (vb ? parseFloat(vb[1]) : 400)));
+  return { svg, width, alignment: "center", margin: [0, 6, 0, 12] };
+}
+
 /* Markdown → pdfmake-Inhalt. Unterstützt Überschriften, Absätze, Listen, Tabellen, Zitate, Code, Trennlinien. */
 export function toContent(md) {
   const lines = clean(md).replace(/\r/g, "").split("\n"), out = [];
@@ -57,9 +69,11 @@ export function toContent(md) {
     if (!line.trim()) continue;
     let m;
     if (/^\s*```/.test(line)) {
-      const code = [];
+      const lang = line.replace(/^\s*```\s*/, "").trim().toLowerCase(), code = [];
       for (i++; i < lines.length && !/^\s*```/.test(lines[i]); i++) code.push(lines[i]);
-      out.push({ table: { widths: ["*"], body: [[{ text: code.join("\n") || " ", preserveLeadingSpaces: true, fontSize: 9, lineHeight: 1.3 }]] }, layout: { hLineWidth: () => 0.75, vLineWidth: () => 0.75, hLineColor: () => LINE, vLineColor: () => LINE, fillColor: () => SURFACE, paddingLeft: () => 8, paddingRight: () => 8, paddingTop: () => 6, paddingBottom: () => 6 }, margin: [0, 2, 0, 10] });
+      const svg = lang === "svg" || /^\s*<svg[\s>]/.test(code[0] || "") ? svgNode(code.join("\n")) : null;
+      if (svg) out.push(svg);
+      else out.push({ table: { widths: ["*"], body: [[{ text: code.join("\n") || " ", preserveLeadingSpaces: true, fontSize: 9, lineHeight: 1.3 }]] }, layout: { hLineWidth: () => 0.75, vLineWidth: () => 0.75, hLineColor: () => LINE, vLineColor: () => LINE, fillColor: () => SURFACE, paddingLeft: () => 8, paddingRight: () => 8, paddingTop: () => 6, paddingBottom: () => 6 }, margin: [0, 2, 0, 10] });
     } else if ((m = line.match(/^(#{1,6})\s+(.*)$/))) {
       const [size, top, bottom] = HEAD[Math.min(m[1].length, 4)];
       out.push({ text: runs(m[2].replace(/\s*#+\s*$/, ""), { bold: true, fontSize: size }), margin: [0, top, 0, bottom], ...(m[1].length <= 2 ? { headlineLevel: 1 } : {}), keepWithNext: true });
@@ -137,7 +151,7 @@ export function pdfJob(get) {
     if (running) return;
     running = true;
     try {
-      if (!made) { const { title, text } = get(); ui.busy(true); made = { blob: await buildPdf(title, text), name: pdfName(title) }; ui.busy(false); }
+      if (!made) { const { title, text, form } = get(); ui.busy(true); made = { blob: form ? await buildForm(form) : await buildPdf(title, text), name: pdfName(title) }; ui.busy(false); }
       const r = await deliver(made.blob, made.name, second);
       second = r === "tap"; ui.ready(second);
     } catch (e) { ui.busy(false); ui.error(e?.message || String(e)); }
@@ -151,10 +165,10 @@ export function pdfTool(onMade) {
     quiet: true,
     def: { type: "function", function: {
       name: "pdf_erstellen",
-      description: "Erstellt ein PDF-Dokument für den Nutzer. Nur aufrufen, wenn er ein PDF (oder eine Datei zum Abgeben, Ausdrucken, Weitergeben) haben will. Das PDF erscheint unter deiner Antwort zum Speichern; sag das in einem Satz und wiederhole den Inhalt nicht.",
+      description: "Erstellt ein PDF-Dokument für den Nutzer. Nur aufrufen, wenn er ein PDF (oder eine Datei zum Abgeben, Ausdrucken, Weitergeben) haben will. Das PDF erscheint unter deiner Antwort zum Speichern; sag das in einem Satz und wiederhole den Inhalt nicht. Für ausfüllbare Formulare formular_erstellen nehmen.",
       parameters: { type: "object", properties: {
         titel: { type: "string", description: "Titel des Dokuments, kurz" },
-        inhalt: { type: "string", description: "Vollständiger Inhalt in Markdown: # Überschriften, Absätze, Listen, Tabellen mit |, **fett**, `code`. Keine LaTeX-Formeln, keine Emojis, kein HTML." },
+        inhalt: { type: "string", description: "Vollständiger Inhalt in Markdown: # Überschriften, Absätze, Listen, Tabellen mit |, **fett**, `code`. Zeichnungen und Diagramme als ```svg-Block (vollständiges <svg> mit viewBox, nur Formen und Text, keine Bilder). Keine LaTeX-Formeln, keine Emojis, sonst kein HTML." },
       }, required: ["titel", "inhalt"] },
     } },
     run: ({ titel, inhalt }) => {

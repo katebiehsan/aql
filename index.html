@@ -590,7 +590,7 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
     <button class="opt" id="bkLoad"><svg class="ic lead"><use href="#sf-square-and-arrow-down"/></svg><span><strong>Backup laden</strong><small>Fehlende Chats und Unterlagen ergänzen</small></span></button>
   </div>
   <input type="file" id="bkFile" accept="application/json,.json" hidden>
-  <p class="foot">Version 48 · Fragen und Unterlagen gehen an OpenRouter</p>
+  <p class="foot">Version 49 · Fragen und Unterlagen gehen an OpenRouter</p>
 </div>
 
 <div class="sheet" id="psheet" role="dialog" aria-labelledby="pTitle">
@@ -662,6 +662,7 @@ import { createMemory, memoCard } from "./memory.js";
 import { searchTool } from "./chatsearch.js";
 import { canSpeak, toggleSpeak, stopSpeaking, createDictation, configureSpeech, voiceInfo } from "./voice.js";
 import { pdfJob, pdfTool } from "./pdf.js";
+import { formTool } from "./forms.js";
 import { createChatMenu } from "./chatmenu.js";
 const API = "https://openrouter.ai/api/v1/chat/completions";
 const SYSTEM = "Du bist Aql, ein persönlicher Assistent. Du duzt den Nutzer und antwortest auf Deutsch, kurz, klar und sachlich. Erst die Antwort, dann eine kurze Begründung. Wenn du etwas nicht sicher weißt, sag das. Code steht in Markdown-Codeblöcken.";
@@ -679,7 +680,7 @@ const store = {
 try { new ResizeObserver(() => document.documentElement.style.setProperty("--ch", $("form").offsetHeight + "px")).observe($("form"));
 navigator.storage?.persist?.(); } catch {}
 let choice = MODELS[store.get("aql.model")] ? store.get("aql.model") : "ds";
-let think = store.get("aql.think") === "1";
+let think = store.get("aql.think") !== "0";
 let effort = ["low", "medium", "high"].includes(store.get("aql.effort")) ? store.get("aql.effort") : "medium";
 let temp = false;                    /* Inkognito für den nächsten, noch leeren Chat */
 let web = store.get("aql.web") === "1";
@@ -1140,7 +1141,7 @@ function pdfCard(p) {
   const b = document.createElement("button"), run = pdfJob(() => p);
   b.type = "button"; b.className = "act-btn";
   const set = (icon, label) => { b.innerHTML = `<svg class="ic"><use href="#sf-${icon}"/></svg><span></span>`; b.lastChild.textContent = label; };
-  const idle = () => set("text-document", `${p.title} · PDF`);
+  const idle = () => set("text-document", `${p.title} · ${p.form ? "Formular" : "PDF"}`);
   idle();
   b.addEventListener("click", () => run({
     busy: (on) => { b.disabled = on; if (on) set("text-document", "PDF wird erstellt …"); },
@@ -1394,7 +1395,7 @@ $("form").addEventListener("submit", async (e) => {
       ...active.map((s) => `Aktiver Skill „${s.name}“. Seine Anleitung gilt in diesem Chat und geht der allgemeinen Kürze vor:\n\n${s.body}`),
       project?.prompt, onDemand.prompt, material, past.note].filter(Boolean).join("\n\n");
     coach.touch();
-    const tools = [...onDemand.tools, pdfTool((p) => pdfs.push(p)), ...(incog ? [] : memory.tools((m) => memos.push(m), proposed())),
+    const tools = [...onDemand.tools, pdfTool((p) => pdfs.push(p)), formTool((p) => pdfs.push(p)), ...(incog ? [] : memory.tools((m) => memos.push(m), proposed())),
       ...(incog ? [] : searchTool({ chats: () => chats, current: () => here }, () => { searched = true; }))];
     await converse({ ask, tools, totals, signal: job.abort.signal,
       onRound: () => { if (out) out += "\n\n"; if (reas) reas += "\n\n"; },
