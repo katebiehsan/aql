@@ -29,7 +29,7 @@
   --top:max(env(safe-area-inset-top,0px),.5rem);
   --nav:max(.5rem,calc(env(safe-area-inset-bottom,0px) - .75rem)); /* untere Leiste: wie in Claude knapp über dem Home-Balken */
   --pad:max(1rem,calc((100% - 48rem)/2));
-  --serif:ui-serif,"New York",Georgia,serif;
+  --serif:-apple-system,system-ui,sans-serif;   /* alles SF Pro, auch Antworten und Titel */
   --sans:-apple-system,system-ui,sans-serif;
 }
 *{box-sizing:border-box;margin:0}
@@ -423,15 +423,6 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
 @media (prefers-reduced-motion:reduce){.msg{transition:opacity 200ms ease;transform:none}@starting-style{.msg{transform:none}}.thinking path,.thinking circle,.thinking span{animation:none}.thinking span{color:var(--text-2);-webkit-text-fill-color:currentColor;background:none}.sheet,.main{transition-duration:0ms}.chip,.thumb b{transform:none!important}}
 /* Startanimation */
 /* Die letzte Zeile ist die Notbremse: Spätestens nach 3 s ist die Fläche weg, auch wenn das Skript scheitert. */
-.start{position:fixed;inset:0;z-index:100;display:grid;place-items:center;pointer-events:none;animation:start-weg 0s 3s forwards}
-@keyframes start-weg{to{visibility:hidden}}
-.start[hidden]{display:none}
-.start-bg{position:absolute;inset:0;background:var(--page)}
-.start svg{position:relative;width:11rem;height:11rem;fill:var(--mark);overflow:visible}
-.start path{animation:ruhepuls 620ms cubic-bezier(.4,0,.3,1) both}
-.start .h{animation-delay:60ms}
-@keyframes ruhepuls{0%{transform:scale(1)}20%{transform:scale(1.11)}41%{transform:scale(.98)}61%{transform:scale(1.06)}100%{transform:scale(1)}}
-@media (prefers-reduced-motion:reduce){.start path{animation:none}}
 </style>
 </head>
 <body data-tab="chat">
@@ -590,7 +581,7 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
     <button class="opt" id="bkLoad"><svg class="ic lead"><use href="#sf-square-and-arrow-down"/></svg><span><strong>Backup laden</strong><small>Fehlende Chats und Unterlagen ergänzen</small></span></button>
   </div>
   <input type="file" id="bkFile" accept="application/json,.json" hidden>
-  <p class="foot">Version 49 · Fragen und Unterlagen gehen an OpenRouter</p>
+  <p class="foot">Version 50 · Fragen und Unterlagen gehen an OpenRouter</p>
 </div>
 
 <div class="sheet" id="psheet" role="dialog" aria-labelledby="pTitle">
@@ -598,48 +589,21 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
   <div id="pBody"></div>
 </div>
 <!-- Startanimation „Ruhepuls“: liegt nur darüber, fängt keine Tipps ab -->
-<div class="start" id="start" aria-hidden="true"><div class="start-bg"></div><svg viewBox="-75 -75 150 150"><g transform="rotate(-9)"><path class="v" d="M0 -38 C9 -12 9 12 0 38 C-9 12 -9 -12 0 -38Z"/></g><g transform="rotate(14)"><path class="h" d="M-27 0 C-9 -5.5 9 -5.5 27 0 C9 5.5 -9 5.5 -27 0Z"/></g></svg></div>
 <script>
+/* Beim Öffnen und nach längerer Abwesenheit schlägt das Zeichen im leeren Chat einmal wie ein Herz. Nichts verdeckt die App. */
 (() => {
-  const box = document.getElementById("start"), bg = box.firstElementChild, mark = box.lastElementChild;
-  const AWAY = 30000;                 /* Erst nach so langer Abwesenheit noch einmal */
-  let run = 0, timer = 0, hidden = 0, target = null;
-  function done() {
-    box.hidden = true;
-    for (const a of [...bg.getAnimations(), ...mark.getAnimations(), ...box.getAnimations()]) a.cancel();
-    if (target) target.style.visibility = "";
-    target = null;
+  const AWAY = 30000, ANGLES = [-9, 14], K = [1, 1.11, .98, 1.06, 1], AT = [0, .2, .41, .61, 1];
+  let hidden = 0;
+  function beat() {
+    const paths = document.querySelectorAll("#empty svg path");
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    paths.forEach((p, i) => p.animate(K.map((k, n) => ({ transform: `rotate(${ANGLES[i]}deg) scale(${k})`, offset: AT[n] })), { duration: 620, delay: i * 60, easing: "cubic-bezier(.4,0,.3,1)" }));
   }
-  /* Das Zeichen sinkt in den leeren Chat; sonst blendet alles aus */
-  function leave(me) {
-    if (me !== run) return;
-    const empty = document.querySelector("#empty svg"), to = empty?.getBoundingClientRect();
-    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const timing = { duration: 300, easing: "cubic-bezier(0.77,0,0.175,1)", fill: "forwards" };
-    let last;
-    /* Nur dorthin fliegen, wo der leere Chat auch wirklich zu sehen ist */
-    const seen = to && to.width && document.getElementById("chat").contains(document.elementFromPoint(to.left + to.width / 2, to.top + to.height / 2));
-    if (!calm && seen) {
-      const from = mark.getBoundingClientRect();
-      target = empty; empty.style.visibility = "hidden";
-      bg.animate([{ opacity: 1 }, { opacity: 0 }], timing);
-      last = mark.animate([{ transform: "none" }, { transform: `translate(${to.left + to.width / 2 - from.left - from.width / 2}px,${to.top + to.height / 2 - from.top - from.height / 2}px) scale(${to.width / from.width})` }], timing);
-    } else last = box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: "ease", fill: "forwards" });
-    last.finished.then(() => { if (me === run) done(); }, () => {});
-  }
-  function play(again) {
-    clearTimeout(timer); done();
-    const me = ++run;
-    void box.offsetWidth; box.hidden = false;   /* neu einblenden startet den Herzschlag von vorn */
-    if (again) box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: "ease-out" });
-    timer = setTimeout(() => leave(me), 680);
-  }
-  timer = setTimeout(() => leave(run), 680);
+  beat();
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) { hidden = Date.now(); clearTimeout(timer); done(); return; }
-    const away = hidden ? Date.now() - hidden : 0;
+    if (document.hidden) { hidden = Date.now(); return; }
+    if (hidden && Date.now() - hidden >= AWAY && !window.__aql?.state().busy) beat();
     hidden = 0;
-    if (away >= AWAY && !window.__aql?.state().busy) play(true);
   });
 })();
 </script>
