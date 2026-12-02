@@ -443,6 +443,16 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
 .pv-head{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:.75rem;padding:var(--top,.5rem) 1rem .75rem;background:linear-gradient(var(--page) 70%,transparent)}
 .pv-title{flex:1;min-width:0;text-align:center;font-weight:600;font-size:1.0625rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (prefers-reduced-motion:reduce){.pv{transform:none;transition:opacity 120ms linear}}
+.queue{display:flex;flex-direction:column;align-items:flex-end;gap:.375rem;padding-bottom:.5rem}
+.queue:empty{display:none}
+.qpill{max-width:85%;padding:.625rem 1rem;border-radius:1.25rem;background:var(--g-bubble);color:var(--text-2);font-size:1rem;line-height:1.35;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:transform 160ms var(--ease-out),opacity 160ms ease}
+.qpill:active{transform:scale(.97);opacity:.7}
+.qpill.full{white-space:pre-wrap;overflow-wrap:anywhere;max-height:12rem;overflow-y:auto}
+.qm{position:fixed;inset:0;z-index:20}
+.qm .cm-menu{position:absolute;right:1rem;transform-origin:bottom right;opacity:0;transform:scale(.96);transition:opacity 160ms var(--ease-out),transform 160ms var(--ease-out)}
+.qm.on .cm-menu{opacity:1;transform:none}
+.qm .cm-menu button:first-child .ic{transform:none}
+@media (prefers-reduced-motion:reduce){.qm .cm-menu{transform:none}}
 </style>
 </head>
 <body data-tab="chat">
@@ -523,6 +533,7 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
   <section class="view" id="view" aria-labelledby="vTitle" hidden><div id="vBody"></div></section>
 
   <form class="composer" id="form">
+    <div class="queue" id="queue" aria-label="Warteschlange"></div>
     <div class="above" id="dict"></div>
     <div class="above" id="above"></div>
     <div class="box">
@@ -601,7 +612,7 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
     <button class="opt" id="bkLoad"><svg class="ic lead"><use href="#sf-square-and-arrow-down"/></svg><span><strong>Backup laden</strong><small>Fehlende Chats und Unterlagen ergänzen</small></span></button>
   </div>
   <input type="file" id="bkFile" accept="application/json,.json" hidden>
-  <p class="foot">Version 53 · Fragen und Unterlagen gehen an OpenRouter</p>
+  <p class="foot">Version 54 · Fragen und Unterlagen gehen an OpenRouter</p>
 </div>
 
 <div class="sheet" id="psheet" role="dialog" aria-labelledby="pTitle">
@@ -1289,6 +1300,72 @@ const TEXTS = "aql.drafts";
 let texts = {}; try { texts = JSON.parse(store.get(TEXTS) || "{}") || {}; } catch {}
 const textKey = () => (cur ? cur.id : "new");
 function keepTexts() { const k = Object.keys(texts); for (const x of k.slice(0, Math.max(0, k.length - 40))) delete texts[x]; store.set(TEXTS, JSON.stringify(texts)); }
+/* Warteschlange: Was du schreibst, während Aql antwortet, wartet über dem Eingabefeld und geht danach von selbst los.
+   Jede Nachricht behält Modell und Aufwand von dem Moment, in dem du sie abgeschickt hast. Stopp oder Fehler halten die Schlange an. */
+const queues = new Map(Object.entries((() => { try { return JSON.parse(store.get("aql.queue") || "{}"); } catch { return {}; } })()));
+const keepQueue = () => { for (const [k, l] of queues) if (!l.items?.length) queues.delete(k); store.set("aql.queue", JSON.stringify(Object.fromEntries(queues))); };
+const qOf = (c) => (c && queues.get(c.id)) || null;
+function renderQueue() {
+  const box = $("queue"), list = qOf(cur);
+  box.replaceChildren(...(list?.items || []).map((it) => {
+    const b = el("button.qpill", { type: "button", "aria-label": `Wartet: ${it.q}`, text: it.q });
+    b.addEventListener("click", () => queueMenu(it, b));
+    return b;
+  }));
+}
+function enqueue(q) {
+  if (!cur) return;
+  const list = queues.get(cur.id) || { items: [] };
+  list.items.push({ id: Date.now().toString(36), q, cfg: { choice, think, effort, web } });
+  queues.set(cur.id, list); keepQueue();
+  input.value = ""; input.style.height = "auto"; saveText(); syncOpen(); markSend();
+  renderQueue(); toBottom(true);
+}
+function unqueue(c, it) {
+  const list = qOf(c); if (!list) return;
+  list.items = list.items.filter((x) => x !== it); keepQueue(); renderQueue();
+}
+/* Nächste wartende Nachricht senden, sobald dieser Chat sichtbar und frei ist */
+function drain(c) {
+  const list = qOf(c);
+  if (!list?.items.length || cur !== c || jobs.has(c) || (list.paused && !list.now)) return;
+  list.paused = false; list.now = false;
+  const it = list.items.shift(); keepQueue(); renderQueue();
+  onSubmit(null, it);
+}
+function queueMenu(it, pill) {
+  const c = cur, r = pill.getBoundingClientRect();
+  const layer = el("div.qm", { role: "presentation" }), menu = el("div.cm-menu", { role: "menu" });
+  menu.style.bottom = `${innerHeight - r.top + 8}px`;
+  const shut = () => { layer.classList.remove("on"); setTimeout(() => layer.remove(), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 160); };
+  const item = (ic, label, fn) => { const b = el("button", { type: "button", role: "menuitem" }); b.innerHTML = `${icon(ic)}<span></span>`; b.lastChild.textContent = label; b.addEventListener("click", () => { shut(); fn(); }); return b; };
+  const full = pill.classList.contains("full");
+  menu.append(
+    item("text-bubble", full ? "Nachricht einklappen" : "Vollständige Nachricht anzeigen", () => pill.classList.toggle("full")),
+    item("arrow-up", "Jetzt senden", () => {
+      const list = qOf(c); if (!list) return;
+      list.items = [it, ...list.items.filter((x) => x !== it)]; list.now = true; keepQueue(); renderQueue();
+      if (jobs.has(c)) jobs.get(c).abort.abort(); else drain(c);
+    }),
+    item("xmark", "Senden rückgängig machen", () => {
+      unqueue(c, it);
+      input.value = input.value.trim() ? `${input.value}\n${it.q}` : it.q;
+      input.style.height = "auto"; input.style.height = `${input.scrollHeight}px`; saveText(); syncOpen(); markSend(); input.focus();
+    }),
+    item("document-on-document", "Kopieren", () => copyText(it.q)),
+  );
+  layer.append(menu);
+  layer.addEventListener("click", (e) => { if (e.target === layer) shut(); });
+  document.body.append(layer);
+  requestAnimationFrame(() => layer.classList.add("on"));
+}
+/* Sendeknopf: läuft eine Antwort und steht Text im Feld, reiht der Pfeil ein; sonst stoppt er */
+function markSend() {
+  const stop = busy && !input.value.trim();
+  send.classList.toggle("stop", stop);
+  send.setAttribute("aria-label", stop ? "Stopp" : busy ? "In die Warteschlange" : "Senden");
+}
+input.addEventListener("input", markSend);
 function saveText() {
   if (isTemp()) return;                                  /* Inkognito: nichts wird festgehalten */
   const k = textKey(); if (input.value.trim()) texts[k] = input.value; else delete texts[k];
@@ -1297,7 +1374,8 @@ function saveText() {
 function loadText() {
   input.value = isTemp() ? "" : texts[textKey()] || "";
   input.style.height = "auto"; input.style.height = `${input.scrollHeight}px`;
-  syncOpen(); coach?.render();
+  syncOpen(); coach?.render(); renderQueue();
+  setTimeout(() => cur && drain(cur), 0);
 }
 let textTimer = 0;
 input.addEventListener("input", () => { clearTimeout(textTimer); textTimer = setTimeout(saveText, 300); });
@@ -1316,8 +1394,7 @@ input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey 
 const jobs = new Map();              /* Chat → laufende Antwort */
 function setBusy() {
   busy = !!cur && jobs.has(cur);
-  send.classList.toggle("stop", busy);
-  send.setAttribute("aria-label", busy ? "Stopp" : "Senden");
+  markSend();
   syncSend(); keepAwake();
 }
 /* Solange etwas läuft, bleibt der Bildschirm an: Sperren würde die Verbindung kappen */
@@ -1331,13 +1408,22 @@ async function keepAwake() {
   } catch { wake = null; }
 }
 
-$("form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  if (dictation.recording()) { dictation.finish(true); return; }   /* der orange Pfeil beendet die Aufnahme und sendet das Abgeschriebene */
-  if (busy) { jobs.get(cur)?.abort.abort(); return; }
+$("form").addEventListener("submit", (e) => onSubmit(e));
+/* item: eine Nachricht aus der Warteschlange (Text und Einstellungen von damals); sonst gilt das Eingabefeld */
+async function onSubmit(e, item = null) {
+  e?.preventDefault();
+  if (!item) {
+    if (dictation.recording()) { dictation.finish(true); return; }   /* der orange Pfeil beendet die Aufnahme und sendet das Abgeschriebene */
+    if (busy) {
+      const t = input.value.trim();
+      if (t) enqueue(t);
+      else { const l = qOf(cur); if (l) { l.paused = true; keepQueue(); } jobs.get(cur)?.abort.abort(); }
+      return;
+    }
+  }
   await ready;
-  if (busy) return;
-  let q = input.value.trim();
+  if (busy) { if (item) { const l = qOf(cur); l?.items.unshift(item); keepQueue(); renderQueue(); } return; }
+  let q = item ? item.q : input.value.trim();
   const started = skills.get(ctx().skill);
   if (!q && started && !cur && ctx().files.length) q = started.opener || `Starte den Skill „${started.name}“.`;
   if (!q) return;
@@ -1358,9 +1444,10 @@ $("form").addEventListener("submit", async (e) => {
     if (!temp) chats.unshift(here);
     draft = { files: [] };
   }
-  delete here.error; delete here.unread; delete texts[here.id]; delete texts.new; keepTexts();
-  const incog = !!here.temp, cfg = { choice, think, effort, web };   /* gilt für diese Antwort, auch wenn du danach umstellst */
-  input.value = ""; input.style.height = "auto";
+  delete here.error; delete here.unread;
+  if (!item) { delete texts[here.id]; delete texts.new; keepTexts(); }
+  const incog = !!here.temp, cfg = item?.cfg || { choice, think, effort, web };   /* gilt für diese Antwort, auch wenn du danach umstellst */
+  if (!item) { input.value = ""; input.style.height = "auto"; }
   renderList(); markTemp();
   coach.render();
   stopSpeaking();
@@ -1373,7 +1460,7 @@ $("form").addEventListener("submit", async (e) => {
   const job = { chat: here, bot, abort: new AbortController(), hidden: false };
   jobs.set(here, job); setBusy();
   persist(here);
-  let out = "", reas = "", tThink = 0, cut = false, compacted = null, saved = performance.now();
+  let out = "", reas = "", tThink = 0, cut = false, compacted = null, saved = performance.now(), clean = false;
   const sources = new Map(), totals = {}, loadedNow = [], memos = [], pdfs = [];
   let searched = false;
   const t0 = performance.now(); let first = 0;
@@ -1431,7 +1518,7 @@ $("form").addEventListener("submit", async (e) => {
     if (!out.trim() && pdfs.length) out = "Das PDF liegt bereit.";
     if (!out.trim() && memos.length) out = "Dazu habe ich einen Vorschlag:";
     if (!out.trim()) throw new Error("Das Modell hat nichts geantwortet. Anderes Modell versuchen.");
-    done({});
+    done({}); clean = true;
   } catch (err) {
     const stopped = err?.name === "AbortError" || job.abort.signal.aborted;
     if (stopped) done({ stopped: true });
@@ -1439,8 +1526,10 @@ $("form").addEventListener("submit", async (e) => {
     else fail(job, answer, q, err);
   } finally {
     jobs.delete(here); setBusy();
+    const l = qOf(here); if (l && !clean && !l.now) { l.paused = true; keepQueue(); }
+    setTimeout(() => drain(here), 0);
   }
-});
+}
 
 /* Frage und unfertige Antwort wieder entfernen; die Frage steht danach wieder im Eingabefeld des Chats */
 function giveUp(job, answer, q) {
