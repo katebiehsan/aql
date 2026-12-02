@@ -78,7 +78,7 @@ button,[role="button"]{touch-action:manipulation;user-select:none;-webkit-user-s
 .cm-menu .ic{flex:none;width:1.5rem;height:1.5rem;--ic-b:1}
 .cm-menu .danger{color:var(--red)}
 .cm-menu button:first-child:not(:has([href="#sf-pin-slash"])) .ic{transform:rotate(45deg)}
-.cm-menu button:has([href="#sf-circlebadge-fill"]) .ic{width:.75rem;height:.75rem;margin:0 .375rem;color:var(--blue)}
+.cm-menu button:has([href="#sf-circlebadge-fill"]) .ic{width:.75rem;height:.75rem;margin:0 .375rem;color:var(--label)}
 .cm-menu hr{height:1px;margin:.5rem 1.5rem;border:0;background:rgba(255,255,255,.12)}
 @starting-style{.cm{opacity:0}.cm-card,.cm-menu{transform:scale(.97)}}
 @media (prefers-reduced-motion:reduce){.cm-card,.cm-menu{transition:none}}
@@ -120,7 +120,7 @@ body.temp .temp-note{display:block}
 #tempBtn{color:var(--label);transition:transform 160ms var(--ease-out),opacity 160ms ease,color 160ms ease}
 #tempBtn[aria-pressed="true"]{color:var(--mark)}
 #tempBtn[aria-pressed="true"] .ic{--ic-b:3}
-.d-dot{flex:none;width:.625rem;height:.625rem;margin:0 .375rem 0 auto;border-radius:50%;background:var(--blue)}
+.d-dot{flex:none;width:.625rem;height:.625rem;margin:0 .375rem 0 auto;border-radius:50%;background:var(--label)}
 .opt .vr{margin-left:auto;display:flex;align-items:center;gap:.5rem;font-style:normal;color:var(--text-2)}
 .pill{font:500 .8125rem/1 var(--sans);padding:.375rem .625rem;border-radius:.75rem;background:var(--g-btn);color:var(--label)}
 .msg.info .meta{margin-top:0}
@@ -207,13 +207,14 @@ textarea::placeholder{color:var(--hint);white-space:nowrap;overflow:hidden;text-
 .box.open .crow .mic{grid-area:mic;margin-inline:0}
 .box.open .send{grid-area:send}
 @media (max-width:359px){.crow{gap:.125rem}#input{padding-inline:.125rem;font-size:1rem}}
-.send{width:2.75rem;height:2.75rem;flex:none;border-radius:50%;background:var(--ink);color:#151515;display:grid;place-items:center;transition:transform 160ms var(--ease-out),opacity 160ms ease}
+.send{position:relative;width:2.75rem;height:2.75rem;flex:none;border-radius:50%;background:var(--ink);color:#151515;display:grid;place-items:center;transition:transform 160ms var(--ease-out),opacity 160ms ease}
 .send:active{transform:scale(.97)}
 .send:disabled{opacity:.3}
-.send .ic{width:1.125rem;height:1.125rem;--ic-b:3}
-.send .ic.stop{display:none;width:.875rem;height:.875rem;--ic-b:0}
-.send.stop .ic.up{display:none}
-.send.stop .ic.stop{display:block}
+.send .ic{position:absolute;inset:0;margin:auto;width:1.125rem;height:1.125rem;--ic-b:3;transition:opacity 160ms ease,transform 160ms var(--ease-out),filter 160ms ease}
+.send .ic.stop{width:.875rem;height:.875rem;--ic-b:0;opacity:0;transform:scale(.25);filter:blur(4px)}
+.send.stop .ic.up{opacity:0;transform:scale(.25);filter:blur(4px)}
+.send.stop .ic.stop{opacity:1;transform:none;filter:none}
+@media (prefers-reduced-motion:reduce){.send .ic{transition:opacity 100ms ease;transform:none!important;filter:none!important}}
 
 /* Einstellungen-Sheet */
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.56);opacity:0;pointer-events:none;transition:opacity 250ms var(--ease-out);z-index:10}
@@ -543,7 +544,7 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
     <button class="opt" id="bkLoad"><svg class="ic lead"><use href="#sf-square-and-arrow-down"/></svg><span><strong>Backup laden</strong><small>Fehlende Chats und Unterlagen ergänzen</small></span></button>
   </div>
   <input type="file" id="bkFile" accept="application/json,.json" hidden>
-  <p class="foot">Version 39 · Fragen und Unterlagen gehen an OpenRouter</p>
+  <p class="foot">Version 40 · Fragen und Unterlagen gehen an OpenRouter</p>
 </div>
 
 <div class="sheet" id="psheet" role="dialog" aria-labelledby="pTitle">
