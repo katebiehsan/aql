@@ -21,7 +21,7 @@
   --ink:#f9f9f7;--mark:#e8e3d8;--label:#c2c2b7;--text-2:#969591;--hint:#96958f;--line:rgba(255,255,255,.08);--sheet:rgba(44,44,43,.3);
   /* Glas: helle Überlagerung, ergibt über --page genau #333333, auf dem Glas #454545, Blase #2c2c2a */
   --g-field:rgba(255,255,255,.128);--g-circle:rgba(255,255,255,.128);--g-btn:rgba(255,255,255,.085);--g-bubble:rgba(255,255,235,.102);
-  --rim:0 0 0 .5px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.22),0 2px 12px rgba(0,0,0,.12);--blur:blur(14px) saturate(1.8);
+  --rim:0 0 0 .5px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.22),0 2px 12px rgba(0,0,0,.12);--blur:blur(20px) saturate(1.8);
   --err:#ff9ea1;--err-bg:#2d0607;--err-line:#4d0408;
   --code-bg:#1e1f22;--code:#bcbec4;
   --ease-out:cubic-bezier(0.23,1,0.32,1);
@@ -118,7 +118,8 @@ body.drawer-open .main::after{opacity:.6;pointer-events:auto}
 .menu button:active{background:var(--press)}
 .menu button:disabled{opacity:.3}
 
-.chat{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:calc(env(safe-area-inset-top,0px) + 4.5rem) var(--pad) calc(var(--ch,4.5rem) + env(safe-area-inset-bottom,0px) + 1.5rem);display:flex;flex-direction:column;gap:1.5rem}
+.chat{-webkit-mask-image:linear-gradient(to bottom,transparent calc(env(safe-area-inset-top,0px) + .25rem),#000 calc(env(safe-area-inset-top,0px) + 3.25rem));mask-image:linear-gradient(to bottom,transparent calc(env(safe-area-inset-top,0px) + .25rem),#000 calc(env(safe-area-inset-top,0px) + 3.25rem));flex:1;overflow-y:auto;overscroll-behavior:contain;padding:calc(env(safe-area-inset-top,0px) + 4.5rem) var(--pad) calc(var(--ch,4.5rem) + env(safe-area-inset-bottom,0px) + 1.5rem);display:flex;flex-direction:column;gap:1.5rem}
+@media (prefers-reduced-transparency:reduce){:root{--blur:none;--g-field:#333333;--g-circle:#333333;--g-btn:#454545;--g-bubble:#2c2c2a}}
 .empty{margin:auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:.5rem;padding-bottom:2rem}
 .empty svg{width:4.5rem;height:4.5rem;fill:var(--mark);overflow:visible}
 .empty b{font:500 2.125rem/1.2 var(--serif);letter-spacing:-.01em}
@@ -566,7 +567,7 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
   <div class="seg">
     <button class="opt" id="ttsBtn" role="switch" aria-checked="false"><svg class="ic lead"><use href="#sf-speaker-wave-2"/></svg><span><strong>Natürliche Stimme</strong><small>Vorlesen mit Cloud-Stimme · ca. 1,5 ct je 1.000 Zeichen</small></span><i class="sw"></i></button>
   </div>
-  <p class="foot">Aus liest die Stimme des iPhones vor, kostenlos. Besser klingt sie mit einer Premium-Stimme: iOS-Einstellungen › Bedienungshilfen › Gesprochene Inhalte › Stimmen › Deutsch.</p>
+  <p class="foot" id="voiceInfo">Aus liest die Stimme des iPhones vor, kostenlos. Premium-Stimmen: iOS-Einstellungen › Bedienungshilfen › Gesprochene Inhalte › Stimmen › Deutsch.</p>
   <h2 class="h2k">Guthaben</h2>
   <div class="seg">
     <div class="opt stat"><svg class="ic lead"><use href="#sf-creditcard"/></svg><span><strong>Übrig</strong><small id="crLeftSub">–</small></span><b id="crLeft">–</b></div>
@@ -587,7 +588,7 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
     <button class="opt" id="bkLoad"><svg class="ic lead"><use href="#sf-square-and-arrow-down"/></svg><span><strong>Backup laden</strong><small>Fehlende Chats und Unterlagen ergänzen</small></span></button>
   </div>
   <input type="file" id="bkFile" accept="application/json,.json" hidden>
-  <p class="foot">Version 45 · Fragen und Unterlagen gehen an OpenRouter</p>
+  <p class="foot">Version 46 · Fragen und Unterlagen gehen an OpenRouter</p>
 </div>
 
 <div class="sheet" id="psheet" role="dialog" aria-labelledby="pTitle">
@@ -657,7 +658,7 @@ import { createTabs } from "./views.js";
 import { createArtifacts, copyText } from "./artifacts.js";
 import { createMemory, memoCard } from "./memory.js";
 import { searchTool } from "./chatsearch.js";
-import { canSpeak, toggleSpeak, stopSpeaking, createDictation, configureSpeech } from "./voice.js";
+import { canSpeak, toggleSpeak, stopSpeaking, createDictation, configureSpeech, voiceInfo } from "./voice.js";
 import { pdfJob, pdfTool } from "./pdf.js";
 import { createChatMenu } from "./chatmenu.js";
 const API = "https://openrouter.ai/api/v1/chat/completions";
@@ -869,7 +870,7 @@ function keyState() {
   $("keyState").textContent = k ? `Gespeichert (endet auf ${k.slice(-4)}). Bleibt nur auf diesem Gerät.` : "Noch kein Schlüssel. Er bleibt nur auf diesem Gerät.";
   $("keyDel").disabled = !k;
 }
-function setSheet(on) { if (on) { setFileSheet(false); closePage(); sheet.scrollTop = 0; } document.body.classList.toggle("sheet-open", on); if (on) { setDrawer(false); keyState(); bkState(); creditState(); } }
+function setSheet(on) { if (on) { setFileSheet(false); closePage(); sheet.scrollTop = 0; } document.body.classList.toggle("sheet-open", on); if (on) { setDrawer(false); keyState(); bkState(); creditState(); voiceState(); } }
 /* Guthaben: nur beim Öffnen der Einstellungen abrufen; eine ältere Antwort überschreibt nie eine neuere */
 let creditRun = 0;
 async function creditState() {
@@ -983,7 +984,8 @@ function markThink() {
 $("webBtn").addEventListener("click", () => { web = !web; store.set("aql.web", web ? "1" : "0"); markThink(); });
 let natural = store.get("aql.tts") === "1";    /* natürliche Stimme über OpenRouter */
 const markVoice = () => $("ttsBtn").setAttribute("aria-checked", String(natural));
-$("ttsBtn").addEventListener("click", () => { natural = !natural; store.set("aql.tts", natural ? "1" : "0"); markVoice(); stopSpeaking(); });
+const voiceState = () => { $("voiceInfo").textContent = natural ? "Die Cloud-Stimme liest vor. Aus: Stimme des iPhones." : `${voiceInfo()} Einstellungen › Bedienungshilfen › Gesprochene Inhalte › Stimmen › Deutsch.`; };
+$("ttsBtn").addEventListener("click", () => { natural = !natural; store.set("aql.tts", natural ? "1" : "0"); markVoice(); voiceState(); stopSpeaking(); });
 configureSpeech({ cloud: () => natural, key: getKey, onError: (t) => warn(t) });
 markVoice();
 markThink();

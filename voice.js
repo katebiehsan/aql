@@ -56,10 +56,22 @@ export function stopSpeaking() {
   speechSynthesis.cancel();
   was.onState(false);
 }
+/* Beste installierte deutsche Stimme: Premium vor Erweitert vor Standard. Siri-Stimmen gibt iOS an Web-Apps nicht heraus. */
+const tier = (v) => (/premium/i.test(`${v.name} ${v.voiceURI}`) ? 3 : /enhanced|erweitert/i.test(`${v.name} ${v.voiceURI}`) ? 2 : /compact|kompakt/i.test(v.voiceURI) ? 0 : 1);
 function germanVoice() {
   const de = speechSynthesis.getVoices().filter((v) => /^de([-_]|$)/i.test(v.lang));
-  return de.find((v) => /premium|enhanced|erweitert/i.test(`${v.name} ${v.voiceURI}`)) || de.find((v) => /de[-_]DE/i.test(v.lang) && v.default) || de.find((v) => /de[-_]DE/i.test(v.lang)) || de[0] || null;
+  const rank = (v) => tier(v) * 4 + (/de[-_]DE/i.test(v.lang) ? 2 : 0) + (v.default ? 1 : 0);
+  return de.sort((a, b) => rank(b) - rank(a))[0] || null;
 }
+/* Für die Einstellungen: welche Stimme Aql auf dem Gerät nimmt */
+export function voiceInfo() {
+  if (!canSpeak()) return "Dieses Gerät liest nicht vor.";
+  const v = germanVoice();
+  if (!v) return "Noch keine deutsche Stimme gefunden.";
+  const name = v.name.replace(/\s*\((Premium|Erweitert|Enhanced|Compact|Kompakt)\)/i, "");
+  return tier(v) >= 2 ? `Aktuelle Stimme: ${name} (${tier(v) === 3 ? "Premium" : "Erweitert"})` : `Aktuelle Stimme: ${name} (Standard). Für besseren Klang eine Premium-Stimme laden.`;
+}
+
 /* Ein Tipp startet, der nächste auf denselben Knopf stoppt */
 export function toggleSpeak(id, text, onState) {
   const same = reading?.id === id;
@@ -140,9 +152,11 @@ const base64 = (blob) => new Promise((ok, fail) => {
   r.onerror = () => fail(r.error);
   r.readAsDataURL(blob);
 });
-/* Apples Spracherkennung: in Safari da, in Home-Bildschirm-Apps oft gesperrt. Scheitert sie einmal, merkt sich Aql das und nimmt danach mit Whisper auf. */
+/* Apples Spracherkennung: nur im Safari-Tab. Scheitert sie einmal, merkt sich Aql das und nimmt danach mit Whisper auf. */
 const APPLE_FLAG = "aql.dictApple";
 const SR = () => window.SpeechRecognition || window.webkitSpeechRecognition;
+/* Als Home-Bildschirm-App liefert Apples Erkennung auf dem iPhone keinen Text: dort gleich Whisper */
+const standalone = () => navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
 const appleBroken = () => { try { return localStorage.getItem(APPLE_FLAG) === "off"; } catch { return false; } };
 const markAppleBroken = () => { try { localStorage.setItem(APPLE_FLAG, "off"); } catch {} };
 const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -259,7 +273,7 @@ export function createDictation(app) {
   }
 
   async function start() {
-    if (SR() && !appleBroken()) { startApple(); return; }
+    if (SR() && !appleBroken() && !standalone()) { startApple(); return; }
     if (!app.key()) { app.needKey(); return; }
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { fail("Diktieren geht in diesem Browser nicht. Nutze das Mikrofon der Tastatur."); return; }
     stopSpeaking();
