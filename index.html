@@ -473,8 +473,7 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
   <button class="circle hb" id="menuBtn" aria-label="Chats"><svg class="ic"><use href="#sf-menu"/></svg></button>
   <div class="hp">
     <button id="tempBtn" type="button" aria-label="Inkognito-Chat" aria-pressed="false"><svg class="gh a" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 20.5V11a6.5 6.5 0 0 1 13 0v9.5l-2.2-1.9-2.1 1.9-2.2-1.9-2.2 1.9-2.1-1.9z"/><circle class="eye" cx="9.6" cy="11" r="1.1"/><circle class="eye" cx="14.4" cy="11" r="1.1"/></svg><svg class="gh b" viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M5.5 20.5V11a6.5 6.5 0 0 1 13 0v9.5l-2.2-1.9-2.1 1.9-2.2-1.9-2.2 1.9-2.1-1.9z"/><path class="lid" d="M8.3 11.2q1.3 1.2 2.6 0M13.1 11.2q1.3 1.2 2.6 0"/></svg></button>
-    <button id="newChat" aria-label="Neuer Chat"><svg class="ic"><use href="#sf-square-and-pencil"/></svg></button>
-    <button id="moreBtn" aria-label="Mehr"><svg class="ic"><use href="#sf-ellipsis"/></svg></button>
+    <button id="moreBtn" aria-label="Mehr" hidden><svg class="ic"><use href="#sf-ellipsis"/></svg></button>
   </div>
   <div class="menu" id="menu"><button id="squeeze"><svg class="ic"><use href="#sf-arrow-down-right-and-arrow-up-left"/></svg>Verlauf verdichten</button><button id="makeSkill"><svg class="ic"><use href="#sf-puzzlepiece-extension"/></svg>Skill daraus machen</button><button id="delChat" class="danger"><svg class="ic"><use href="#sf-trash"/></svg>Löschen</button></div>
 
@@ -563,7 +562,7 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
     <button class="opt" id="bkLoad"><svg class="ic lead"><use href="#sf-square-and-arrow-down"/></svg><span><strong>Backup laden</strong><small>Fehlende Chats und Unterlagen ergänzen</small></span></button>
   </div>
   <input type="file" id="bkFile" accept="application/json,.json" hidden>
-  <p class="foot">Version 42 · Fragen und Unterlagen gehen an OpenRouter</p>
+  <p class="foot">Version 43 · Fragen und Unterlagen gehen an OpenRouter</p>
 </div>
 
 <div class="sheet" id="psheet" role="dialog" aria-labelledby="pTitle">
@@ -706,6 +705,8 @@ function markTemp() {
   b.setAttribute("aria-label", on ? "Inkognito-Chat ist an" : "Inkognito-Chat");
   b.hidden = !!cur && !cur.temp;
   b.disabled = !!cur;                       /* nach der ersten Nachricht ist der Zustand fest: weder an- noch ausschalten */
+  $("moreBtn").hidden = !cur;               /* das Menü wirkt nur auf einen bestehenden Chat: auf der Startseite bleibt oben rechts nur der Geist */
+  if (!cur) setMenu(false);
   markThink();
 }
 /* Wer einen Inkognito-Chat verlässt, nimmt seine Dateien mit: sie bleiben nur liegen, wenn sie sonst noch gebraucht werden */
@@ -764,7 +765,6 @@ function newChat() {
   setDrawer(false); renderList(); renderFiles();
   leave(prev); markTemp(); setBusy(); loadText();
 }
-$("newChat").addEventListener("click", newChat);
 $("dNew").addEventListener("click", newChat);
 function removeChat(c) {
   if (jobs.has(c)) return;
