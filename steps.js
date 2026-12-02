@@ -65,6 +65,6 @@ export function toolLabel(name) {
     pdf_erstellen: "Erstellt PDF",
     formular_erstellen: "Erstellt Formular",
     chats_durchsuchen: "Durchsucht alte Chats",
-    merken: "Merkt sich etwas",
+    merken: "Merkt sich etwas", widget_regeln: "Liest die Widget-Regeln",
   })[name] || "Nutzt ein Werkzeug";
 }

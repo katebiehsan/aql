@@ -9,6 +9,8 @@ URL = "http://localhost:8125/index.html"
 
 FAKE = r"""
 (() => {
+  if (window.top !== window) return;   // nur die App selbst, nicht Widgets
+  localStorage.setItem('aql.key','sk-or-test'); localStorage.setItem('aql.think','0');
   const real = window.fetch;
   window.__calls = [];
   window.__plan = [];           // je Aufruf: {status, chunks:[delta...], finish, gap}
@@ -56,7 +58,7 @@ async def main():
         async with async_playwright() as p:
             b = await p.chromium.launch()
             ctx = await b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
-            await ctx.add_init_script(FAKE + "localStorage.setItem('aql.key','sk-or-test');localStorage.setItem('aql.think','0');")
+            await ctx.add_init_script(FAKE)
             pg = await ctx.new_page(); errs = []
             pg.on("pageerror", lambda e: errs.append(str(e)[:300]))
             pg.on("console", lambda m: m.type == "error" and errs.append(m.text[:200]))
@@ -108,12 +110,40 @@ async def main():
             sysmsg = await pg.evaluate("window.__calls[window.__calls.length-1].messages[0].content")
             t.ok("speichere es von dir aus" in sysmsg and "Schon abgelehnt" not in sysmsg, "Prompt: selbst merken, keine Ablehnungsliste")
 
+            print("Widget im abgeschotteten Rahmen")
+            W = ("Hier zum Ausprobieren:\n\n```widget\n<p id=o>0</p><button id=b>Plus eins</button>\n<div style=\"height:180px\"></div>\n"
+                 "<script>let n=0;b.onclick=()=>{o.textContent=++n};fetch('https://example.com').then(()=>document.body.dataset.net='offen',()=>document.body.dataset.net='zu');"
+                 "try{parent.document.title}catch(e){document.body.dataset.aql='zu'}</script>\n```\n\nTipp auf den Knopf.")
+            await pg.evaluate("p => window.__plan.push(...p)", [
+                {"chunks": [{"tool_calls": [{"index": 0, "id": "w1", "function": {"name": "widget_regeln", "arguments": "{}"}}]}], "finish": "tool_calls"},
+                {"chunks": words(W, 2), "gap": 20}])
+            await send(pg, "Zeig mir einen Zähler"); 
+            wait_seen = False
+            for _ in range(120):
+                await pg.wait_for_timeout(25)
+                st = await pg.evaluate("[...document.querySelectorAll('.msg.bot')].pop()?.innerHTML.slice(-300)")
+                if "wdg-wait" in (st or ""): wait_seen = True; break
+            if not wait_seen: print("    zuletzt:", st)
+            t.ok(wait_seen, "während des Schreibens steht ein Platzhalter statt rohem Code")
+            await idle(pg); await pg.wait_for_timeout(800)
+            t.ok(await pg.evaluate("document.querySelectorAll('iframe.wdg').length") == 1, "ein Widget-Rahmen")
+            h = await pg.evaluate("parseInt(document.querySelector('iframe.wdg').style.height)")
+            t.ok(h and h > 200, f"Höhe passt sich an ({h}px)")
+            fr = [f for f in pg.frames if f != pg.main_frame][0]
+            await fr.click("#b"); await fr.click("#b")
+            t.ok(await fr.evaluate("o.textContent") == "2", "Knopf im Widget funktioniert")
+            t.ok(await fr.evaluate("document.body.dataset.net") == "zu", "kein Netz im Widget")
+            t.ok(await fr.evaluate("document.body.dataset.aql") == "zu", "kein Zugriff auf Aql")
+            sysmsg = await pg.evaluate("window.__calls[window.__calls.length-1].messages[0].content")
+            t.ok("widget_regeln" in sysmsg and "Regeln für Widgets" not in sysmsg, "Regeln nur bei Bedarf, nicht im System-Prompt")
+
             print("Neu laden")
             await pg.reload(); await pg.wait_for_timeout(3000)
             await pg.click("#menuBtn"); await pg.wait_for_timeout(500); await pg.click(".d-row"); await pg.wait_for_timeout(800)
             n = await pg.evaluate("document.querySelectorAll('.msg.bot').length")
-            t.ok(n == 4, f"alle vier Antworten sind wieder da ({n})")
+            t.ok(n == 5, f"alle fünf Antworten sind wieder da ({n})")
 
+            errs = [x for x in errs if "example.com" not in x]   # gewollt: Widget-Test prüft, dass Netz gesperrt ist
             t.ok(not errs, f"keine Konsolenfehler {errs}")
             await b.close()
     finally:
