@@ -143,7 +143,7 @@ export async function deliver(blob, name, second = false) {
   return "ok";
 }
 
-/* Ein PDF-Auftrag für einen Knopf: erster Tipp baut, dauert es zu lange fürs Teilen, wartet das fertige PDF auf den nächsten Tipp.
+/* Ein PDF-Auftrag für einen Knopf: erster Tipp baut das PDF und öffnet die Vorschau, weitere Tipps öffnen sie wieder.
    ui: { busy(on), ready(on), error(text) } */
 export function pdfJob(get) {
   let made = null, second = false, running = false;
@@ -151,9 +151,9 @@ export function pdfJob(get) {
     if (running) return;
     running = true;
     try {
-      if (!made) { const { title, text, form } = get(); ui.busy(true); made = { blob: form ? await buildForm(form) : await buildPdf(title, text), name: pdfName(title) }; ui.busy(false); }
-      const r = await deliver(made.blob, made.name, second);
-      second = r === "tap"; ui.ready(second);
+      if (!made) { const { title, text, form } = get(); ui.busy(true); made = { blob: form ? await buildForm(form) : await buildPdf(title, text), name: pdfName(title), title }; ui.busy(false); }
+      const { showPdf } = await import("./pdfview.js");  /* Vorschau; Teilen und Speichern über den Knopf darin */
+      showPdf(made.blob, made.name, made.title); ui.ready(false);
     } catch (e) { ui.busy(false); ui.error(e?.message || String(e)); }
     finally { running = false; }
   };

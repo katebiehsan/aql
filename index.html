@@ -434,6 +434,15 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
 .start .h{animation-delay:60ms}
 @keyframes ruhepuls{0%{transform:scale(1)}20%{transform:scale(1.11)}41%{transform:scale(.98)}61%{transform:scale(1.06)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.start path{animation:none}}
+.pv{position:fixed;inset:0;z-index:60;background:var(--page);opacity:0;transform:scale(.98);transition:opacity 200ms var(--ease-out),transform 200ms var(--ease-out)}
+.pv.on{opacity:1;transform:none}
+.pv-scroll{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y;padding:calc(var(--top,.5rem) + 3.75rem) .75rem calc(env(safe-area-inset-bottom,0px) + 1.5rem)}
+.pv-pages{width:100%}
+.pv-page{display:block;width:100%;height:auto;background:#fff;border-radius:.25rem;margin-bottom:.75rem}
+.pv-err{color:var(--text-2);text-align:center;padding:2rem 1rem}
+.pv-head{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:.75rem;padding:var(--top,.5rem) 1rem .75rem;background:linear-gradient(var(--page) 70%,transparent)}
+.pv-title{flex:1;min-width:0;text-align:center;font-weight:600;font-size:1.0625rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (prefers-reduced-motion:reduce){.pv{transform:none;transition:opacity 120ms linear}}
 </style>
 </head>
 <body data-tab="chat">
@@ -592,7 +601,7 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
     <button class="opt" id="bkLoad"><svg class="ic lead"><use href="#sf-square-and-arrow-down"/></svg><span><strong>Backup laden</strong><small>Fehlende Chats und Unterlagen ergänzen</small></span></button>
   </div>
   <input type="file" id="bkFile" accept="application/json,.json" hidden>
-  <p class="foot">Version 52 · Fragen und Unterlagen gehen an OpenRouter</p>
+  <p class="foot">Version 53 · Fragen und Unterlagen gehen an OpenRouter</p>
 </div>
 
 <div class="sheet" id="psheet" role="dialog" aria-labelledby="pTitle">
@@ -1147,7 +1156,7 @@ function pdfCard(p) {
   idle();
   b.addEventListener("click", () => run({
     busy: (on) => { b.disabled = on; if (on) set("text-document", "PDF wird erstellt …"); },
-    ready: (on) => (on ? set("square-and-arrow-up", "Fertig · tippen zum Speichern") : idle()),
+    ready: () => idle(),
     error: (t) => { idle(); warn(`PDF nicht erstellt: ${t}`); },
   }));
   return b;
@@ -1173,9 +1182,9 @@ function decorate(node, m, chatObj) {
     keep.setAttribute("aria-label", on ? "Gesichert, in Artefakte ansehen" : "In Artefakte sichern");
   };
   const makePdf = pdfJob(() => ({ title: pdfTitle(text(), chatObj.title), text: text() }));
-  const pdf = actionButton("square-and-arrow-down", "Als PDF speichern", (b) => makePdf({
+  const pdf = actionButton("text-document", "Als PDF ansehen", (b) => makePdf({
     busy: (on) => { b.disabled = on; },
-    ready: (on) => { b.setIcon(on ? "square-and-arrow-up" : "checkmark"); b.setAttribute("aria-label", on ? "PDF ist fertig, tippen zum Speichern" : "Als PDF speichern"); if (!on) setTimeout(() => b.setIcon("square-and-arrow-down"), 1500); },
+    ready: () => {},
     error: (t) => warn(`PDF nicht erstellt: ${t}`),
   }));
   row.append(copy, keep, pdf);
