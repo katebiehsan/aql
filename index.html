@@ -117,10 +117,18 @@ body.drawer-open .main::after{opacity:.6;pointer-events:auto}
 .temp-note{display:none}
 body.temp .temp-note{display:block}
 .hp button[hidden]{display:none}
-#tempBtn{color:var(--label);transition:transform 160ms var(--ease-out),opacity 160ms ease,color 160ms ease}
-#tempBtn[aria-pressed="true"]{color:var(--mark)}
+#tempBtn{position:relative;color:var(--label);transition:transform 160ms var(--ease-out),opacity 160ms ease,color 160ms ease,background-color 160ms ease}
+#tempBtn[aria-pressed="true"]{color:#151515;background:var(--mark)}
 #tempBtn:disabled{opacity:1;pointer-events:none}
-#tempBtn[aria-pressed="true"] .ic{--ic-b:3}
+/* Geist: aus = Kontur mit offenen Augen, an = gefüllt mit geschlossenen Augen */
+#tempBtn .gh{position:absolute;inset:0;margin:auto;width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:opacity 160ms ease,transform 200ms var(--ease-out),filter 160ms ease}
+#tempBtn .gh .eye{fill:currentColor;stroke:none}
+#tempBtn .gh .solid{fill:currentColor}
+#tempBtn .gh .lid{stroke:var(--mark);stroke-width:1.5}
+#tempBtn .gh.b{opacity:0;transform:scale(.25);filter:blur(4px)}
+#tempBtn[aria-pressed="true"] .gh.a{opacity:0;transform:scale(.25);filter:blur(4px)}
+#tempBtn[aria-pressed="true"] .gh.b{opacity:1;transform:none;filter:none}
+@media (prefers-reduced-motion:reduce){#tempBtn,#tempBtn .gh{transition-duration:0ms}}
 .d-dot{flex:none;width:.625rem;height:.625rem;margin:0 .375rem 0 auto;border-radius:50%;background:var(--label)}
 .opt .vr{margin-left:auto;display:flex;align-items:center;gap:.5rem;font-style:normal;color:var(--text-2)}
 .pill{font:500 .8125rem/1 var(--sans);padding:.375rem .625rem;border-radius:.75rem;background:var(--g-btn);color:var(--label)}
@@ -464,7 +472,7 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
   <div class="fade"></div>
   <button class="circle hb" id="menuBtn" aria-label="Chats"><svg class="ic"><use href="#sf-menu"/></svg></button>
   <div class="hp">
-    <button id="tempBtn" type="button" aria-label="Inkognito-Chat" aria-pressed="false"><svg class="ic"><use href="#sf-eye-slash"/></svg></button>
+    <button id="tempBtn" type="button" aria-label="Inkognito-Chat" aria-pressed="false"><svg class="gh a" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 20.5V11a6.5 6.5 0 0 1 13 0v9.5l-2.2-1.9-2.1 1.9-2.2-1.9-2.2 1.9-2.1-1.9z"/><circle class="eye" cx="9.6" cy="11" r="1.1"/><circle class="eye" cx="14.4" cy="11" r="1.1"/></svg><svg class="gh b" viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M5.5 20.5V11a6.5 6.5 0 0 1 13 0v9.5l-2.2-1.9-2.1 1.9-2.2-1.9-2.2 1.9-2.1-1.9z"/><path class="lid" d="M8.3 11.2q1.3 1.2 2.6 0M13.1 11.2q1.3 1.2 2.6 0"/></svg></button>
     <button id="newChat" aria-label="Neuer Chat"><svg class="ic"><use href="#sf-square-and-pencil"/></svg></button>
     <button id="moreBtn" aria-label="Mehr"><svg class="ic"><use href="#sf-ellipsis"/></svg></button>
   </div>
@@ -555,7 +563,7 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
     <button class="opt" id="bkLoad"><svg class="ic lead"><use href="#sf-square-and-arrow-down"/></svg><span><strong>Backup laden</strong><small>Fehlende Chats und Unterlagen ergänzen</small></span></button>
   </div>
   <input type="file" id="bkFile" accept="application/json,.json" hidden>
-  <p class="foot">Version 41 · Fragen und Unterlagen gehen an OpenRouter</p>
+  <p class="foot">Version 42 · Fragen und Unterlagen gehen an OpenRouter</p>
 </div>
 
 <div class="sheet" id="psheet" role="dialog" aria-labelledby="pTitle">

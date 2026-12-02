@@ -106,31 +106,39 @@ export function createDictation(app) {
     try { audio?.close(); } catch {}
     audio = null; analyser = null;
   };
-  /* Punktreihe wie in Claude: ein Punkt pro Augenblick, die Reihe wächst von links; laut = höher */
+  /* Punktreihe wie in Claude: kleine Punkte, die Reihe wächst von links und läuft danach gleichmäßig nach links; Sprache lässt Striche wachsen */
   function showWave() {
     if (!canvas) return;
     levels = [];
-    const g = canvas.getContext("2d"), step = 7, buf = analyser ? new Uint8Array(analyser.fftSize) : null;
-    let last = 0;
+    const g = canvas.getContext("2d"), SPEED = 90, EVERY = 1000 / 15, DOT = 2.2, buf = analyser ? new Uint8Array(analyser.fftSize) : null;
+    let t0 = 0, last = 0, smooth = 0;
     const tick = (now) => {
       raf = requestAnimationFrame(tick);
       const dpr = devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
       if (!w || !h) return;
+      if (!t0) { t0 = now; last = now - EVERY; }
       if (canvas.width !== Math.round(w * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
-      if (now - last >= 90) {
-        last = now;
+      if (now - last >= EVERY) {
+        last = now - last > 4 * EVERY ? now : last + EVERY;
         let v = 0;
-        if (analyser) { analyser.getByteTimeDomainData(buf); let sum = 0; for (const b of buf) { const d = (b - 128) / 128; sum += d * d; } v = Math.min(1, Math.sqrt(sum / buf.length) * 4); }
-        levels.push(v);
-        const cap = Math.max(1, Math.floor((w - 3) / step) + 1);
-        while (levels.length > cap) levels.shift();
+        if (analyser) {
+          analyser.getByteTimeDomainData(buf);
+          let sum = 0; for (const b of buf) { const d = (b - 128) / 128; sum += d * d; }
+          v = Math.max(0, Math.min(1, (Math.sqrt(sum / buf.length) - 0.012) / 0.14)) ** 0.7;   /* Rauschen bleibt ein Punkt */
+        }
+        smooth = v > smooth ? v : smooth * 0.8 + v * 0.2;                                       /* schnell hoch, langsam runter */
+        levels.push({ t: now, v: smooth });
       }
+      const edge = w - DOT, full = t0 + (edge / SPEED) * 1000;
+      const sc = (t) => Math.max(0, ((t - full) / 1000) * SPEED);                              /* wie weit die Reihe schon gelaufen ist */
+      const xOf = (s) => Math.min(((s.t - t0) / 1000) * SPEED, edge) - (sc(now) - sc(s.t));
+      while (levels.length && xOf(levels[0]) < -DOT) levels.shift();
       g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
-      levels.forEach((v, i) => {
-        const bh = 3 + v * (h - 6), x = i * step, y = (h - bh) / 2;
-        g.fillStyle = v > 0.08 ? "#c2c2b7" : "#969591";
-        g.beginPath(); if (g.roundRect) g.roundRect(x, y, 3, bh, 1.5); else g.rect(x, y, 3, bh); g.fill();
-      });
+      for (const s of levels) {
+        const bh = DOT + s.v * (h - DOT - 2), x = xOf(s), y = (h - bh) / 2;
+        g.fillStyle = s.v > 0.06 ? "rgba(232,227,216,.95)" : "rgba(194,194,183,.5)";
+        g.beginPath(); if (g.roundRect) g.roundRect(x, y, DOT, bh, DOT / 2); else g.rect(x, y, DOT, bh); g.fill();
+      }
     };
     raf = requestAnimationFrame(tick);
   }
