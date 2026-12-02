@@ -6,7 +6,7 @@ import { searchOn, toggleSearch } from "./chatsearch.js";
 
 export const LIMITS = { profil: 1375, notizen: 2200, wuensche: 1500 };
 const NAMES = { profil: "Profil", notizen: "Notizen", wuensche: "Präferenzen" };
-const REMEMBER = "aql.remember";
+const REMEMBER = "aql.remember", USE = "aql.memuse";
 const MAX_PROPOSALS = 3;
 /* Schlüssel, Passwörter, Konto- und Kartennummern gehören nie ins Gedächtnis */
 const SECRET = /sk-[a-z0-9_-]{12,}|\b(?:passwort|kennwort|password|pin)\s*(?:ist|:|=)\s*\S+|\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){3,7}|\b(?:\d[ -]?){13,19}\b/i;
@@ -26,6 +26,7 @@ export function createMemory() {
   }).catch(() => {});
 
   const on = () => { try { return localStorage.getItem(REMEMBER) !== "0"; } catch { return true; } };
+  const use = () => { try { return localStorage.getItem(USE) !== "0"; } catch { return true; } };
   async function write(keys) {
     await ready;
     if (!loaded) throw new Error("Speicher nicht erreichbar.");
@@ -56,6 +57,12 @@ export function createMemory() {
     await ready;
     status = foot(loaded ? "" : "Speicher nicht erreichbar. Bitte Aql neu öffnen.");
     status.setAttribute("aria-live", "polite");
+    const using = row({ lead: "person-text-rectangle", title: "Gedächtnis in Antworten nutzen", sub: "Präferenzen, Profil und Notizen gehen mit jeder Frage mit", onClick: () => {
+      try { localStorage.setItem(USE, use() ? "0" : "1"); } catch {}
+      using.setAttribute("aria-checked", String(use()));
+    } });
+    using.setAttribute("role", "switch"); using.setAttribute("aria-checked", String(use()));
+    using.append(el("i.sw"));
     const auto = row({ lead: "bookmark", title: "Merken vorschlagen", sub: "Aql fragt, bevor etwas gespeichert wird", onClick: () => {
       try { localStorage.setItem(REMEMBER, on() ? "0" : "1"); } catch {}
       auto.setAttribute("aria-checked", String(on()));
@@ -73,16 +80,16 @@ export function createMemory() {
       heading("Notizen"),
       ...editor("notizen", "Was Aql sich sonst merken soll.", 8),
       status,
-      group(auto, search),
+      group(using, auto, search),
       foot("Alles bleibt auf diesem Gerät und geht als Text mit deinen Fragen an OpenRouter. Je voller, desto teurer jede Frage."),
     ], { close: flush });
   }
 
   function prompt(rejected = []) {
     const out = [];
-    if (data.wuensche.trim()) out.push(`Wünsche des Nutzers an deine Antworten (gehen dem Standardstil vor, ein aktiver Skill geht ihnen vor):\n${data.wuensche.trim()}`);
+    if (use() && data.wuensche.trim()) out.push(`Wünsche des Nutzers an deine Antworten (gehen dem Standardstil vor, ein aktiver Skill geht ihnen vor):\n${data.wuensche.trim()}`);
     const known = [data.profil.trim() && `Über den Nutzer:\n${data.profil.trim()}`, data.notizen.trim() && `Notizen:\n${data.notizen.trim()}`].filter(Boolean);
-    if (known.length) out.push(`Gedächtnis, vom Nutzer bestätigt. Nutze es nur, wo es zur Frage passt.\n\n${known.join("\n\n")}`);
+    if (use() && known.length) out.push(`Gedächtnis, vom Nutzer bestätigt. Nutze es nur, wo es zur Frage passt.\n\n${known.join("\n\n")}`);
     if (loaded && on()) out.push([
       "Merken: Taucht in diesem Chat etwas Bleibendes auf, das dir in späteren Chats helfen würde, schlage es von dir aus mit dem Werkzeug merken vor. Warte nicht darauf, darum gebeten zu werden. Beantworte zuerst die Frage vollständig und rufe merken danach auf. Nur, wenn es sich wirklich lohnt; meistens gibt es nichts.",
       rejected.length ? `Schon abgelehnt, nicht erneut vorschlagen:\n${rejected.map((t) => `- ${t}`).join("\n")}` : "",

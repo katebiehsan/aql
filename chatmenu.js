@@ -4,7 +4,7 @@ import { el, icon, row, group, foot, field, openPage, closePage } from "./ui.js"
 
 const HOLD = 450, SLACK = 10, SHOWN = 6;
 
-/* app: { list, get(id), render(text) → HTML, busy(chat), pin(chat), unread(chat), rename(chat, titel), remove(chat),
+/* app: { list, get(id), render(text) → HTML, busy(chat), pin(chat), unread(chat), archive(chat), rename(chat, titel), remove(chat),
           projects() → Liste, setProject(chat, id | null), newProject() } */
 export function createChatMenu(app) {
   const { list } = app;
@@ -51,7 +51,8 @@ export function createChatMenu(app) {
     }, "danger");
     const busy = app.busy(c);
     del.disabled = busy;
-    const proj = item("square-stack", c.project && app.projects().some((p) => p.id === c.project) ? "Projekt ändern" : "Zu Projekt hinzufügen", () => { close(); assign(c); });
+    const arch = app.busy(c);
+    const proj = item("square-stack", c.project && app.projects().some((p) => p.id === c.project) ? "Modul ändern" : "Zu Modul hinzufügen", () => { close(); assign(c); });
     proj.disabled = busy;
     const menu = el("div.cm-menu", { role: "menu" },
       item(c.pinned ? "pin-slash" : "pin", c.pinned ? "Nicht mehr anpinnen" : "Anpinnen", () => { close(); app.pin(c); }),
@@ -59,6 +60,7 @@ export function createChatMenu(app) {
       item(c.unread ? "checkmark" : "circlebadge-fill", c.unread ? "Als gelesen markieren" : "Als ungelesen markieren", () => { close(); app.unread(c); }),
       item("pencil", "Umbenennen", () => { close(); rename(c); }),
       proj,
+      (() => { const b = item("archivebox", "Archivieren", () => { close(); app.archive(c); }); b.disabled = arch; return b; })(),
       el("hr"),
       del,
     );
@@ -85,12 +87,12 @@ export function createChatMenu(app) {
   function assign(c) {
     const all = app.projects(), now = all.find((p) => p.id === c.project);
     const pick = (id) => { app.setProject(c, id); closePage(); };
-    openPage("Projekt", [
+    openPage("Modul", [
       all.length ? group(...all.map((p) => row({ lead: "folder", title: p.name, check: p === now, pressed: p === now, onClick: () => (p === now ? closePage() : pick(p.id)) }))) : null,
-      all.length ? foot("Der Chat bekommt ab der nächsten Frage Anweisung und Zusammenfassungen des Projekts mit.") : foot("Noch kein Projekt."),
+      all.length ? foot("Der Chat bekommt ab der nächsten Frage Anweisung und Zusammenfassungen des Moduls mit.") : foot("Noch kein Modul."),
       group(
-        now ? row({ lead: "xmark", title: "Aus dem Projekt nehmen", onClick: () => pick(null) }) : null,
-        row({ lead: "plus", title: "Neues Projekt", cls: "act", onClick: () => app.newProject() }),
+        now ? row({ lead: "xmark", title: "Aus dem Modul nehmen", onClick: () => pick(null) }) : null,
+        row({ lead: "plus", title: "Neues Modul", cls: "act", onClick: () => app.newProject() }),
       ),
     ]);
   }
