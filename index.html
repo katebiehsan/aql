@@ -325,6 +325,7 @@ body.sheet-open #sheet,body.fsheet-open #fsheet,body.psheet-open #psheet{transfo
 :is(#sheet,#psheet,.view) .foot{padding:.5rem 1.25rem 0}
 .opt.stat{cursor:default}
 .opt.stat span{flex:1;min-width:0}
+:is(#sheet,#psheet,.view) .opt>.val,.opt .val{flex:none;margin-left:.5rem;color:var(--text-2);font-variant-numeric:tabular-nums;white-space:nowrap}
 .opt.stat b{flex:none;font-weight:400;color:var(--label);font-variant-numeric:tabular-nums;padding-right:.5rem}
 a.opt{color:inherit;text-decoration:none}
 a.opt span{flex:1;min-width:0}
@@ -604,14 +605,15 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
   <div class="shead" id="grab"><button type="button" class="circle" id="sheetX" aria-label="Schließen"><svg class="ic"><use href="#sf-xmark"/></svg></button><h2 id="sheetTitle">Einstellungen</h2></div>
   <h2>Modell</h2>
   <div class="seg">
-    <button class="opt" id="modelRow" type="button"><svg class="ic lead"><use href="#sf-slider-horizontal-3"/></svg><span><strong>Modellauswahl</strong><small id="modelSub">DeepSeek · Aufwand Aus</small></span><svg class="ic go"><use href="#sf-chevron-right"/></svg></button>
+    <button class="opt" id="modelRow" type="button"><svg class="ic lead"><use href="#sf-slider-horizontal-3"/></svg><span><strong>Modell</strong></span><span class="val" id="modelSub">DeepSeek · Aufwand Aus</span><svg class="ic go"><use href="#sf-chevron-right"/></svg></button>
     <button class="opt" id="webBtn" role="switch" aria-checked="false"><svg class="ic lead"><use href="#sf-globe"/></svg><span><strong>Websuche</strong><small>Sucht bei Bedarf im Netz · ca. 0,5 ct je Suche</small></span><i class="sw"></i></button>
   </div>
+  <h2 class="h2k">Bereiche</h2>
   <div class="seg" id="more">
-    <button class="opt" id="projectsBtn" type="button"><svg class="ic lead"><use href="#sf-square-stack"/></svg><span><strong>Projekte</strong><small>Vorlesungen mit Zusammenfassungen und PDFs</small></span><svg class="ic go"><use href="#sf-chevron-right"/></svg></button>
-    <button class="opt" id="skillsBtn" type="button"><svg class="ic lead"><use href="#sf-puzzlepiece-extension"/></svg><span><strong>Skills</strong><small>Anleitungen wie die Nachbereitung</small></span><svg class="ic go"><use href="#sf-chevron-right"/></svg></button>
-    <button class="opt" id="archiveBtn" type="button"><svg class="ic lead"><use href="#sf-archivebox"/></svg><span><strong>Archivierte Chats</strong><small>Zurückholen oder automatisch löschen</small></span><svg class="ic go"><use href="#sf-chevron-right"/></svg></button>
-    <button class="opt" id="memoryBtn" type="button"><svg class="ic lead"><use href="#sf-person-text-rectangle"/></svg><span><strong>Gedächtnis</strong><small>Präferenzen, Profil und alte Chats</small></span><svg class="ic go"><use href="#sf-chevron-right"/></svg></button>
+    <button class="opt" id="projectsBtn" type="button"><svg class="ic lead"><use href="#sf-square-stack"/></svg><span><strong>Projekte</strong></span><span class="val" id="projCount"></span><svg class="ic go"><use href="#sf-chevron-right"/></svg></button>
+    <button class="opt" id="skillsBtn" type="button"><svg class="ic lead"><use href="#sf-puzzlepiece-extension"/></svg><span><strong>Skills</strong></span><span class="val" id="skillCount"></span><svg class="ic go"><use href="#sf-chevron-right"/></svg></button>
+    <button class="opt" id="archiveBtn" type="button"><svg class="ic lead"><use href="#sf-archivebox"/></svg><span><strong>Archivierte Chats</strong></span><span class="val" id="archCount"></span><svg class="ic go"><use href="#sf-chevron-right"/></svg></button>
+    <button class="opt" id="memoryBtn" type="button"><svg class="ic lead"><use href="#sf-person-text-rectangle"/></svg><span><strong>Gedächtnis</strong></span><svg class="ic go"><use href="#sf-chevron-right"/></svg></button>
   </div>
   <h2 class="h2k">Vorlesen</h2>
   <div class="seg">
@@ -638,7 +640,7 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
     <button class="opt" id="bkLoad"><svg class="ic lead"><use href="#sf-square-and-arrow-down"/></svg><span><strong>Backup laden</strong><small>Fehlende Chats und Unterlagen ergänzen</small></span></button>
   </div>
   <input type="file" id="bkFile" accept="application/json,.json" hidden>
-  <p class="foot">Version 59 · Fragen und Unterlagen gehen an OpenRouter</p>
+  <p class="foot">Version 60 · Fragen und Unterlagen gehen an OpenRouter</p>
 </div>
 
 <div class="sheet" id="psheet" role="dialog" aria-labelledby="pTitle">
@@ -969,7 +971,12 @@ function keyState() {
   $("keyState").textContent = k ? `Gespeichert (endet auf ${k.slice(-4)}). Bleibt nur auf diesem Gerät.` : "Noch kein Schlüssel. Er bleibt nur auf diesem Gerät.";
   $("keyDel").disabled = !k;
 }
-function setSheet(on) { if (on) { setFileSheet(false); closePage(); sheet.scrollTop = 0; } document.body.classList.toggle("sheet-open", on); if (on) { setDrawer(false); keyState(); bkState(); creditState(); voiceState(); } }
+function setSheet(on) { if (on) { setFileSheet(false); closePage(); sheet.scrollTop = 0; } document.body.classList.toggle("sheet-open", on); if (on) { setDrawer(false); keyState(); bkState(); creditState(); voiceState(); counts(); } }
+/* Anzahl rechts in den Zeilen, wie in den Einstellungen der Claude-App */
+function counts() {
+  const n = (id, k) => { $(id).textContent = k ? String(k) : ""; };
+  n("projCount", projects.list().length); n("skillCount", skills.all().length); n("archCount", chats.filter((c) => c.archived).length);
+}
 /* Guthaben: nur beim Öffnen der Einstellungen abrufen; eine ältere Antwort überschreibt nie eine neuere */
 let creditRun = 0;
 async function creditState(quiet = false) {
@@ -1008,7 +1015,7 @@ const effortKey = () => (think ? effort : MODELS[choice]?.always ? "low" : "off"
 const effortLabel = () => EFFORTS.find((e) => e.key === effortKey())?.label || "Aus";
 function markChoice() {
   const m = MODELS[choice];
-  if (m) { $("modelSub").textContent = `${m.short} · Aufwand ${effortLabel()}`; $("chipName").textContent = m.short; $("chipEffort").textContent = effortLabel(); }
+  if (m) { $("modelSub").textContent = `${m.short} · ${effortLabel()}`; $("chipName").textContent = m.short; $("chipEffort").textContent = effortLabel(); }
 }
 function setModel(key) { choice = key; store.set("aql.model", choice); markChoice(); coach?.render(); }
 function setEffort(k) {
