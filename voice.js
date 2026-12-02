@@ -94,18 +94,53 @@ const base64 = (blob) => new Promise((ok, fail) => {
 });
 const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
-/* app: { button, host, key(), needKey(), insert(text), cents(c) } */
+/* app: { button, host, canvas, key(), needKey(), insert(text), submit(), onRec(an), cents(c) } */
 export function createDictation(app) {
-  const { button, host } = app;
+  const { button, host, canvas } = app;
   let state = "idle", recorder = null, stream = null, parts = [], started = 0, ticker = 0, hide = 0, abort = null, kept = null;
+  let audio = null, analyser = null, raf = 0, levels = [], goAfter = false, shown = false;
 
-  const release = () => { clearInterval(ticker); stream?.getTracks().forEach((t) => t.stop()); stream = null; recorder = null; };
+  const release = () => {
+    clearInterval(ticker); cancelAnimationFrame(raf); raf = 0;
+    stream?.getTracks().forEach((t) => t.stop()); stream = null; recorder = null;
+    try { audio?.close(); } catch {}
+    audio = null; analyser = null;
+  };
+  /* Punktreihe wie in Claude: ein Punkt pro Augenblick, die Reihe wächst von links; laut = höher */
+  function showWave() {
+    if (!canvas) return;
+    levels = [];
+    const g = canvas.getContext("2d"), step = 7, buf = analyser ? new Uint8Array(analyser.fftSize) : null;
+    let last = 0;
+    const tick = (now) => {
+      raf = requestAnimationFrame(tick);
+      const dpr = devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
+      if (!w || !h) return;
+      if (canvas.width !== Math.round(w * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+      if (now - last >= 90) {
+        last = now;
+        let v = 0;
+        if (analyser) { analyser.getByteTimeDomainData(buf); let sum = 0; for (const b of buf) { const d = (b - 128) / 128; sum += d * d; } v = Math.min(1, Math.sqrt(sum / buf.length) * 4); }
+        levels.push(v);
+        const cap = Math.max(1, Math.floor((w - 3) / step) + 1);
+        while (levels.length > cap) levels.shift();
+      }
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+      levels.forEach((v, i) => {
+        const bh = 3 + v * (h - 6), x = i * step, y = (h - bh) / 2;
+        g.fillStyle = v > 0.08 ? "#c2c2b7" : "#969591";
+        g.beginPath(); if (g.roundRect) g.roundRect(x, y, 3, bh, 1.5); else g.rect(x, y, 3, bh); g.fill();
+      });
+    };
+    raf = requestAnimationFrame(tick);
+  }
   function mark() {
     const rec = state === "recording";
     button.setAttribute("aria-pressed", String(rec));
     button.setAttribute("aria-label", rec ? "Aufnahme beenden" : "Diktieren");
     button.querySelector("use").setAttribute("href", rec ? "#sf-stop-fill" : "#sf-microphone");
     button.disabled = state === "starting" || state === "sending";
+    if (shown !== rec) { shown = rec; app.onRec?.(rec); }
   }
   function tip(text, { go, onGo, onX, long } = {}) {
     clearTimeout(hide);
@@ -126,8 +161,11 @@ export function createDictation(app) {
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { fail("Diktieren geht in diesem Browser nicht. Nutze das Mikrofon der Tastatur."); return; }
     stopSpeaking();
     state = "starting"; mark();
+    /* Der Audio-Kontext muss im Tipp entstehen, sonst lässt iOS ihn nicht laufen */
+    try { const AC = window.AudioContext || window.webkitAudioContext; audio = AC ? new AC() : null; audio?.resume?.(); } catch { audio = null; }
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (audio) { try { const src = audio.createMediaStreamSource(stream); analyser = audio.createAnalyser(); analyser.fftSize = 512; src.connect(analyser); } catch { analyser = null; } }
       const type = TYPES.find((t) => MediaRecorder.isTypeSupported?.(t));
       recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
       parts = [];
@@ -139,26 +177,24 @@ export function createDictation(app) {
       return;
     }
     state = "recording"; started = Date.now(); mark();
-    const label = tip("Aufnahme 0:00", { go: "Fertig", onGo: finish, onX: cancel });
-    ticker = setInterval(() => {
-      const s = Math.floor((Date.now() - started) / 1000);
-      label.textContent = `Aufnahme ${clock(s)}`;
-      if (s >= MAX_SECONDS) finish();
-    }, 500);
+    host.replaceChildren();
+    showWave();
+    ticker = setInterval(() => { if ((Date.now() - started) / 1000 >= MAX_SECONDS) finish(); }, 500);
   }
   function cancel() {
     if (recorder && recorder.state !== "inactive") { recorder.onstop = null; recorder.stop(); }
     release(); idle();
   }
-  function finish() {
+  function finish(go) {
     if (state !== "recording" || !recorder) return;
+    goAfter = go === true;
     state = "sending"; mark();
     clearInterval(ticker);
     const rec = recorder, seconds = Math.max(1, Math.round((Date.now() - started) / 1000));
     rec.onstop = () => {
       const type = rec.mimeType || parts[0]?.type || "audio/mp4";
       release();
-      send({ blob: new Blob(parts, { type }), seconds });
+      send({ blob: new Blob(parts, { type }), seconds, go: goAfter });
     };
     if (rec.state === "inactive") rec.onstop(); else rec.stop();
   }
@@ -193,6 +229,7 @@ export function createDictation(app) {
       const cost = `${exact ? "" : "ca. "}${app.cents((exact ? j.usage.cost : (j.usage?.seconds || audio.seconds) * PER_SECOND) * 100)}`;
       state = "idle"; kept = null; mark();
       if (text) app.insert(text);
+      if (text && audio.go) app.submit?.();
       tip(text ? `Diktiert · ${cost}` : `Nichts verstanden · ${cost}`);
       hide = setTimeout(() => host.replaceChildren(), 4000);
     } catch (e) {
@@ -204,5 +241,5 @@ export function createDictation(app) {
   /* Wechselt die App in den Hintergrund, kappt iOS das Mikrofon: dann gleich abschreiben */
   document.addEventListener("visibilitychange", () => { if (document.hidden) finish(); });
   mark();
-  return { start, finish, cancel };
+  return { start, finish, cancel, recording: () => state === "recording" };
 }

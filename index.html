@@ -119,6 +119,7 @@ body.temp .temp-note{display:block}
 .hp button[hidden]{display:none}
 #tempBtn{color:var(--label);transition:transform 160ms var(--ease-out),opacity 160ms ease,color 160ms ease}
 #tempBtn[aria-pressed="true"]{color:var(--mark)}
+#tempBtn:disabled{opacity:1;pointer-events:none}
 #tempBtn[aria-pressed="true"] .ic{--ic-b:3}
 .d-dot{flex:none;width:.625rem;height:.625rem;margin:0 .375rem 0 auto;border-radius:50%;background:var(--label)}
 .opt .vr{margin-left:auto;display:flex;align-items:center;gap:.5rem;font-style:normal;color:var(--text-2)}
@@ -211,6 +212,15 @@ textarea::placeholder{color:var(--hint);white-space:nowrap;overflow:hidden;text-
 .send:active{transform:scale(.97)}
 .send:disabled{opacity:.3}
 .send .ic{position:absolute;inset:0;margin:auto;width:1.125rem;height:1.125rem;--ic-b:3;transition:opacity 160ms ease,transform 160ms var(--ease-out),filter 160ms ease}
+/* Aufnahme im Feld: X, Punktreihe, Stopp, Senden (orange) in einer Zeile */
+.rbar{flex:1;min-width:0;height:2.75rem;display:flex;align-items:center;padding:0 .5rem;opacity:1;transition:opacity 160ms var(--ease-out)}
+@starting-style{.rbar{opacity:0}}
+.rbar[hidden]{display:none}
+.rbar canvas{width:100%;height:1.75rem;display:block}
+.box.rec #input,.box.rec .mchip{display:none}
+.box.rec .crow,.box.rec.open .crow{display:flex;align-items:center;gap:.5rem}
+.box.rec .crow .mic{margin-inline:0}
+.box.rec .send{background:#d97757;color:#fff;opacity:1}
 .send .ic.stop{width:.875rem;height:.875rem;--ic-b:0;opacity:0;transform:scale(.25);filter:blur(4px)}
 .send.stop .ic.up{opacity:0;transform:scale(.25);filter:blur(4px)}
 .send.stop .ic.stop{opacity:1;transform:none;filter:none}
@@ -344,8 +354,8 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
 .mic:active{transform:scale(.97);opacity:.6}
 .mic:disabled{opacity:.3}
 .mic .ic{width:1.25rem;height:1.375rem;--ic-b:2}
-.mic[aria-pressed="true"]{color:var(--red)}
-.mic[aria-pressed="true"] .ic{width:.875rem;height:.875rem;--ic-b:0}
+.mic[aria-pressed="true"]{color:var(--label);background:var(--g-btn)}
+.mic[aria-pressed="true"] .ic{width:.75rem;height:.75rem;--ic-b:0}
 .tip.long{padding-block:.5rem}
 .tip.long span{white-space:normal}
 .actions button.playing{color:var(--ink)}
@@ -479,6 +489,7 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
       <div class="crow">
       <button type="button" class="circle" id="addBtn" aria-label="Datei anhängen"><svg class="ic"><use href="#sf-plus"/></svg></button>
       <textarea id="input" rows="1" placeholder="Frage stellen" enterkeyhint="send"></textarea>
+      <div class="rbar" id="rbar" hidden aria-hidden="true"><canvas id="wave"></canvas></div>
       <button type="button" class="mchip" id="modelChip" aria-label="Modellauswahl"><span id="chipName">DeepSeek</span><em id="chipEffort">Aus</em></button>
       <button type="button" class="mic" id="micBtn" aria-label="Diktieren" aria-pressed="false"><svg class="ic"><use href="#sf-microphone"/></svg></button>
       <button class="send" id="send" type="submit" aria-label="Senden"><svg class="ic up"><use href="#sf-arrow-up"/></svg><svg class="ic stop"><use href="#sf-stop-fill"/></svg></button>
@@ -544,7 +555,7 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
     <button class="opt" id="bkLoad"><svg class="ic lead"><use href="#sf-square-and-arrow-down"/></svg><span><strong>Backup laden</strong><small>Fehlende Chats und Unterlagen ergänzen</small></span></button>
   </div>
   <input type="file" id="bkFile" accept="application/json,.json" hidden>
-  <p class="foot">Version 40 · Fragen und Unterlagen gehen an OpenRouter</p>
+  <p class="foot">Version 41 · Fragen und Unterlagen gehen an OpenRouter</p>
 </div>
 
 <div class="sheet" id="psheet" role="dialog" aria-labelledby="pTitle">
@@ -686,6 +697,7 @@ function markTemp() {
   b.setAttribute("aria-pressed", String(on));
   b.setAttribute("aria-label", on ? "Inkognito-Chat ist an" : "Inkognito-Chat");
   b.hidden = !!cur && !cur.temp;
+  b.disabled = !!cur;                       /* nach der ersten Nachricht ist der Zustand fest: weder an- noch ausschalten */
   markThink();
 }
 /* Wer einen Inkognito-Chat verlässt, nimmt seine Dateien mit: sie bleiben nur liegen, wenn sie sonst noch gebraucht werden */
@@ -1159,6 +1171,7 @@ async function keepAwake() {
 
 $("form").addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (dictation.recording()) { dictation.finish(true); return; }   /* der orange Pfeil beendet die Aufnahme und sendet das Abgeschriebene */
   if (busy) { jobs.get(cur)?.abort.abort(); return; }
   await ready;
   if (busy) return;
@@ -1385,7 +1398,7 @@ async function renderFiles() {
   syncSend();
 }
 
-$("addBtn").addEventListener("click", () => $("fileIn").click());
+$("addBtn").addEventListener("click", () => { if (dictation.recording()) { dictation.cancel(); return; } $("fileIn").click(); });
 let importQueue = Promise.resolve(), jobNo = 0;
 $("fileIn").addEventListener("change", (e) => {
   const picked = [...e.target.files]; e.target.value = "";
@@ -1691,7 +1704,14 @@ createChatMenu({
   newProject: () => projects.create(),
 });
 const dictation = createDictation({
-  button: $("micBtn"), host: $("dict"), key: getKey, cents,
+  button: $("micBtn"), host: $("dict"), canvas: $("wave"), key: getKey, cents,
+  submit: () => { if (!busy) $("form").requestSubmit(); },
+  onRec: (on) => {
+    box.classList.toggle("rec", on); $("rbar").hidden = !on;
+    $("addBtn").querySelector("use").setAttribute("href", on ? "#sf-xmark" : "#sf-plus");
+    $("addBtn").setAttribute("aria-label", on ? "Aufnahme verwerfen" : "Datei anhängen");
+    if (on) send.disabled = false; else syncSend();
+  },
   needKey: () => { setSheet(true); $("keyIn").focus(); },
   insert: (t) => {
     input.value = input.value.trim() ? `${input.value.replace(/\s+$/, "")} ${t}` : t;
