@@ -20,9 +20,10 @@ export async function showPdf(blob, name, title) {
   requestAnimationFrame(() => view.classList.add("on"));
 
   let zoom = 1, doc = null, gone = false, timer = 0;
+  const resize = () => { if (!gone) { clearTimeout(timer); timer = setTimeout(draw, 250); } };
   const close = (now) => {
     if (gone) return; gone = true; open = null;
-    removeEventListener("keydown", key);
+    removeEventListener("keydown", key); removeEventListener("resize", resize); clearTimeout(timer);
     doc?.task.destroy();
     if (now || calm()) { view.remove(); return; }
     view.classList.remove("on");
@@ -72,5 +73,5 @@ export async function showPdf(blob, name, title) {
     if (now - last < 300) { e.preventDefault(); setZoom(zoom > 1.2 ? 1 : 2, t.clientX, t.clientY); last = 0; } else last = now;
   });
   scroll.addEventListener("dblclick", (e) => setZoom(zoom > 1.2 ? 1 : 2, e.clientX, e.clientY));
-  addEventListener("resize", () => { if (!gone) { clearTimeout(timer); timer = setTimeout(draw, 250); } });
+  addEventListener("resize", resize);
 }
