@@ -195,6 +195,17 @@ textarea{flex:1;min-width:0;resize:none;font:400 1.0625rem/1.3 var(--sans);color
 textarea::placeholder{color:var(--hint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* Sehr schmale Geräte: enger zusammenrücken, damit der Platzhalter lesbar bleibt */
 .crow .mic{margin-inline:-.25rem}
+/* Sobald du tippst, klappt das Feld auf: Text oben, darunter Anhängen, Modell, Diktieren, Senden */
+.mchip{display:none;align-items:center;gap:.375rem;min-width:0;min-height:2.75rem;padding:0 1rem;border-radius:1.375rem;background:var(--g-btn);color:var(--label);font:500 1rem/1 var(--sans);white-space:nowrap;transition:transform 160ms var(--ease-out),opacity 160ms ease}
+.mchip:active{transform:scale(.97);opacity:.7}
+.mchip span{overflow:hidden;text-overflow:ellipsis}
+.mchip em{flex:none;font-style:normal;font-weight:400;color:var(--text-2)}
+.box.open .crow{display:grid;grid-template-columns:auto auto 1fr auto auto;grid-template-areas:"in in in in in" "add chip . mic send";align-items:center;gap:.5rem}
+.box.open #input{grid-area:in;width:100%;padding-inline:.5rem}
+.box.open #addBtn{grid-area:add}
+.box.open .mchip{display:flex;grid-area:chip}
+.box.open .crow .mic{grid-area:mic;margin-inline:0}
+.box.open .send{grid-area:send}
 @media (max-width:359px){.crow{gap:.125rem}#input{padding-inline:.125rem;font-size:1rem}}
 .send{width:2.75rem;height:2.75rem;flex:none;border-radius:50%;background:var(--ink);color:#151515;display:grid;place-items:center;transition:transform 160ms var(--ease-out),opacity 160ms ease}
 .send:active{transform:scale(.97)}
@@ -467,6 +478,7 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
       <div class="crow">
       <button type="button" class="circle" id="addBtn" aria-label="Datei anhängen"><svg class="ic"><use href="#sf-plus"/></svg></button>
       <textarea id="input" rows="1" placeholder="Frage stellen" enterkeyhint="send"></textarea>
+      <button type="button" class="mchip" id="modelChip" aria-label="Modellauswahl"><span id="chipName">DeepSeek</span><em id="chipEffort">Aus</em></button>
       <button type="button" class="mic" id="micBtn" aria-label="Diktieren" aria-pressed="false"><svg class="ic"><use href="#sf-microphone"/></svg></button>
       <button class="send" id="send" type="submit" aria-label="Senden"><svg class="ic up"><use href="#sf-arrow-up"/></svg><svg class="ic stop"><use href="#sf-stop-fill"/></svg></button>
       </div>
@@ -531,7 +543,7 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
     <button class="opt" id="bkLoad"><svg class="ic lead"><use href="#sf-square-and-arrow-down"/></svg><span><strong>Backup laden</strong><small>Fehlende Chats und Unterlagen ergänzen</small></span></button>
   </div>
   <input type="file" id="bkFile" accept="application/json,.json" hidden>
-  <p class="foot">Version 38 · Fragen und Unterlagen gehen an OpenRouter</p>
+  <p class="foot">Version 39 · Fragen und Unterlagen gehen an OpenRouter</p>
 </div>
 
 <div class="sheet" id="psheet" role="dialog" aria-labelledby="pTitle">
@@ -622,11 +634,11 @@ let temp = false;                    /* Inkognito für den nächsten, noch leere
 let web = store.get("aql.web") === "1";
 const getReader = () => (READERS[store.get("aql.reader")] ? store.get("aql.reader") : "kimi");
 const reader = () => READERS[getReader()];
-let busy = false, abort = null, cur = null;
+let busy = false, cur = null;      /* busy: im sichtbaren Chat läuft gerade eine Antwort */
 let coach = null;                    /* Leiste über dem Eingabefeld, entsteht weiter unten */
 let tabs = null;                     /* untere Leiste, ebenso */
 const memory = createMemory();       /* Präferenzen, Profil, Notizen */
-window.__aql = { MODELS, state: () => ({ choice, busy }) };
+window.__aql = { MODELS, state: () => ({ choice, busy: jobs.size > 0 }) };
 
 const emptyEl = $("empty");
 const star = '<svg viewBox="-42 -42 84 84" aria-hidden="true"><g transform="rotate(-9)"><path class="c1" d="M0 -38 C9 -12 9 12 0 38 C-9 12 -9 -12 0 -38Z"/></g><g transform="rotate(14)"><path class="c2" d="M-27 0 C-9 -5.5 9 -5.5 27 0 C9 5.5 -9 5.5 -27 0Z"/></g><circle class="cc" cx="0" cy="0" r="4.5"/></svg>';
@@ -641,9 +653,26 @@ const toBottom = (force) => { if (force || stick) chat.scrollTop = chat.scrollHe
 let chats = [], vault = null;
 /* Alles, was Chats liest oder schreibt, wartet auf "ready" */
 const ready = openChats().then((v) => {
-  vault = v; chats = v.chats; renderList(); tabs?.refresh();
+  vault = v; chats = v.chats; fixPending(); renderList(); tabs?.refresh();
   if (!v.safe && v.moved) warn("Der Chat-Speicher antwortet nicht. Neuere Chats fehlen gerade, sie sind nicht gelöscht. Öffne Aql neu.");
 });
+/* Antworten, die beim Beenden der App noch liefen: Teilantwort behalten, sonst die Frage zurück ins Eingabefeld */
+function fixPending() {
+  const hit = [];
+  for (const c of chats) {
+    let any = false;
+    for (const m of c.messages.filter((x) => x.pending)) {
+      any = true;
+      if (m.content?.trim()) { delete m.pending; m.meta = "unterbrochen, als die App im Hintergrund war · schreib „weiter“"; }
+      else { const i = c.messages.indexOf(m), q = c.messages[i - 1]?.content; c.messages.splice(Math.max(0, i - 1), 2); if (q) texts[c.messages.length ? c.id : "new"] ||= q; }
+    }
+    if (any) { c.unread = true; hit.push(c); }
+  }
+  const empty = hit.filter((c) => !c.messages.length), keep = hit.filter((c) => c.messages.length);
+  if (empty.length) { chats = chats.filter((c) => !empty.includes(c)); for (const c of empty) vault.remove(c.id, chats).catch(() => {}); }
+  if (keep.length) vault.save(keep, chats).catch(() => {});
+  if (hit.length) { keepTexts(); loadText(); }
+}
 const SAVE_FAILED = "Speichern fehlgeschlagen. Sichere in den Einstellungen ein Backup.";
 function warn(text) { add("error", esc(text)); toBottom(true); }
 /* Speichert die genannten Chats */
@@ -659,8 +688,12 @@ function markTemp() {
   markThink();
 }
 /* Wer einen Inkognito-Chat verlässt, nimmt seine Dateien mit: sie bleiben nur liegen, wenn sie sonst noch gebraucht werden */
-function leave(prev) { if (prev?.temp) dropUnused(prev.files || []); }
-$("tempBtn").addEventListener("click", () => { if (busy || cur) return; temp = !temp; markTemp(); });
+function leave(prev) {
+  if (!prev?.temp) return;
+  const j = jobs.get(prev); if (j) { j.dead = true; j.abort.abort(); }   /* ein Inkognito-Chat kostet nichts mehr, sobald du ihn verlässt */
+  dropUnused(prev.files || []);
+}
+$("tempBtn").addEventListener("click", () => { if (cur) return; temp = !temp; markTemp(); });
 
 function esc(s) { return s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c])); }
 function renderList() {
@@ -681,8 +714,8 @@ function renderList() {
   }
 }
 function openChat(id) {
-  if (busy) return;
   const c = chats.find((x) => x.id === id); if (!c) return;
+  saveText();
   const prev = cur;
   cur = c;
   if (c.unread) { delete c.unread; persist(c); }
@@ -692,27 +725,30 @@ function openChat(id) {
   chat.innerHTML = "";
   for (const m of c.messages) {
     if (m.role === "user") add("user", esc(m.content));
+    else if (m.pending && jobs.get(c)?.bot) chat.appendChild(jobs.get(c).bot);   /* läuft noch: live weiter zeigen */
     else decorate(add("bot", botHtml(m)), m, c);
   }
+  if (c.error) { add("error", esc(c.error)); delete c.error; }
   setDrawer(false); renderList(); renderFiles();
-  leave(prev); markTemp();
+  leave(prev); markTemp(); setBusy(); loadText();
   toBottom(true);
 }
 function newChat() {
-  if (busy) return;
+  saveText();
   const prev = cur;
   cur = null; draft = { files: [] }; temp = false;
   stopSpeaking();
   tabs?.show("chat");
   chat.innerHTML = ""; chat.appendChild(emptyEl);
   setDrawer(false); renderList(); renderFiles();
-  leave(prev); markTemp();
+  leave(prev); markTemp(); setBusy(); loadText();
 }
 $("newChat").addEventListener("click", newChat);
 $("dNew").addEventListener("click", newChat);
 function removeChat(c) {
-  if (busy && c === cur) return;
+  if (jobs.has(c)) return;
   if (c.temp) { if (c === cur) newChat(); return; }
+  delete texts[c.id]; keepTexts();
   const gone = c.files || [], open = c === cur;
   chats = chats.filter((x) => x !== c); vault.remove(c.id, chats).catch(() => warn(SAVE_FAILED));
   if (open) newChat(); else renderList();
@@ -799,7 +835,7 @@ const effortKey = () => (think ? effort : MODELS[choice]?.always ? "low" : "off"
 const effortLabel = () => EFFORTS.find((e) => e.key === effortKey())?.label || "Aus";
 function markChoice() {
   const m = MODELS[choice];
-  if (m) $("modelSub").textContent = `${m.short} · Aufwand ${effortLabel()}`;
+  if (m) { $("modelSub").textContent = `${m.short} · Aufwand ${effortLabel()}`; $("chipName").textContent = m.short; $("chipEffort").textContent = effortLabel(); }
 }
 function setModel(key) { choice = key; store.set("aql.model", choice); markChoice(); coach?.render(); }
 function setEffort(k) {
@@ -808,7 +844,7 @@ function setEffort(k) {
   store.set("aql.think", think ? "1" : "0");
   markThink(); markChoice();
 }
-const choose = (key) => { if (busy) return; setModel(key); closePage(); };
+const choose = (key) => { setModel(key); closePage(); };
 function modelPage() {
   const main = Object.keys(MODELS).filter((k) => !MODELS[k].extra), more = extras();
   const val = el("em.vr", {}, el("b.pill", { text: "Empfohlen" }), el("span", { text: effortLabel() }));
@@ -827,7 +863,7 @@ function effortPage() {
   openPage("Aufwand", [
     group(...EFFORTS.filter((e) => !(always && e.key === "off")).map((e) => row({
       title: e.label, sub: e.key === RECOMMENDED(choice) ? `${sub[e.key]} · empfohlen` : sub[e.key], check: true, pressed: e.key === effortKey(),
-      onClick: () => { if (busy) return; setEffort(e.key); modelPage(); },
+      onClick: () => { setEffort(e.key); modelPage(); },
     }))),
     foot(always ? "Kimi denkt immer, mindestens auf Niedrig. Mehr Aufwand kostet mehr und dauert länger." : "Mehr Aufwand kostet mehr und dauert länger."),
   ]);
@@ -856,7 +892,9 @@ function morePage(note = "") {
     } }))) : null,
   ]);
 }
-$("modelRow").addEventListener("click", () => { if (busy) return; setSheet(false); modelPage(); });
+$("modelRow").addEventListener("click", () => { setSheet(false); modelPage(); });
+$("modelChip").addEventListener("pointerdown", (e) => e.preventDefault());       /* Tastatur bleibt offen, bis die Seite aufgeht */
+$("modelChip").addEventListener("click", () => { input.blur(); modelPage(); });
 $("keyForm").addEventListener("submit", (e) => {
   e.preventDefault();
   const v = $("keyIn").value.trim();
@@ -1013,13 +1051,19 @@ function add(cls, html) {
 }
 
 /* Streaming: höchstens ein Neuzeichnen pro Bild, sonst ruckelt es */
-let raf = 0, pend = null;
+let raf = 0;
+const dirty = new Set();             /* Antworten, die im nächsten Bild neu gezeichnet werden (mehrere Chats können parallel laufen) */
 function paint(el, text, th) {
-  pend = [el, text, th];
+  el._p = [text, th]; dirty.add(el);
   if (!raf) raf = requestAnimationFrame(() => {
-    raf = 0; const [e, t, r] = pend;
-    if (!t) { e.innerHTML = thinking("denkt nach …"); toBottom(); return; }
-    e.innerHTML = thinkBox(r) + render(t); toBottom();
+    raf = 0; let shown = false;
+    for (const e of dirty) {
+      const [t, r] = e._p;
+      e.innerHTML = t ? thinkBox(r) + render(t) : thinking("denkt nach …");
+      if (e.isConnected) shown = true;
+    }
+    dirty.clear();
+    if (shown) toBottom();
   });
 }
 
@@ -1061,23 +1105,60 @@ async function ask(body, onChunk, signal) {
 }
 
 input.addEventListener("input", () => { input.style.height = "auto"; input.style.height = `${input.scrollHeight}px`; });
+/* Aufgeklapptes Feld mit Modell-Chip, solange du tippst oder Text drinsteht */
+const box = document.querySelector(".box");
+const syncOpen = () => box.classList.toggle("open", document.activeElement === input || input.value !== "");
+input.addEventListener("focus", syncOpen); input.addEventListener("blur", () => setTimeout(syncOpen, 0)); input.addEventListener("input", syncOpen);
+/* Entwürfe: Was du tippst, bleibt je Chat stehen, auch nach dem Schließen der App */
+const TEXTS = "aql.drafts";
+let texts = {}; try { texts = JSON.parse(store.get(TEXTS) || "{}") || {}; } catch {}
+const textKey = () => (cur ? cur.id : "new");
+function keepTexts() { const k = Object.keys(texts); for (const x of k.slice(0, Math.max(0, k.length - 40))) delete texts[x]; store.set(TEXTS, JSON.stringify(texts)); }
+function saveText() {
+  if (isTemp()) return;                                  /* Inkognito: nichts wird festgehalten */
+  const k = textKey(); if (input.value.trim()) texts[k] = input.value; else delete texts[k];
+  keepTexts();
+}
+function loadText() {
+  input.value = isTemp() ? "" : texts[textKey()] || "";
+  input.style.height = "auto"; input.style.height = `${input.scrollHeight}px`;
+  syncOpen(); coach?.render();
+}
+let textTimer = 0;
+input.addEventListener("input", () => { clearTimeout(textTimer); textTimer = setTimeout(saveText, 300); });
+input.addEventListener("blur", saveText);
+const flush = () => { saveText(); for (const j of jobs.values()) { j.hidden = true; if (!j.squeeze) persist(j.chat); } };
+document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); else keepAwake(); });
+addEventListener("pagehide", flush);
+loadText();
 /* Modell-Weiche erst nach einer kurzen Tipppause; das Senden wartet nie darauf */
 let weighTimer = 0;
 input.addEventListener("input", () => { clearTimeout(weighTimer); weighTimer = setTimeout(() => coach?.render(), 400); });
 input.addEventListener("focus", () => setTimeout(() => toBottom(true), 300));
 input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("form").requestSubmit(); } });
 
-function setBusy(on) {
-  busy = on;
-  send.classList.toggle("stop", on);
-  send.setAttribute("aria-label", on ? "Stopp" : "Senden");
-  $("newChat").disabled = on;
-  syncSend();
+/* Antworten gehören ihrem Chat: Du kannst wechseln, ein anderer Chat läuft parallel weiter. */
+const jobs = new Map();              /* Chat → laufende Antwort */
+function setBusy() {
+  busy = !!cur && jobs.has(cur);
+  send.classList.toggle("stop", busy);
+  send.setAttribute("aria-label", busy ? "Stopp" : "Senden");
+  syncSend(); keepAwake();
+}
+/* Solange etwas läuft, bleibt der Bildschirm an: Sperren würde die Verbindung kappen */
+let wake = null;
+async function keepAwake() {
+  try {
+    if (!jobs.size) { wake?.release().catch(() => {}); wake = null; return; }
+    if (wake || document.visibilityState !== "visible" || !navigator.wakeLock) return;
+    wake = await navigator.wakeLock.request("screen");
+    wake.addEventListener("release", () => { wake = null; });
+  } catch { wake = null; }
 }
 
 $("form").addEventListener("submit", async (e) => {
   e.preventDefault();
-  if (busy) { abort?.abort(); return; }
+  if (busy) { jobs.get(cur)?.abort.abort(); return; }
   await ready;
   if (busy) return;
   let q = input.value.trim();
@@ -1092,52 +1173,69 @@ $("form").addEventListener("submit", async (e) => {
   if (busy) return;
   const size = used.reduce((n, r) => n + tokens(r), project?.tokens || 0);
   if (size > MAX_CONTEXT) { add("error", `Zu viel auf einmal: ${num(size)} Tokens, möglich sind ${num(MAX_CONTEXT)}. Wähle weniger Dateien oder Zusammenfassungen aus.`); toBottom(true); return; }
+  /* Ab hier gehört die Antwort diesem Chat, auch wenn du ihn gleich verlässt */
+  let here = cur;
+  if (!here) {
+    const d = draft, sk = skills.get(d.skill), fname = recs.get(d.files[0])?.name;
+    const title = sk && q === (sk.opener || `Starte den Skill „${sk.name}“.`) ? [sk.name, fname].filter(Boolean).join(": ") : q;
+    here = cur = { id: Date.now().toString(36), title: title.slice(0, 48), ts: Date.now(), messages: [], files: d.files, ...(d.skill ? { skill: d.skill } : {}), ...(d.loaded ? { loaded: d.loaded } : {}), ...(d.dismissed ? { dismissed: d.dismissed } : {}), ...(d.project ? { project: d.project, include: d.include } : {}), ...(temp ? { temp: true } : {}) };
+    if (!temp) chats.unshift(here);
+    draft = { files: [] };
+  }
+  delete here.error; delete here.unread; delete texts[here.id]; delete texts.new; keepTexts();
+  const incog = !!here.temp, cfg = { choice, think, effort, web };   /* gilt für diese Antwort, auch wenn du danach umstellst */
   input.value = ""; input.style.height = "auto";
+  renderList(); markTemp();
   coach.render();
   stopSpeaking();
   add("user", esc(q));
   const bot = add("bot", thinking("denkt …"));
   stick = true; toBottom(true);
-  setBusy(true);
-  let out = "", reas = "", tThink = 0, cut = false, compacted = null;
+  const answer = { role: "assistant", content: "", pending: true };
+  const view = { summary: here.summary, messages: here.messages.slice() };   /* Verlauf ohne die neue Frage */
+  here.messages.push({ role: "user", content: q }, answer);
+  const job = { chat: here, bot, abort: new AbortController(), hidden: false };
+  jobs.set(here, job); setBusy();
+  persist(here);
+  let out = "", reas = "", tThink = 0, cut = false, compacted = null, saved = performance.now();
   const sources = new Map(), totals = {}, loadedNow = [], memos = [];
   let searched = false;
   const t0 = performance.now(); let first = 0;
   const extra = () => ({ sources: [...sources.values()], searches: totals.searches, skills: loadedNow, compacted, memos, searched });
+  const done = (more) => finish({ job, answer, q, out, t0, first, usage: totals, reas, tThink, cut, extra: extra(), cfg, ...more });
   try {
-    abort = new AbortController();
     const material = contextText(used);
-    const here = ctx(), incog = isTemp();
     /* Lange Chats: Älteres einmal zusammenfassen. Klappt das nicht, gehen die letzten Nachrichten mit. */
     let squeezeFailed = false;
-    const range = due(here);
+    const range = due(view);
     if (range) {
       bot.innerHTML = thinking("verdichtet den Verlauf …");
       try {
-        compacted = await compact({ ask, params: params(HELPER, false), chat: here, range, signal: abort.signal });
+        compacted = await compact({ ask, params: params(HELPER, false), chat: view, range, signal: job.abort.signal });
+        here.summary = view.summary;
         persist(here);
         bot.innerHTML = thinking("denkt …");
       } catch (e) {
-        if (abort.signal.aborted) throw e;
+        if (job.abort.signal.aborted) throw e;
         squeezeFailed = true;
       }
     }
-    const past = pastContext(here, squeezeFailed);
+    const past = pastContext(view, squeezeFailed);
     const active = [here.skill, ...(here.loaded || [])].map((id) => skills.get(id)).filter(Boolean);
     const onDemand = skills.onDemand(active.map((s) => s.id), (s) => {
       if (here.skill) (here.loaded ||= []).push(s.id); else here.skill = s.id;
       loadedNow.push(s.name); coach.render();
     });
-    const system = [SYSTEM, web || active.length ? `Heute ist der ${new Date().toLocaleDateString("de-DE")}.` : "", incog ? "" : memory.prompt(rejected()),
+    const system = [SYSTEM, cfg.web || active.length ? `Heute ist der ${new Date().toLocaleDateString("de-DE")}.` : "", incog ? "" : memory.prompt(rejected()),
       ...active.map((s) => `Aktiver Skill „${s.name}“. Seine Anleitung gilt in diesem Chat und geht der allgemeinen Kürze vor:\n\n${s.body}`),
       project?.prompt, onDemand.prompt, material, past.note].filter(Boolean).join("\n\n");
     coach.touch();
     const tools = [...onDemand.tools, ...(incog ? [] : memory.tools((m) => memos.push(m), proposed())),
       ...(incog ? [] : searchTool({ chats: () => chats, current: () => here }, () => { searched = true; }))];
-    await converse({ ask, tools, totals, signal: abort.signal,
+    await converse({ ask, tools, totals, signal: job.abort.signal,
       onRound: () => { if (out) out += "\n\n"; if (reas) reas += "\n\n"; },
-      body: { ...params(choice, think, effort), messages: [{ role: "system", content: system }, ...past.messages, { role: "user", content: q }],
-        max_tokens: think ? LIMIT_THINK : LIMIT, ...(web ? { tools: [WEB_TOOL] } : {}) },
+      body: { ...params(cfg.choice, cfg.think, cfg.effort), messages: [{ role: "system", content: system }, ...past.messages, { role: "user", content: q }],
+        max_tokens: cfg.think ? LIMIT_THINK : LIMIT, ...(cfg.web ? { tools: [WEB_TOOL] } : {}) },
       onChunk: (j) => {
       for (const a of j.choices?.[0]?.delta?.annotations || j.choices?.[0]?.message?.annotations || []) {
         const c = a?.url_citation; if (c?.url && !sources.has(c.url)) sources.set(c.url, { url: c.url, title: c.title || "" });
@@ -1148,57 +1246,85 @@ $("form").addEventListener("submit", async (e) => {
       if (!r && Array.isArray(dl.reasoning_details)) r = dl.reasoning_details.map((x) => x?.text || x?.summary || "").join("");
       if (r) { if (!tThink) tThink = performance.now(); reas += r; if (!out) paint(bot, "", reas); }
       const d = dl.content || "";
-      if (d) { if (!first) first = performance.now(); out += d; paint(bot, out, reas); }
+      if (d) {
+        if (!first) first = performance.now();
+        out += d; answer.content = out; paint(bot, out, reas);
+        if (performance.now() - saved > 2000) { saved = performance.now(); persist(here); }   /* Teilantwort sichern, falls die App endet */
+      }
     } });
     if (!out.trim() && memos.length) out = "Dazu habe ich einen Vorschlag:";
     if (!out.trim()) throw new Error("Das Modell hat nichts geantwortet. Anderes Modell versuchen.");
-    finish(bot, q, out, t0, first, totals, false, reas, tThink, cut, extra());
+    done({});
   } catch (err) {
-    if (err?.name === "AbortError" || abort?.signal.aborted) { finish(bot, q, out, t0, first, totals, true, reas, tThink, false, extra()); }
-    else {
-      bot.remove();
-      add("error", `Fehler: ${esc(String(err?.message || err))}`);
-      toBottom(true);
-    }
+    const stopped = err?.name === "AbortError" || job.abort.signal.aborted;
+    if (stopped) done({ stopped: true });
+    else if (out.trim()) done({ broken: String(err?.message || err) });   /* Verbindung weg, aber Text da: behalten */
+    else fail(job, answer, q, err);
   } finally {
-    abort = null; setBusy(false);
+    jobs.delete(here); setBusy();
   }
 });
+
+/* Frage und unfertige Antwort wieder entfernen; die Frage steht danach wieder im Eingabefeld des Chats */
+function giveUp(job, answer, q) {
+  const c = job.chat, i = c.messages.indexOf(answer);
+  if (i > 0) c.messages.splice(i - 1, 2);
+  if (!c.temp) { texts[c.id] = q; keepTexts(); }
+  if (cur === c) {
+    const mine = job.bot.previousElementSibling;
+    job.bot.remove(); if (mine?.classList.contains("user")) mine.remove();
+    input.value = q; input.style.height = "auto"; input.style.height = `${input.scrollHeight}px`; syncOpen();
+    if (!c.messages.length && !c.temp && chats.includes(c)) {      /* leerer Chat nach Fehler: gar nicht erst anlegen */
+      chats = chats.filter((x) => x !== c); vault.remove(c.id, chats).catch(() => {});
+      cur = null; draft = { files: c.files, ...(c.skill ? { skill: c.skill } : {}), ...(c.loaded ? { loaded: c.loaded } : {}), ...(c.dismissed ? { dismissed: c.dismissed } : {}), ...(c.project ? { project: c.project, include: c.include } : {}) };
+      delete texts[c.id]; texts.new = q; keepTexts(); markTemp(); coach.render(); renderFiles(); renderList();
+      return;
+    }
+  } else c.unread = true;
+  persist(c); renderList();
+}
+function fail(job, answer, q, err) {
+  if (job.dead) return;
+  const c = job.chat, msg = String(err?.message || err);
+  const text = job.hidden && /load failed|network|fetch|connection|offline/i.test(msg)
+    ? "Die Verbindung ist abgerissen, als Aql im Hintergrund war. Deine Frage steht wieder im Eingabefeld."
+    : `Fehler: ${msg}`;
+  const visible = cur === c;
+  giveUp(job, answer, q);
+  if (visible) { add("error", esc(text)); toBottom(true); } else { c.error = text; persist(c); }
+}
 
 /* Was schon vorgeschlagen wurde, fragt Aql nicht noch einmal */
 const memosIn = () => chats.flatMap((c) => c.messages.flatMap((m) => m.memo || []));
 const proposed = () => memosIn().filter((m) => m.state !== "gemerkt").map((m) => m.text);
 const rejected = () => [...new Set(memosIn().filter((m) => m.state === "verworfen").map((m) => m.text))].slice(0, 10);
-function finish(bot, q, out, t0, first, usage, stopped, reas = "", tThink = 0, cut = false, extra = {}) {
-  if (raf) { cancelAnimationFrame(raf); raf = 0; }
-  if (stopped && !out) { bot.remove(); return; }
-  const end = performance.now(), parts = [MODELS[choice].name];
-  if (think) parts.push(`Nachdenken ${EFFORTS.find((e) => e.key === effort)?.label.toLowerCase() || ""}`.trim());
+function finish({ job, answer, q, out, t0, first, usage, stopped = false, reas = "", tThink = 0, cut = false, extra = {}, cfg, broken = "" }) {
+  const c = job.chat, bot = job.bot;
+  dirty.delete(bot);
+  if (job.dead) return;
+  if (stopped && !out.trim()) { giveUp(job, answer, q); return; }
+  const end = performance.now(), parts = [MODELS[cfg.choice]?.name || cfg.choice];
+  if (cfg.think) parts.push(`Nachdenken ${EFFORTS.find((e) => e.key === cfg.effort)?.label.toLowerCase() || ""}`.trim());
   if (first) parts.push(`Erstes Wort nach ${((first - t0) / 1000).toFixed(1)} s`);
   if (usage?.completion_tokens && first && end - first > 300) parts.push(`${Math.round(usage.completion_tokens / ((end - first) / 1000))} Token/s`);
   parts.push(`gesamt ${((end - t0) / 1000).toFixed(1)} s`);
   if (extra.searches) parts.push(`${extra.searches} ${extra.searches === 1 ? "Websuche" : "Websuchen"}`);
   if (typeof usage?.cost === "number") parts.push(cents(usage.cost * 100));
   if (cut) parts.push("am Längenlimit abgebrochen, schreib „weiter“");
+  if (broken) parts.push(job.hidden ? "unterbrochen, als Aql im Hintergrund war · schreib „weiter“" : "unterbrochen · schreib „weiter“");
   if (stopped) parts.push("gestoppt");
   if (extra.skills?.length) parts.push(`Skill geladen: ${extra.skills.join(", ")}`);
   if (typeof extra.compacted === "number") parts.push(`Verlauf verdichtet (${cents(extra.compacted)})`);
   if (extra.searched) parts.push("Alte Chats durchsucht");
   const meta = parts.join(" · ");
   const sec = reas && tThink ? Math.max(1, Math.round(((first || end) - tThink) / 1000)) : 0;
-  const answer = { role: "assistant", content: out, meta, ...(reas ? { think: reas, thinkSec: sec } : {}), ...(extra.sources?.length ? { sources: extra.sources } : {}), ...(extra.memos?.length ? { memo: extra.memos } : {}) };
-  bot.innerHTML = botHtml(answer);
-  if (!cur) {
-    const { files, skill, loaded, dismissed, project, include } = draft, s = skills.get(skill), first = recs.get(files[0])?.name;
-    const title = s && q === (s.opener || `Starte den Skill „${s.name}“.`) ? [s.name, first].filter(Boolean).join(": ") : q;
-    cur = { id: Date.now().toString(36), title: title.slice(0, 48), ts: Date.now(), messages: [], files, ...(skill ? { skill } : {}), ...(loaded ? { loaded } : {}), ...(dismissed ? { dismissed } : {}), ...(project ? { project, include } : {}), ...(temp ? { temp: true } : {}) };
-    if (!temp) chats.unshift(cur);
-    draft = { files: [] };
-  }
-  cur.messages.push({ role: "user", content: q }, answer);
-  cur.ts = Date.now(); persist(cur); renderList(); coach.render(); markTemp();
-  decorate(bot, answer, cur);
-  toBottom();
+  delete answer.pending;
+  Object.assign(answer, { content: out, meta, ...(reas ? { think: reas, thinkSec: sec } : {}), ...(extra.sources?.length ? { sources: extra.sources } : {}), ...(extra.memos?.length ? { memo: extra.memos } : {}) });
+  c.ts = Date.now();
+  const visible = cur === c;
+  if (!visible) c.unread = true;                       /* fertig, während du woanders warst: blauer Punkt */
+  persist(c); renderList();
+  if (visible) { bot.innerHTML = botHtml(answer); decorate(bot, answer, c); coach.render(); markTemp(); toBottom(); }
 }
 /* ---------- Anhänge ---------- */
 let draft = { files: [] };           /* Anhänge eines Chats, der noch keine Nachricht hat */
@@ -1490,7 +1616,6 @@ const skills = createSkills({
   helper: () => params(HELPER, false),
   changed: () => { coach?.render(); tabs?.refresh(); },
   start: (id) => {
-    if (busy) return;
     newChat(); draft.skill = id; setSheet(false); setDrawer(false); coach.render(); markThink();
   },
 });
@@ -1503,7 +1628,6 @@ const projects = createProjects({
   chats: (id) => chats.filter((c) => c.project === id),
   openChat,
   start: (id, skill) => {
-    if (busy) return;
     newChat(); draft.project = id; draft.include = { sums: null, files: [] }; if (skill) draft.skill = skill;
     setSheet(false); setDrawer(false); coach.render(); markThink();
   },
@@ -1551,7 +1675,7 @@ $("skillsBtn").addEventListener("click", () => { setSheet(false); setDrawer(fals
 $("projectsBtn").addEventListener("click", () => { setSheet(false); setDrawer(false); projects.showList(); });
 $("memoryBtn").addEventListener("click", () => { setSheet(false); memory.showPage(); });
 createChatMenu({
-  list: $("dList"), render, busy: (c) => busy && c === cur,
+  list: $("dList"), render, busy: (c) => jobs.has(c),
   get: (id) => chats.find((c) => c.id === id),
   pin: (c) => { if (c.pinned) delete c.pinned; else c.pinned = true; persist(c); renderList(); },
   unread: (c) => { if (c.unread) delete c.unread; else c.unread = true; persist(c); renderList(); },
@@ -1584,18 +1708,18 @@ $("squeeze").addEventListener("click", async () => {
   setMenu(false); if (!cur || busy) return;
   if (!getKey()) { setSheet(true); $("keyIn").focus(); return; }
   const here = cur, range = rangeNow(here);
-  const info = (text) => { const n = add("bot info", `<span class="meta">${esc(text)}</span>`); toBottom(true); return n; };
+  const info = (text) => { if (cur !== here) return; add("bot info", `<span class="meta">${esc(text)}</span>`); toBottom(true); };
   if (!range) { info("Der Verlauf ist noch zu kurz zum Verdichten."); return; }
-  setBusy(true); abort = new AbortController();
-  const bot = add("bot", thinking("verdichtet den Verlauf …")); toBottom(true);
+  const job = { chat: here, abort: new AbortController(), squeeze: true, bot: add("bot", thinking("verdichtet den Verlauf …")) };
+  jobs.set(here, job); setBusy(); toBottom(true);
   try {
-    const cost = await compact({ ask, params: params(HELPER, false), chat: here, range, signal: abort.signal });
-    persist(here); bot.remove();
+    const cost = await compact({ ask, params: params(HELPER, false), chat: here, range, signal: job.abort.signal });
+    persist(here); job.bot.remove();
     info(`Verlauf verdichtet · ${cents(cost)} · ab jetzt gehen weniger Token mit. Im Chat bleibt alles stehen.`);
   } catch (e) {
-    bot.remove();
-    if (e?.name !== "AbortError" && !abort?.signal.aborted) { add("error", `Fehler: ${esc(String(e?.message || e))}`); toBottom(true); }
-  } finally { abort = null; setBusy(false); }
+    job.bot.remove();
+    if (e?.name !== "AbortError" && !job.abort.signal.aborted && cur === here) { add("error", `Fehler: ${esc(String(e?.message || e))}`); toBottom(true); }
+  } finally { jobs.delete(here); setBusy(); }
 });
 $("makeSkill").addEventListener("click", () => {
   setMenu(false); if (!cur || busy) return;
