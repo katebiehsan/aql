@@ -93,11 +93,26 @@ async def main():
             sm = await pg.evaluate("[...document.querySelectorAll('.msg.bot .steps summary')].map(x=>x.innerText)")
             t.ok(any("Schritte" in x for x in sm), f"Zusammenfassung über der Antwort: {sm}")
 
+            print("Automatisch merken mit Rückgängig")
+            await pg.evaluate("p => window.__plan.push(...p)", [
+                {"chunks": [{"content": "Alles klar, viel Erfolg in PG."}, {"tool_calls": [{"index": 0, "id": "m1", "function": {"name": "merken", "arguments": json.dumps({"ziel": "profil", "text": "Studiert Wirtschaftsinformatik in Bremen"})}}]}], "finish": "tool_calls"}])
+            await send(pg, "Ich studiere WInf in Bremen"); await idle(pg)
+            card = await pg.evaluate("document.querySelector('.memo.auto')?.innerText || ''")
+            t.ok("Gemerkt" in card, f"Karte zeigt Gemerkt: {card[:60]!r}")
+            calls = await pg.evaluate("window.__calls.length")
+            mem = await pg.evaluate("new Promise(r=>{const q=indexedDB.open('aql-data');q.onsuccess=()=>{const g=q.result.transaction('kv').objectStore('kv').get('memory');g.onsuccess=()=>r(g.result)}})")
+            t.ok("Wirtschaftsinformatik" in (mem or {}).get("profil", ""), "steht im Profil")
+            await pg.click(".memo.auto .act-btn"); await pg.wait_for_timeout(400)
+            mem = await pg.evaluate("new Promise(r=>{const q=indexedDB.open('aql-data');q.onsuccess=()=>{const g=q.result.transaction('kv').objectStore('kv').get('memory');g.onsuccess=()=>r(g.result)}})")
+            t.ok("Wirtschaftsinformatik" not in (mem or {}).get("profil", ""), "Rückgängig entfernt die Zeile")
+            sysmsg = await pg.evaluate("window.__calls[window.__calls.length-1].messages[0].content")
+            t.ok("speichere es von dir aus" in sysmsg and "Schon abgelehnt" not in sysmsg, "Prompt: selbst merken, keine Ablehnungsliste")
+
             print("Neu laden")
             await pg.reload(); await pg.wait_for_timeout(3000)
             await pg.click("#menuBtn"); await pg.wait_for_timeout(500); await pg.click(".d-row"); await pg.wait_for_timeout(800)
             n = await pg.evaluate("document.querySelectorAll('.msg.bot').length")
-            t.ok(n == 3, f"alle drei Antworten sind wieder da ({n})")
+            t.ok(n == 4, f"alle vier Antworten sind wieder da ({n})")
 
             t.ok(not errs, f"keine Konsolenfehler {errs}")
             await b.close()
@@ -106,4 +121,4 @@ async def main():
     print("Ergebnis:", "alles in Ordnung" if not t.fail else f"{t.fail} Fehler")
     sys.exit(1 if t.fail else 0)
 
-asyncio.run(main())
+if __name__ == "__main__": asyncio.run(main())
