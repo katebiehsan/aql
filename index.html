@@ -560,7 +560,7 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
 
   <nav class="tabs" id="tabs" aria-label="Bereiche">
     <button type="button" data-tab="chat" aria-current="page"><svg class="ic"><use href="#sf-message"/></svg><span>Chat</span></button>
-    <button type="button" data-tab="projects"><svg class="ic"><use href="#sf-folder"/></svg><span>Module</span></button>
+    <button type="button" data-tab="projects"><svg class="ic"><use href="#sf-folder"/></svg><span>Projekte</span></button>
     <button type="button" data-tab="skills"><svg class="ic"><use href="#sf-puzzlepiece-extension"/></svg><span>Skills</span></button>
     <button type="button" data-tab="artifacts"><svg class="ic"><use href="#sf-cube"/></svg><span>Artefakte</span></button>
   </nav>
@@ -591,7 +591,7 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
     <button class="opt" id="webBtn" role="switch" aria-checked="false"><svg class="ic lead"><use href="#sf-globe"/></svg><span><strong>Websuche</strong><small>Sucht bei Bedarf im Netz · ca. 0,5 ct je Suche</small></span><i class="sw"></i></button>
   </div>
   <div class="seg" id="more">
-    <button class="opt" id="projectsBtn" type="button"><svg class="ic lead"><use href="#sf-folder"/></svg><span><strong>Module</strong><small>Vorlesungen mit Zusammenfassungen und PDFs</small></span><svg class="ic go"><use href="#sf-chevron-right"/></svg></button>
+    <button class="opt" id="projectsBtn" type="button"><svg class="ic lead"><use href="#sf-folder"/></svg><span><strong>Projekte</strong><small>Vorlesungen mit Zusammenfassungen und PDFs</small></span><svg class="ic go"><use href="#sf-chevron-right"/></svg></button>
     <button class="opt" id="skillsBtn" type="button"><svg class="ic lead"><use href="#sf-puzzlepiece-extension"/></svg><span><strong>Skills</strong><small>Anleitungen wie die Nachbereitung</small></span><svg class="ic go"><use href="#sf-chevron-right"/></svg></button>
     <button class="opt" id="archiveBtn" type="button"><svg class="ic lead"><use href="#sf-archivebox"/></svg><span><strong>Archivierte Chats</strong><small>Zurückholen oder automatisch löschen</small></span><svg class="ic go"><use href="#sf-chevron-right"/></svg></button>
     <button class="opt" id="memoryBtn" type="button"><svg class="ic lead"><use href="#sf-person-text-rectangle"/></svg><span><strong>Gedächtnis</strong><small>Präferenzen, Profil und alte Chats</small></span><svg class="ic go"><use href="#sf-chevron-right"/></svg></button>
@@ -909,7 +909,7 @@ $("delChat").addEventListener("click", () => {
   if (!cur || busy) return;
   setMenu(false); removeChat(cur);
 });
-/* Eine Datei verschwindet erst, wenn kein Chat, kein Modul und kein Entwurf sie mehr nutzt.
+/* Eine Datei verschwindet erst, wenn kein Chat, kein Projekt und kein Entwurf sie mehr nutzt.
    Ist unklar, was gespeichert ist, bleibt sie liegen. */
 async function dropUnused(ids) {
   await Promise.all([ready, projects.ready]);
@@ -1116,7 +1116,7 @@ $("bkFile").addEventListener("change", async (e) => {
     chats.sort((a, b) => (b.ts || 0) - (a.ts || 0)); await vault.save(added, chats); renderList(); renderFiles(); tabs.refresh();
     const s = await skills.importList(d?.skills), p = await projects.importList(d?.projects), a = await artifacts.importList(d?.saved), g = await memory.importData(d?.memory, d?.prefs);
     const many = (k, one, more) => `${k} ${k === 1 ? one : more}`, old = list.length - n;
-    $("bkState").textContent = `${many(n, "Chat", "Chats")} ergänzt, ${old} ${old === 1 ? "war" : "waren"} schon da.${s ? ` ${many(s, "Skill", "Skills")} ergänzt.` : ""}${p ? ` ${many(p, "Modul", "Module")} ergänzt.` : ""}${a ? ` ${many(a, "Artefakt", "Artefakte")} ergänzt.` : ""}${g.added ? ` Gedächtnis um ${many(g.added, "Zeile", "Zeilen")} ergänzt.` : ""}${g.skipped ? ` ${many(g.skipped, "Zeile passte", "Zeilen passten")} nicht mehr ins Gedächtnis.` : ""}`;
+    $("bkState").textContent = `${many(n, "Chat", "Chats")} ergänzt, ${old} ${old === 1 ? "war" : "waren"} schon da.${s ? ` ${many(s, "Skill", "Skills")} ergänzt.` : ""}${p ? ` ${many(p, "Projekt", "Projekte")} ergänzt.` : ""}${a ? ` ${many(a, "Artefakt", "Artefakte")} ergänzt.` : ""}${g.added ? ` Gedächtnis um ${many(g.added, "Zeile", "Zeilen")} ergänzt.` : ""}${g.skipped ? ` ${many(g.skipped, "Zeile passte", "Zeilen passten")} nicht mehr ins Gedächtnis.` : ""}`;
   } catch (err) {
     $("bkState").textContent = err === 0 || err instanceof SyntaxError ? "Die Datei ist kein Aql-Backup." : `Laden fehlgeschlagen: ${err?.message || "Speicher voll?"}`;
   }
@@ -1274,7 +1274,7 @@ function summaryButton(m, chatObj) {
   const mark = () => {
     const p = m.savedTo && projects.get(m.savedTo);
     b.innerHTML = `<svg class="ic"><use href="#sf-${p ? "checkmark" : "folder"}"/></svg><span></span>`;
-    b.lastChild.textContent = p ? `Gespeichert in ${p.name}` : "Als Zusammenfassung ins Modul";
+    b.lastChild.textContent = p ? `Gespeichert in ${p.name}` : "Als Zusammenfassung ins Projekt";
   };
   b.addEventListener("click", async () => {
     await projects.ready;
@@ -1679,7 +1679,7 @@ function finish({ job, answer, q, out, t0, first, usage, stopped = false, reas =
   c.ts = Date.now();
   const visible = cur === c;
   if (!visible) c.unread = true;                       /* fertig, während du woanders warst: blauer Punkt */
-  /* Gehört der Chat zu einem Modul, landen Zusammenfassung und erstellte PDFs von selbst dort */
+  /* Gehört der Chat zu einem Projekt, landen Zusammenfassung und erstellte PDFs von selbst dort */
   const pid = !c.temp && c.project && projects.get(c.project) ? c.project : null, filed = [];
   if (pid && /^\s*#{1,3}\s*Zusammenfassung\b/i.test(out)) filed.push(projects.autoSave(pid, out).then((ok) => { if (ok) answer.savedTo = pid; }));
   if (pid) for (const p of extra.pdfs || []) if (!p.form && p.text) filed.push(projects.autoSave(pid, p.text, "pdf", p.title));
@@ -2072,7 +2072,7 @@ const dictation = createDictation({
 /* Wer während der Aufnahme den Bereich wechselt, sieht sie nicht mehr: dann gleich abschreiben */
 $("tabs").addEventListener("click", (e) => { if (e.target.closest("button")?.dataset.tab !== "chat") dictation.finish(); });
 tabs = createTabs({
-  projects: { title: "Module", nodes: projects.listNodes, add: projects.create },
+  projects: { title: "Projekte", nodes: projects.listNodes, add: projects.create },
   skills: { title: "Skills", nodes: skills.listNodes, add: skills.create },
   artifacts: { title: "Artefakte", nodes: async () => { await ready; return artifacts.nodes(); } },
 });

@@ -1,4 +1,4 @@
-/* Untere Leiste: Chat, Module, Skills, Artefakte. Außer dem Chat sind das Listen mit Titel. */
+/* Untere Leiste: Chat, Projekte, Skills, Artefakte. Außer dem Chat sind das Listen mit Titel. */
 import { $ } from "./ui.js";
 
 /* views: { name: { title, nodes() → Elemente, add() | undefined } } */

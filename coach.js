@@ -16,7 +16,7 @@ export function createCoach(host, app) {
   function advice() {
     const chat = app.chat(), skill = app.skill(chat.skill), rec = app.rec?.() || "Wie im Skill";
     if (rec === "Nur DeepSeek") return { to: "ds", text: "Hier nur DeepSeek" };
-    /* Ohne Skill und Modulvorgabe prüft die Modell-Weiche, was gerade im Eingabefeld steht */
+    /* Ohne Skill und Projektvorgabe prüft die Modell-Weiche, was gerade im Eingabefeld steht */
     if (!skill && rec === "Wie im Skill") return switcher(chat);
     if (!skill?.startModel && !(skill && rec === "Kimi zum Start")) return null;
     const sent = (chat.messages || []).filter((m) => m.role === "user").length;
@@ -66,9 +66,9 @@ export function createCoach(host, app) {
       p ? card(p.text, p.button, p.act, p.close) : null,
       tip ? card(tip.text, tip.button || `Zu ${app.names[tip.to]}`, () => app.setModel(tip.to), () => { chat.dismissed = tip.to; }, tip.sub) : null,
       project ? el("div.tip.on", {},
-        el("button.tip-open", { type: "button", "aria-label": `Modul ${project.name}: auswählen, was mitgeht`, onclick: () => app.openProject() },
+        el("button.tip-open", { type: "button", "aria-label": `Projekt ${project.name}: auswählen, was mitgeht`, onclick: () => app.openProject() },
           el("i", { html: icon("folder") }), el("span", { text: `${project.name} · ${project.sub}` })),
-        el("button.tip-x", { type: "button", "aria-label": `Modul ${project.name} aus diesem Chat nehmen`, html: icon("xmark"), onclick: () => { app.dropProject(); render(); } })) : null,
+        el("button.tip-x", { type: "button", "aria-label": `Projekt ${project.name} aus diesem Chat nehmen`, html: icon("xmark"), onclick: () => { app.dropProject(); render(); } })) : null,
       skill ? el("div.tip.on", {}, el("i", { html: icon("puzzlepiece-extension") }), el("span", { text: skill.name }),
         el("button.tip-x", { type: "button", "aria-label": `Skill ${skill.name} beenden`, html: icon("xmark"), onclick: () => { app.dropSkill(); render(); } })) : null,
     ].filter(Boolean));
