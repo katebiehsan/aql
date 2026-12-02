@@ -1,8 +1,14 @@
-/* Vorlesen (Stimme des Geräts, kostenlos) und Diktieren (Apples Spracherkennung kostenlos, sonst Aufnahme mit Abschrift über OpenRouter). */
+/* Vorlesen (Stimme des Geräts kostenlos, oder natürliche Stimme über OpenRouter) und Diktieren (Apples Spracherkennung kostenlos, sonst Aufnahme mit Abschrift über OpenRouter). */
 import { el, icon } from "./ui.js";
 
 /* ---------- Vorlesen ---------- */
 export const canSpeak = () => "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+
+/* cloud(): natürliche Stimme an? key(): OpenRouter-Schlüssel, onError(text): Meldung, wenn das Vorlesen scheitert */
+const speech = { cloud: () => false, key: () => "", onError: () => {} };
+export const configureSpeech = (o) => Object.assign(speech, o);
+const TTS_URL = "https://openrouter.ai/api/v1/audio/speech";
+const TTS_MODEL = "microsoft/mai-voice-2.1-flash", TTS_VOICE = "de-DE-Mia:MAI-Voice-2.1-Flash";
 
 /* Markdown, Code und Formelzeichen klingen vorgelesen unsinnig */
 export function speakable(text) {
@@ -46,6 +52,7 @@ let reading = null;                  /* laufendes Vorlesen */
 export function stopSpeaking() {
   const was = reading; reading = null;
   if (!was) return;
+  was.stop?.();
   speechSynthesis.cancel();
   was.onState(false);
 }
@@ -58,11 +65,13 @@ export function toggleSpeak(id, text, onState) {
   const same = reading?.id === id;
   stopSpeaking();
   if (same) return;
-  const parts = chunks(speakable(text));
+  const cloud = speech.cloud() && !!speech.key();
+  const parts = chunks(speakable(text), cloud ? 700 : 220);
   if (!parts.length) return;
-  const job = { id, onState, utterance: null };
+  const job = { id, onState, utterance: null, stop: null };
   reading = job;
   onState(true);
+  if (cloud) { cloudSpeak(job, parts); return; }
   const voice = germanVoice();
   const next = (i) => {
     if (reading !== job) return;
@@ -76,6 +85,45 @@ export function toggleSpeak(id, text, onState) {
   };
   speechSynthesis.cancel();
   next(0);
+}
+/* Natürliche Stimme: Stück für Stück holen, das nächste schon laden, während das aktuelle spricht.
+   Der Audio-Kontext entsteht im Tipp, sonst sperrt iOS die Wiedergabe. */
+function cloudSpeak(job, parts) {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  let ctx;
+  try { ctx = new AC(); ctx.resume?.(); } catch { reading = null; job.onState(false); speech.onError("Vorlesen geht in diesem Browser nicht."); return; }
+  const abort = new AbortController();
+  let src = null;
+  const close = () => { try { ctx.close(); } catch {} };
+  job.stop = () => { abort.abort(); try { src?.stop(); } catch {} close(); };
+  const fetchPart = async (input) => {
+    const r = await fetch(TTS_URL, {
+      method: "POST", signal: abort.signal,
+      headers: { Authorization: `Bearer ${speech.key()}`, "Content-Type": "application/json", "X-Title": "Aql" },
+      body: JSON.stringify({ model: TTS_MODEL, voice: TTS_VOICE, input, response_format: "mp3" }),
+    });
+    if (!r.ok) {
+      let why = ""; try { why = (await r.json())?.error?.message || ""; } catch {}
+      throw new Error({ 401: "Schlüssel ungültig.", 402: "Guthaben reicht nicht.", 429: "Zu viele Anfragen. Kurz warten." }[r.status] || `Vorlesen ging nicht (${r.status}). ${why}`.trim());
+    }
+    return ctx.decodeAudioData(await r.arrayBuffer());
+  };
+  (async () => {
+    try {
+      let next = fetchPart(parts[0]); next.catch(() => {});
+      for (let i = 0; i < parts.length; i++) {
+        const buf = await next;
+        if (reading !== job) return;
+        if (i + 1 < parts.length) { next = fetchPart(parts[i + 1]); next.catch(() => {}); }
+        await new Promise((ok) => { src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination); src.onended = ok; src.start(); });
+      }
+      if (reading === job) { reading = null; close(); job.onState(false); }
+    } catch (e) {
+      if (reading !== job) return;
+      reading = null; close(); job.onState(false);
+      if (e?.name !== "AbortError") speech.onError(e?.message || "Vorlesen ging nicht.");
+    }
+  })();
 }
 if (typeof addEventListener === "function") addEventListener("pagehide", stopSpeaking);
 
@@ -179,7 +227,7 @@ export function createDictation(app) {
     stopSpeaking();
     let r;
     try { r = new (SR())(); } catch { appleFail(); return; }
-    r.lang = "de-DE"; r.continuous = true; r.interimResults = false;
+    r.lang = "de-DE"; r.continuous = true; r.interimResults = true;   /* iOS meldet "final" nicht überall: der letzte Stand zählt */
     srText = ""; srErr = ""; sr = r; goAfter = false;
     state = "starting"; mark();
     r.onstart = () => {
@@ -190,7 +238,7 @@ export function createDictation(app) {
       showWave();                                   /* ohne Mikrofon-Pegel: nur die ruhige Punktreihe */
       ticker = setInterval(() => { if ((Date.now() - started) / 1000 >= MAX_SECONDS) finish(); }, 500);
     };
-    r.onresult = (e) => { for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) srText += `${e.results[i][0].transcript} `; };
+    r.onresult = (e) => { srText = Array.from(e.results, (x) => x[0]?.transcript || "").join(" ").replace(/\s+/g, " ").trim(); };
     r.onerror = (e) => { srErr = e.error || "error"; };
     r.onend = () => {
       if (sr !== r) return;
@@ -202,7 +250,7 @@ export function createDictation(app) {
       state = "idle"; kept = null; mark();
       if (text) app.insert(text);
       if (text && go) app.submit?.();
-      tip(text ? "Diktiert · kostenlos" : "Nichts verstanden");
+      tip(text ? "Diktiert · kostenlos" : `Nichts verstanden${err ? ` (${err})` : ""}`);
       hide = setTimeout(() => host.replaceChildren(), 4000);
     };
     /* Manche iOS-Versionen melden weder Start noch Fehler: dann nach 4 Sekunden aufgeben */
