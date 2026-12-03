@@ -23,6 +23,7 @@ import { canSpeak, toggleSpeak, stopSpeaking, createDictation, configureSpeech, 
 import { pdfJob, pdfTool } from "./pdf.js";
 import { formTool } from "./forms.js";
 import { createChatMenu } from "./chatmenu.js";
+import { isImage, photoToPdf } from "./photo.js";
 const API = "https://openrouter.ai/api/v1/chat/completions";
 /* Steht vor Nachrichten, die der Nutzer schrieb, während Aql noch antwortete (nur für das Modell, nicht im Chat sichtbar) */
 const QUEUE_NOTE = "[Hinweis: Das hat der Nutzer geschrieben, während du noch geantwortet hast. Mehrere Absätze sind getrennte Nachrichten in der Reihenfolge, in der er sie schrieb. Sie gehören zusammen oder korrigieren sich; bei Widerspruch gilt die spätere. Prüfe deine letzte Antwort darauf und korrigiere sie, wenn nötig.]";
@@ -801,7 +802,7 @@ async function onSubmit(e, item = null) {
   if (!here) {
     const d = draft, sk = skills.get(d.skill), fname = recs.get(d.files[0])?.name;
     const title = sk && q === (sk.opener || `Starte den Skill „${sk.name}“.`) ? [sk.name, fname].filter(Boolean).join(": ") : q;
-    here = cur = { id: Date.now().toString(36), title: title.slice(0, 48), ts: Date.now(), messages: [], files: d.files, ...(d.skill ? { skill: d.skill } : {}), ...(d.loaded ? { loaded: d.loaded } : {}), ...(d.dismissed ? { dismissed: d.dismissed } : {}), ...(d.project ? { project: d.project, include: d.include } : {}), ...(temp ? { temp: true } : {}) };
+    here = cur = { id: Date.now().toString(36), title: title.slice(0, 48), ts: Date.now(), messages: [], files: d.files, ...(d.noMem ? { noMem: true } : {}), ...(d.skill ? { skill: d.skill } : {}), ...(d.loaded ? { loaded: d.loaded } : {}), ...(d.dismissed ? { dismissed: d.dismissed } : {}), ...(d.project ? { project: d.project, include: d.include } : {}), ...(temp ? { temp: true } : {}) };
     if (!temp) chats.unshift(here);
     draft = { files: [] };
   }
@@ -852,11 +853,11 @@ async function onSubmit(e, item = null) {
       if (here.skill) (here.loaded ||= []).push(s.id); else here.skill = s.id;
       loadedNow.push(s.name); coach.render();
     });
-    const system = [SYSTEM, cfg.web || active.length ? `Heute ist der ${new Date().toLocaleDateString("de-DE")}.` : "", incog ? "" : memory.prompt({ project: projects.memApi(here.project) }),
+    const system = [SYSTEM, cfg.web || active.length ? `Heute ist der ${new Date().toLocaleDateString("de-DE")}.` : "", incog || here.noMem ? "" : memory.prompt({ project: projects.memApi(here.project) }),
       ...active.map((s) => `Aktiver Skill „${s.name}“. Seine Anleitung gilt in diesem Chat und geht der allgemeinen Kürze vor:\n\n${s.body}`),
       project?.prompt, onDemand.prompt, widgetsOn() ? WIDGET_PROMPT : "", material, past.note].filter(Boolean).join("\n\n");
     coach.touch();
-    const tools = [...onDemand.tools, ...(project?.tools || []), ...widgetTool(), pdfTool((p) => pdfs.push(p)), formTool((p) => pdfs.push(p)), ...(incog ? [] : memory.tools((m) => memos.push(m), proposed(), { project: projects.memApi(here.project) })),
+    const tools = [...onDemand.tools, ...(project?.tools || []), ...widgetTool(), pdfTool((p) => pdfs.push(p)), formTool((p) => pdfs.push(p)), ...(incog || here.noMem ? [] : memory.tools((m) => memos.push(m), proposed(), { project: projects.memApi(here.project) })),
       ...(incog ? [] : searchTool({ chats: () => chats, current: () => here }, () => { searched = true; }))];
     await converse({ ask, tools, totals, signal: job.abort.signal,
       onRound: () => { if (out) out += "\n\n"; if (reas) reas += "\n\n"; run.set("Denkt nach"); },
@@ -1024,18 +1025,59 @@ async function renderFiles() {
   syncSend();
 }
 
-$("addBtn").addEventListener("click", () => { if (dictation.recording()) { dictation.cancel(); return; } $("fileIn").click(); });
+/* Plus: Menü „Zum Chat hinzufügen“ */
+function chatProject(c, id) {
+  if (id) { c.project = id; c.include = { sums: null, files: [] }; } else { delete c.project; delete c.include; }
+  if (cur === c) persist(c);
+  coach.render(); markThink(); tabs.refresh();
+}
+function plusMenu() {
+  const c = ctx(), now = projects.list().find((p) => p.id === c.project);
+  const pick = (input) => () => { closePage(); input.click(); };
+  const sw = (r, on) => { r.setAttribute("role", "switch"); r.setAttribute("aria-checked", String(on)); r.append(el("i.sw")); return r; };
+  const web1 = sw(row({ lead: "globe", title: "Websuche", sub: "Sucht bei Bedarf im Netz", onClick: () => { $("webBtn").click(); web1.setAttribute("aria-checked", String(web)); } }), web);
+  const mem1 = sw(row({ lead: "person-text-rectangle", title: "Gedächtnis", sub: "Für diesen Chat an oder aus", disabled: isTemp(), onClick: () => {
+    const x = ctx(); if (x.noMem) delete x.noMem; else x.noMem = true;
+    if (cur === x) persist(x);
+    mem1.setAttribute("aria-checked", String(!x.noMem));
+  } }), !c.noMem && !isTemp());
+  const projRow = row({ lead: "folder", title: "Projekt", chevron: true, onClick: () => projectPicker() });
+  projRow.insertBefore(el("span.val", { text: now?.name || "Keines" }), projRow.querySelector(".go"));
+  openPage("Zum Chat hinzufügen", [
+    group(
+      row({ lead: "camera", title: "Kamera", sub: "Folie oder Tafel fotografieren", onClick: pick($("camIn")) }),
+      row({ lead: "photo", title: "Fotos", onClick: pick($("imgIn")) }),
+      row({ lead: "document-on-document", title: "Dateien hinzufügen", sub: "PDF oder ZIP", onClick: pick($("fileIn")) }),
+    ),
+    group(projRow, web1, mem1),
+    group(row({ lead: "puzzlepiece-extension", title: "Skills", chevron: true, onClick: () => { closePage(); tabs.show("skills"); } })),
+  ]);
+}
+function projectPicker() {
+  const c = ctx(), all = projects.list(), now = all.find((p) => p.id === c.project);
+  const set = (id) => { chatProject(ctx(), id); closePage(); };
+  openPage("Projekt", [
+    all.length ? group(...all.map((p) => row({ lead: "folder", title: p.name, check: p === now, pressed: p === now, onClick: () => (p === now ? closePage() : set(p.id)) }))) : null,
+    all.length ? foot("Der Chat bekommt ab der nächsten Frage Anweisung und Zusammenfassungen des Projekts mit.") : foot("Noch kein Projekt."),
+    now ? group(row({ lead: "xmark", title: "Aus dem Projekt nehmen", onClick: () => set(null) })) : null,
+  ]);
+}
+$("addBtn").addEventListener("click", () => { if (dictation.recording()) { dictation.cancel(); return; } plusMenu(); });
 let importQueue = Promise.resolve(), jobNo = 0;
-$("fileIn").addEventListener("change", (e) => {
+const takeFiles = (e) => {
   const picked = [...e.target.files]; e.target.value = "";
   const files = ctx().files;
   for (const file of picked) {
     const job = { key: `job${++jobNo}`, name: file.name, files, step: "…", ctrl: new AbortController(), error: "" };
     reading.push(job);
-    importQueue = importQueue.then(() => runImport(file, job));
+    importQueue = importQueue.then(async () => {
+      if (isImage(file)) { try { job.step = "Foto"; renderFiles(); return await runImport(await photoToPdf(file), job); } catch (x) { job.error = String(x?.message || "Foto lässt sich nicht lesen."); renderFiles(); return; } }
+      return runImport(file, job);
+    });
   }
   renderFiles();
-});
+};
+for (const id of ["fileIn", "camIn", "imgIn"]) $(id).addEventListener("change", takeFiles);
 async function runImport(file, job) {
   if (job.ctrl.signal.aborted) return;
   const drop = () => { const i = reading.indexOf(job); if (i >= 0) reading.splice(i, 1); };
@@ -1337,7 +1379,7 @@ const dictation = createDictation({
   onRec: (on) => {
     box.classList.toggle("rec", on); $("rbar").hidden = !on;
     $("addBtn").querySelector("use").setAttribute("href", on ? "#sf-xmark" : "#sf-plus");
-    $("addBtn").setAttribute("aria-label", on ? "Aufnahme verwerfen" : "Datei anhängen");
+    $("addBtn").setAttribute("aria-label", on ? "Aufnahme verwerfen" : "Hinzufügen");
     if (on) send.disabled = false; else syncSend();
   },
   needKey: () => { setSheet(true); $("keyIn").focus(); },

@@ -168,6 +168,18 @@ async def main():
             t.ok(pos == "Und mit Kimi?", f"bleibt nach Neuladen vor der ersten Kimi-Frage ({pos})")
             await pg.evaluate("localStorage.setItem('aql.model','ds')")
 
+            print("Plus-Menü")
+            await pg.click("#addBtn"); await pg.wait_for_timeout(500)
+            titles = await pg.evaluate("[...document.querySelectorAll('#pBody .opt strong')].map(x=>x.innerText)")
+            t.ok(titles[:3] == ["Kamera", "Fotos", "Dateien hinzufügen"] and "Gedächtnis" in titles and "Websuche" in titles, f"Plus-Menü: {titles}")
+            await pg.click("#pBody .opt:has-text('Gedächtnis')"); await pg.wait_for_timeout(200)
+            off = await pg.evaluate("[...document.querySelectorAll('#pBody .opt')].find(x=>x.innerText.includes('Gedächtnis')).getAttribute('aria-checked')")
+            t.ok(off == "false", f"Gedächtnis für den Chat aus ({off})")
+            pdf = await pg.evaluate("""async()=>{const m=await import('./photo.js');const c=document.createElement('canvas');c.width=60;c.height=40;c.getContext('2d').fillRect(0,0,30,20);
+              const b=await new Promise(r=>c.toBlob(r,'image/jpeg'));const f=await m.photoToPdf(new File([b],'IMG_1.jpg',{type:'image/jpeg'}));
+              const {openPdf}=await import('./files.js');const d=await openPdf(new Uint8Array(await f.arrayBuffer()));return [f.name,d.pdf.numPages]}""")
+            t.ok(pdf[1] == 1 and pdf[0].startswith("Foto "), f"Foto wird zu einseitigem PDF ({pdf})")
+
             errs = [x for x in errs if "example.com" not in x]   # gewollt: Widget-Test prüft, dass Netz gesperrt ist
             t.ok(not errs, f"keine Konsolenfehler {errs}")
             await b.close()
