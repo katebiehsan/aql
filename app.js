@@ -1237,6 +1237,7 @@ function projectPicker() {
 }
 $("addBtn").addEventListener("click", () => { if (dictation.recording()) { dictation.cancel(); return; } plusMenu(); });
 let importQueue = Promise.resolve(), jobNo = 0;
+const AUTO_PAGES = 4;                /* bis dahin liest Aql von selbst (höchstens ca. 5 ct) */
 const takeFiles = (e) => {
   const picked = [...e.target.files]; e.target.value = "";
   const files = ctx().files;
@@ -1265,7 +1266,12 @@ async function runImport(file, job) {
     if (!job.files.includes(rec.id)) job.files.push(rec.id);
     const owner = chats.find((c) => c.files === job.files); if (owner) persist(owner);
     await renderFiles();
-    if (job.files === ctx().files && canRead(rec).length && !rec.asked && !ocr.has(rec.id)) askLater(rec.id);
+    if (job.files === ctx().files && canRead(rec).length && !rec.asked && !ocr.has(rec.id)) {
+      /* Wenige Seiten (ein Foto, ein paar Scans): gleich abschreiben, ohne Rückfrage. Viele Seiten kosten: dann fragen. */
+      const pages = canRead(rec);
+      if (pages.length <= AUTO_PAGES && getKey()) { rec.asked = true; transcribe(rec, pages); }
+      else askLater(rec.id);
+    }
   } catch (e) {
     if (job.ctrl.signal.aborted) return;
     job.error = String(e?.message || "Datei lässt sich nicht lesen."); renderFiles();
