@@ -110,6 +110,18 @@ async def main():
             sysmsg = await pg.evaluate("window.__calls[window.__calls.length-1].messages[0].content")
             t.ok("speichere es von dir aus" in sysmsg and "Schon abgelehnt" not in sysmsg, "Prompt: selbst merken, keine Ablehnungsliste")
 
+            print("Gedächtnisdateien")
+            await pg.evaluate("p => window.__plan.push(...p)", [
+                {"chunks": [{"content": "Notiert."}, {"tool_calls": [{"index": 0, "id": "f1", "function": {"name": "merken", "arguments": json.dumps({"ziel": "datei", "datei": "Fitness", "beschreibung": "Training und Ziele", "text": "Trainiert zweimal pro Woche"})}}]}], "finish": "tool_calls"},
+                {"chunks": [{"tool_calls": [{"index": 0, "id": "r1", "function": {"name": "gedaechtnis_lesen", "arguments": json.dumps({"datei": "Fitness"})}}]}], "finish": "tool_calls"},
+                {"chunks": words("Zweimal pro Woche.")}])
+            await send(pg, "Ich trainiere zweimal die Woche"); await idle(pg)
+            await send(pg, "Wie oft trainiere ich?"); await idle(pg)
+            sysmsg = await pg.evaluate("window.__calls[window.__calls.length-1].messages[0].content")
+            t.ok("- Fitness: Training und Ziele" in sysmsg and "Trainiert zweimal" not in sysmsg, "nur Name und Beschreibung im Prompt")
+            res = await pg.evaluate("window.__calls[window.__calls.length-1].messages.filter(m=>m.role==='tool').map(m=>m.content).join('|')")
+            t.ok("Trainiert zweimal" in res, "Inhalt kommt per gedaechtnis_lesen")
+
             print("Widget im abgeschotteten Rahmen")
             W = ("Hier zum Ausprobieren:\n\n```widget\n<p id=o>0</p><button id=b>Plus eins</button>\n<div style=\"height:180px\"></div>\n"
                  "<script>let n=0;b.onclick=()=>{o.textContent=++n};fetch('https://example.com').then(()=>document.body.dataset.net='offen',()=>document.body.dataset.net='zu');"
@@ -141,7 +153,7 @@ async def main():
             await pg.reload(); await pg.wait_for_timeout(3000)
             await pg.click("#menuBtn"); await pg.wait_for_timeout(500); await pg.click(".d-row"); await pg.wait_for_timeout(800)
             n = await pg.evaluate("document.querySelectorAll('.msg.bot').length")
-            t.ok(n == 5, f"alle fünf Antworten sind wieder da ({n})")
+            t.ok(n == 7, f"alle sieben Antworten sind wieder da ({n})")
 
             print("Modellwechsel-Zeile")
             await pg.evaluate("localStorage.setItem('aql.model','kimi')"); await pg.reload(); await pg.wait_for_timeout(3000)

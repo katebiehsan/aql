@@ -2,12 +2,14 @@
    Standard: Aql merkt sich Bleibendes selbst und zeigt es unter der Antwort mit "Rückgängig".
    Mit "Vorher fragen" bleibt es beim Vorschlag, gespeichert wird erst nach einem Tipp.
    In Projekten gibt es ein eigenes Projekt-Gedächtnis (project: { name, account, get(), set(text) }). */
-import { el, row, group, heading, foot, field, openPage } from "./ui.js";
+import { el, row, group, heading, foot, field, openPage, pageOpen, confirmRow } from "./ui.js";
 import { getKv, setKv } from "./db.js";
 import { searchOn, toggleSearch } from "./chatsearch.js";
 
-export const LIMITS = { profil: 1375, notizen: 2200, wuensche: 1500, projekt: 2200 };
-const NAMES = { profil: "Profil", notizen: "Notizen", wuensche: "Präferenzen", projekt: "Projekt-Gedächtnis" };
+export const LIMITS = { profil: 1375, notizen: 2200, wuensche: 1500, projekt: 2200, datei: 2200 };
+const MAX_FILES = 30;
+const NAMES = { profil: "Profil", notizen: "Notizen", wuensche: "Präferenzen", projekt: "Projekt-Gedächtnis", datei: "Gedächtnisdatei" };
+const label = (memo) => memo.ziel === "datei" ? memo.datei : (NAMES[memo.ziel] || "Notizen");
 const REMEMBER = "aql.remember", USE = "aql.memuse", ASK = "aql.memask";
 const MAX_PROPOSALS = 3;
 /* Schlüssel, Passwörter, Konto- und Kartennummern gehören nie ins Gedächtnis */
@@ -20,20 +22,44 @@ const merged = (current, { text, ersetzt }) => {
 };
 
 export function createMemory() {
-  const data = { profil: "", notizen: "", wuensche: "" };
+  /* files: Gedächtnisdateien nach Thema { name, desc, text, ts }. Mit jeder Frage gehen nur Name und
+     Beschreibung mit; den Inhalt liest das Modell bei Bedarf (gedaechtnis_lesen). Die alten Notizen
+     werden beim ersten Start zur Datei "Allgemein"; das alte Feld bleibt als Sicherung gespeichert. */
+  const data = { profil: "", notizen: "", wuensche: "", files: [] };
   let loaded = false, timer = 0, dirty = new Set(), status = null;
-  const ready = Promise.all([getKv("memory"), getKv("prefs")]).then(([m, p]) => {
+  const ready = Promise.all([getKv("memory"), getKv("prefs"), getKv("memfiles")]).then(async ([m, p, f]) => {
     data.profil = String(m?.profil || ""); data.notizen = String(m?.notizen || "");
-    data.wuensche = String(p || ""); loaded = true;
+    data.wuensche = String(p || "");
+    data.files = Array.isArray(f) ? f.filter((x) => x && x.name).map((x) => ({ name: String(x.name), desc: String(x.desc || ""), text: String(x.text || ""), ts: x.ts || Date.now() })) : [];
+    loaded = true;
+    if (!Array.isArray(f) && data.notizen.trim()) {
+      data.files = [{ name: "Allgemein", desc: "Was Aql sich sonst gemerkt hat", text: data.notizen, ts: Date.now() }];
+      await setKv("memfiles", data.files);
+    }
   }).catch(() => {});
+  const fileOf = (name) => data.files.find((x) => x.name.toLowerCase() === String(name || "").trim().toLowerCase());
+  const saveFiles = () => setKv("memfiles", data.files);
 
   const on = () => { try { return localStorage.getItem(REMEMBER) !== "0"; } catch { return true; } };
   const use = () => { try { return localStorage.getItem(USE) !== "0"; } catch { return true; } };
   const ask = () => { try { return localStorage.getItem(ASK) === "1"; } catch { return false; } };
   /* Lesen und Schreiben je Ziel; "projekt" liegt im Projekt selbst */
-  const read = (ziel, project) => ziel === "projekt" ? String(project?.get() || "") : data[ziel];
-  async function store(ziel, text, project) {
+  const read = (ziel, project, datei) => ziel === "projekt" ? String(project?.get() || "") : ziel === "datei" ? (fileOf(datei)?.text || "") : data[ziel];
+  async function store(ziel, text, project, datei, desc) {
     if (ziel === "projekt") { if (!project) throw new Error("Dieser Chat gehört zu keinem Projekt."); await project.set(text); return; }
+    if (ziel === "datei") {
+      let f = fileOf(datei);
+      if (!f) {
+        if (!text.trim()) return;
+        if (data.files.length >= MAX_FILES) throw new Error(`Höchstens ${MAX_FILES} Gedächtnisdateien.`);
+        f = { name: String(datei).trim().slice(0, 40), desc: String(desc || "").trim().slice(0, 140), text: "", ts: 0 };
+        data.files.push(f);
+      }
+      const before = { ...f };
+      f.text = text; f.ts = Date.now(); if (desc && !f.desc) f.desc = String(desc).trim().slice(0, 140);
+      try { await saveFiles(); } catch (e) { Object.assign(f, before); throw e; }
+      return;
+    }
     const before = data[ziel];
     data[ziel] = text;
     try { await write(new Set([ziel])); } catch (e) { data[ziel] = before; throw e; }
@@ -64,11 +90,57 @@ export function createMemory() {
     tell();
     return [group(box), count];
   }
+  const ago = (ts) => {
+    const m = Math.round((Date.now() - (ts || 0)) / 60000);
+    if (m < 1) return "gerade eben"; if (m < 60) return `vor ${m} Min.`;
+    const h = Math.round(m / 60); if (h < 24) return `vor ${h} Std.`;
+    const d = Math.round(h / 24); if (d === 1) return "gestern"; if (d < 14) return `vor ${d} Tagen`;
+    const w = Math.round(d / 7); return w < 9 ? `vor ${w} Wochen` : `vor ${Math.round(d / 30)} Monaten`;
+  };
+  /* Liste der Themen wie in Claudes Gedächtnisdateien: Name, Beschreibung, wann zuletzt geändert */
+  function fileList() {
+    const rows = [...data.files].sort((a, b) => (b.ts || 0) - (a.ts || 0)).map((f) => {
+      const r = row({ title: f.name, sub: f.desc || `${num(f.text.length)} Zeichen`, chevron: true, onClick: () => showFile(f) });
+      r.querySelector("span").append(el("small.when", { text: `Aktualisiert ${ago(f.ts)}` }));
+      return r;
+    });
+    const add = row({ lead: "plus", title: "Neues Thema", cls: "act", onClick: () => {
+      if (!loaded) return;
+      let n = "Neues Thema", i = 2; while (fileOf(n)) n = `Neues Thema ${i++}`;
+      const f = { name: n, desc: "", text: "", ts: Date.now() }; data.files.push(f); showFile(f);
+    } });
+    add.disabled = !loaded || data.files.length >= MAX_FILES;
+    return group(...rows, add);
+  }
+  function showFile(f) {
+    let t = 0;
+    const count = foot(""), tell = () => { count.textContent = `${num(f.text.length)} von ${num(LIMITS.datei)} Zeichen`; };
+    const save = () => { clearTimeout(t); t = setTimeout(() => saveFiles().then(() => { note.textContent = "Gespeichert."; }, (e) => { note.textContent = `Nicht gespeichert: ${e.message}`; }), 400); };
+    const note = foot(""); note.setAttribute("aria-live", "polite");
+    const name = field({ value: f.name, placeholder: "Name des Themas", label: "Name", max: 40, onInput: (v) => {
+      const n = v.trim(); if (!n || (fileOf(n) && fileOf(n) !== f)) { note.textContent = n ? "Den Namen gibt es schon." : "Name fehlt."; return; }
+      f.name = n; f.ts = Date.now(); note.textContent = ""; save();
+    } });
+    const desc = field({ value: f.desc, placeholder: "Eine Zeile: was darin steht", label: "Beschreibung", max: 140, onInput: (v) => { f.desc = v; f.ts = Date.now(); save(); } });
+    const body = field({ value: f.text, placeholder: "Was Aql zu diesem Thema weiß.", label: "Inhalt", max: LIMITS.datei, rows: 10, onInput: (v) => { f.text = v; f.ts = Date.now(); tell(); save(); } });
+    tell();
+    const del = confirmRow({ title: "Thema löschen", again: "Wirklich löschen?", onConfirm: async () => {
+      data.files = data.files.filter((x) => x !== f); clearTimeout(t); await saveFiles().catch(() => {}); showPage();
+    } });
+    openPage(f.name, [heading("Name", true), group(name), heading("Beschreibung"), group(desc), foot("Nur diese Zeile geht mit jeder Frage mit."), heading("Inhalt"), group(body), count, note, group(del)], {
+      close: async () => {
+        clearTimeout(t);
+        if (!f.text.trim() && !f.desc.trim()) data.files = data.files.filter((x) => x !== f);   /* leeres neues Thema nicht behalten */
+        await saveFiles().catch(() => {});
+        if (!pageOpen()) showPage();   /* Schließen heißt hier: zurück zur Gedächtnis-Seite */
+      },
+    });
+  }
   async function showPage() {
     await ready;
     status = foot(loaded ? "" : "Speicher nicht erreichbar. Bitte Aql neu öffnen.");
     status.setAttribute("aria-live", "polite");
-    const using = row({ lead: "person-text-rectangle", title: "Gedächtnis in Antworten nutzen", sub: "Präferenzen, Profil und Notizen gehen mit jeder Frage mit", onClick: () => {
+    const using = row({ lead: "person-text-rectangle", title: "Gedächtnis in Antworten nutzen", sub: "Präferenzen und Profil gehen mit jeder Frage mit, Themen bei Bedarf", onClick: () => {
       try { localStorage.setItem(USE, use() ? "0" : "1"); } catch {}
       using.setAttribute("aria-checked", String(use()));
     } });
@@ -94,8 +166,9 @@ export function createMemory() {
       ...editor("wuensche", "Wie soll Aql antworten? Zum Beispiel: kurz, mit Beispiel in Java.", 4),
       heading("Profil"),
       ...editor("profil", "Wer du bist: Studium, Arbeit, Wissensstand.", 6),
-      heading("Notizen"),
-      ...editor("notizen", "Was Aql sich sonst merken soll.", 8),
+      heading("Themen"),
+      fileList(),
+      foot("Mit jeder Frage gehen nur Name und Beschreibung mit. Den Inhalt liest Aql nur, wenn die Frage zum Thema passt."),
       status,
       group(using, auto, asking, search),
       foot("Alles bleibt auf diesem Gerät und geht als Text mit deinen Fragen an OpenRouter. Je voller, desto teurer jede Frage."),
@@ -106,8 +179,9 @@ export function createMemory() {
   function prompt({ project } = {}) {
     const out = [], acct = !project || project.account !== false;
     if (acct && use() && data.wuensche.trim()) out.push(`Wünsche des Nutzers an deine Antworten (gehen dem Standardstil vor, eine Projektanweisung und ein aktiver Skill gehen ihnen vor):\n${data.wuensche.trim()}`);
-    const known = acct ? [data.profil.trim() && `Über den Nutzer:\n${data.profil.trim()}`, data.notizen.trim() && `Notizen:\n${data.notizen.trim()}`].filter(Boolean) : [];
-    if (use() && known.length) out.push(`Gedächtnis, vom Nutzer bestätigt. Nutze es nur, wo es zur Frage passt.\n\n${known.join("\n\n")}`);
+    if (acct && use() && data.profil.trim()) out.push(`Gedächtnis, vom Nutzer bestätigt. Nutze es nur, wo es zur Frage passt.\n\nÜber den Nutzer:\n${data.profil.trim()}`);
+    const files = acct && use() ? data.files.filter((f) => f.text.trim()) : [];
+    if (files.length) out.push(`Gedächtnisdateien nach Thema. Du siehst nur Namen und Beschreibung. Passt die Frage zu einem Thema, lies die Datei mit gedaechtnis_lesen, bevor du antwortest; sonst nicht.\n${files.map((f) => `- ${f.name}: ${f.desc || "ohne Beschreibung"}`).join("\n")}`);
     const pm = read("projekt", project).trim();
     if (pm) out.push(`Projekt-Gedächtnis „${project.name}“ (gilt nur in diesem Projekt):\n${pm}`);
     if (loaded && on()) out.push(ask()
@@ -122,33 +196,45 @@ export function createMemory() {
     let made = 0;
     const flat = (t) => t.toLowerCase().replace(/[\s.!]+/g, " ").trim(), seen = new Set(earlier.map(flat));
     const acct = !project || project.account !== false;
-    const ziele = [...(acct ? ["profil", "notizen"] : []), ...(project ? ["projekt"] : [])];
-    const zielInfo = [acct && "profil: Angaben zur Person.", acct && "notizen: alles andere, das überall gilt.", project && `projekt: gilt nur im Projekt „${project.name}“ (Stoff, Absprachen, Stand).`].filter(Boolean).join(" ");
-    return [{
+    const ziele = [...(acct ? ["profil", "datei"] : []), ...(project ? ["projekt"] : [])];
+    const names = data.files.map((f) => f.name);
+    const zielInfo = [acct && "profil: Angaben zur Person.", acct && `datei: alles andere, nach Thema in eine Gedächtnisdatei${names.length ? ` (vorhanden: ${names.join(", ")})` : ""}; neues Thema = neuer Dateiname mit beschreibung.`, project && `projekt: gilt nur im Projekt „${project.name}“ (Stoff, Absprachen, Stand).`].filter(Boolean).join(" ");
+    const lesen = acct && use() && data.files.some((f) => f.text.trim()) ? [{
+      quiet: false,
+      def: { type: "function", function: { name: "gedaechtnis_lesen", description: "Liest eine Gedächtnisdatei des Nutzers nach Thema. Nur, wenn die Frage zu diesem Thema passt.", parameters: { type: "object", properties: { datei: { type: "string", enum: data.files.filter((f) => f.text.trim()).map((f) => f.name) } }, required: ["datei"] } } },
+      run: async (a) => { const f = fileOf(a?.datei); return f ? `${f.name}:\n${f.text}` : "Diese Datei gibt es nicht."; },
+    }] : [];
+    return [...lesen, {
       quiet: true,                     /* steht die Antwort schon, braucht es keine zweite Runde */
       def: { type: "function", function: {
         name: "merken",
         description: "Merkt sich etwas dauerhaft für spätere Chats. Nutze es von dir aus, wenn etwas Bleibendes auftaucht, das in späteren Chats hilft: Angaben zu ihm, Studium, Arbeit, Ziele, Wünsche, Entscheidungen, feste Termine oder was ihm wichtig ist. Nichts Einmaliges, nichts, was schon im Gedächtnis steht.",
         parameters: { type: "object", properties: {
           ziel: { type: "string", enum: ziele, description: zielInfo },
+          datei: { type: "string", description: "Nur bei ziel datei: Name des Themas, kurz (z. B. Lernen, Studium, Schreibstil). Vorhandene Namen bevorzugen." },
+          beschreibung: { type: "string", description: "Nur bei einer neuen Datei: eine Zeile, was darin steht." },
           text: { type: "string", description: "Eine kurze, für sich verständliche Zeile." },
           ersetzt: { type: "string", description: "Nur beim Ändern: der alte Text, wörtlich wie im Gedächtnis." },
         }, required: ["ziel", "text"] },
       } },
       run: async (args) => {
-        const ziel = args?.ziel, text = String(args?.text || "").trim(), ersetzt = String(args?.ersetzt || "").trim();
+        let ziel = args?.ziel; const text = String(args?.text || "").trim(), ersetzt = String(args?.ersetzt || "").trim();
+        let datei = String(args?.datei || "").trim();
+        if (ziel === "notizen" && ziele.includes("datei")) { ziel = "datei"; datei ||= "Allgemein"; }
+        if (ziel === "datei" && !datei) datei = "Allgemein";
+        if (ziel === "datei" && !fileOf(datei) && data.files.length >= MAX_FILES) return `Kein Platz: schon ${MAX_FILES} Dateien. Nutze eine vorhandene.`;
         if (!ziele.includes(ziel)) return `Fehler: ziel muss ${ziele.join(" oder ")} sein.`;
         if (!text) return "Fehler: text fehlt.";
         if (SECRET.test(text)) return "Abgelehnt: Passwörter, Schlüssel und Kontonummern werden nie gemerkt.";
-        const have = read(ziel, project);
+        const have = read(ziel, project, datei);
         if (have.includes(text)) return "Steht schon im Gedächtnis.";
         if (seen.has(flat(text))) return "Das hat der Nutzer schon abgelehnt oder zurückgenommen. Nicht erneut merken.";
         if (ersetzt && !have.includes(ersetzt)) return "Fehler: Der Text bei ersetzt steht nicht wörtlich im Gedächtnis.";
         const size = merged(have, { text, ersetzt }).length;
-        if (size > LIMITS[ziel]) return `Kein Platz: ${NAMES[ziel]} hätte ${size} von ${LIMITS[ziel]} Zeichen. Nutze ersetzt für eine kürzere Fassung oder sag dem Nutzer, dass das Gedächtnis voll ist.`;
+        if (size > LIMITS[ziel]) return `Kein Platz: ${ziel === "datei" ? datei : NAMES[ziel]} hätte ${size} von ${LIMITS[ziel]} Zeichen. Nutze ersetzt für eine kürzere Fassung oder sag dem Nutzer, dass das Gedächtnis voll ist.`;
         if (made >= MAX_PROPOSALS) return "Genug für diese Antwort.";
         made++; seen.add(flat(text));
-        const memo = { ziel, text, ...(ersetzt ? { ersetzt } : {}), state: "offen" };
+        const memo = { ziel, text, ...(ersetzt ? { ersetzt } : {}), ...(ziel === "datei" ? { datei: fileOf(datei)?.name || datei, ...(fileOf(datei) ? {} : { neu: true, beschreibung: String(args?.beschreibung || "").trim() }) } : {}), state: "offen" };
         if (!ask()) {
           try { await apply(memo, project); } catch (e) { return `Nicht gespeichert: ${e.message}`; }
           memo.state = "gemerkt"; memo.auto = true;
@@ -160,24 +246,27 @@ export function createMemory() {
       },
     }];
   }
+  /* Vorschläge aus der Zeit vor den Dateien zielten auf "notizen", das jetzt die Datei "Allgemein" ist */
+  const legacy = (memo) => { if (memo.ziel === "notizen") { memo.ziel = "datei"; memo.datei = "Allgemein"; } };
   async function apply(memo, project) {
-    await ready;
+    await ready; legacy(memo);
     if (!loaded) throw new Error("Speicher nicht erreichbar.");
-    const { ziel } = memo, have = read(ziel, project);
+    const { ziel } = memo, have = read(ziel, project, memo.datei);
     if (have.includes(memo.text)) return;
     const next = merged(have, memo);
-    if (next.length > LIMITS[ziel]) throw new Error(`${NAMES[ziel]} ist voll (${num(next.length)} von ${num(LIMITS[ziel])} Zeichen). Erst im Gedächtnis kürzen.`);
-    await store(ziel, next, project);
+    if (next.length > LIMITS[ziel]) throw new Error(`${label(memo)} ist voll (${num(next.length)} von ${num(LIMITS[ziel])} Zeichen). Erst im Gedächtnis kürzen.`);
+    await store(ziel, next, project, memo.datei, memo.beschreibung);
   }
   /* Rückgängig: neue Zeile entfernen oder den ersetzten Text zurückholen */
   async function undo(memo, project) {
-    await ready;
+    await ready; legacy(memo);
     if (!loaded) throw new Error("Speicher nicht erreichbar.");
-    const have = read(memo.ziel, project);
+    const have = read(memo.ziel, project, memo.datei);
     if (!have.includes(memo.text)) return;
     const lines = have.split("\n"), k = lines.findIndex((l) => l.trim() === memo.text);
     const next = memo.ersetzt ? have.replace(memo.text, () => memo.ersetzt) : k >= 0 ? lines.filter((_, n) => n !== k).join("\n") : have.replace(memo.text, "");
-    await store(memo.ziel, next, project);
+    if (memo.ziel === "datei" && memo.neu && !next.trim()) { data.files = data.files.filter((f) => f !== fileOf(memo.datei)); await saveFiles(); return; }
+    await store(memo.ziel, next, project, memo.datei);
   }
 
   /* Backup laden ergänzt nur fehlende Zeilen. Was nicht mehr passt, wird gemeldet. */
@@ -198,12 +287,28 @@ export function createMemory() {
       }
     }
     if (keys.size) await write(keys);
+    /* Gedächtnisdateien: fehlende Themen anlegen, bei vorhandenen nur neue Zeilen ergänzen */
+    let filesChanged = false;
+    const incoming = Array.isArray(memory?.files) ? memory.files : (!Array.isArray(memory?.files) && typeof memory?.notizen === "string" && memory.notizen.trim() ? [{ name: "Allgemein", desc: "Was Aql sich sonst gemerkt hat", text: memory.notizen }] : []);
+    for (const x of incoming) {
+      if (!x?.name || typeof x.text !== "string") continue;
+      let f = fileOf(x.name);
+      if (!f) { if (data.files.length >= MAX_FILES || x.text.length > LIMITS.datei) { skipped++; continue; } data.files.push({ name: String(x.name).slice(0, 40), desc: String(x.desc || ""), text: x.text, ts: x.ts || Date.now() }); added++; filesChanged = true; continue; }
+      const have = new Set(f.text.split("\n").map((l) => l.trim()));
+      for (const line of x.text.split("\n")) {
+        if (!line.trim() || have.has(line.trim())) continue;
+        const next = merged(f.text, { text: line });
+        if (next.length > LIMITS.datei) { skipped++; continue; }
+        f.text = next; have.add(line.trim()); added++; filesChanged = true;
+      }
+    }
+    if (filesChanged) await saveFiles();
     return { added, skipped };
   }
 
   return {
     ready, showPage, prompt, tools, apply, undo, importData,
-    exportMemory: () => ({ profil: data.profil, notizen: data.notizen }),
+    exportMemory: () => ({ profil: data.profil, notizen: data.notizen, files: data.files }),
     exportPrefs: () => data.wuensche,
   };
 }
@@ -217,7 +322,7 @@ export function memoCard(memo, { memory, changed, project: lazy }) {
       box.classList.add("auto");
       const gone = memo.state === "zurückgenommen";
       box.replaceChildren(...[
-        el("small", { text: `${gone ? "Nicht mehr gemerkt" : "Gemerkt"} · ${NAMES[memo.ziel] || "Notizen"}` }),
+        el("small", { text: `${gone ? "Nicht mehr gemerkt" : "Gemerkt"} · ${label(memo)}` }),
         el("p", { text: memo.text }),
         error ? el("small.memo-error", { text: error }) : null,
         el("button.act-btn", { type: "button", text: gone ? "Wieder merken" : "Rückgängig", onclick: async () => {
@@ -233,7 +338,7 @@ export function memoCard(memo, { memory, changed, project: lazy }) {
       catch (e) { draw(e.message); }
     };
     box.replaceChildren(...[
-      el("small", { text: `${title} · ${NAMES[memo.ziel] || "Notizen"}` }),
+      el("small", { text: `${title} · ${label(memo)}` }),
       el("p", { text: memo.text }),
       memo.ersetzt ? el("small", { text: `Ersetzt: ${memo.ersetzt}` }) : null,
       error ? el("small.memo-error", { text: error }) : null,

@@ -325,6 +325,7 @@ body.sheet-open #sheet,body.fsheet-open #fsheet,body.psheet-open #psheet{transfo
 :is(#sheet,#psheet,.view) .foot{padding:.5rem 1.25rem 0}
 .opt.stat{cursor:default}
 .opt.stat span{flex:1;min-width:0}
+.opt small.when{color:var(--hint);margin-top:.125rem}
 :is(#sheet,#psheet,.view) .opt>.val,.opt .val{flex:none;margin-left:.5rem;color:var(--text-2);font-variant-numeric:tabular-nums;white-space:nowrap}
 .opt.stat b{flex:none;font-weight:400;color:var(--label);font-variant-numeric:tabular-nums;padding-right:.5rem}
 a.opt{color:inherit;text-decoration:none}
@@ -673,7 +674,7 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
     <button class="opt" id="bkLoad"><svg class="ic lead"><use href="#sf-square-and-arrow-down"/></svg><span><strong>Backup laden</strong><small>Fehlende Chats und Unterlagen ergänzen</small></span></button>
   </div>
   <input type="file" id="bkFile" accept="application/json,.json" hidden>
-  <p class="foot">Version 65 · Fragen und Unterlagen gehen an OpenRouter</p>
+  <p class="foot">Version 66 · Fragen und Unterlagen gehen an OpenRouter</p>
 </div>
 
 <div class="sheet" id="psheet" role="dialog" aria-labelledby="pTitle">
