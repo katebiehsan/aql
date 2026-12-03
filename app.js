@@ -1206,7 +1206,8 @@ function plusMenu() {
   openPage("Zum Chat hinzufügen", [
     group(
       row({ lead: "camera", title: "Kamera", onClick: pick($("camIn")) }),
-      row({ lead: "photo", title: "Fotos und Dateien", onClick: pick($("fileIn")) }),
+      row({ lead: "photo", title: "Fotos", onClick: pick($("imgIn")) }),
+      row({ lead: "document-on-document", title: "Dateien", onClick: pick($("fileIn")) }),
     ),
     group(projRow, web1, mem1),
   ]);
@@ -1235,7 +1236,7 @@ const takeFiles = (e) => {
   }
   renderFiles();
 };
-for (const id of ["fileIn", "camIn"]) $(id).addEventListener("change", takeFiles);
+for (const id of ["fileIn", "camIn", "imgIn"]) $(id).addEventListener("change", takeFiles);
 async function runImport(file, job) {
   if (job.ctrl.signal.aborted) return;
   const drop = () => { const i = reading.indexOf(job); if (i >= 0) reading.splice(i, 1); };

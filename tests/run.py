@@ -180,7 +180,7 @@ async def main():
             print("Plus-Menü")
             await pg.click("#addBtn"); await pg.wait_for_timeout(500)
             titles = await pg.evaluate("[...document.querySelectorAll('#pBody .opt strong')].map(x=>x.innerText)")
-            t.ok(titles[:2] == ["Kamera", "Fotos und Dateien"] and "Gedächtnis" in titles and "Websuche" in titles, f"Plus-Menü: {titles}")
+            t.ok(titles[:3] == ["Kamera", "Fotos", "Dateien"] and "Gedächtnis" in titles and "Websuche" in titles, f"Plus-Menü: {titles}")
             await pg.click("#pBody .opt:has-text('Projekt')"); await pg.wait_for_timeout(300)
             ic = await pg.evaluate("[document.getElementById('pTitle').textContent, document.querySelector('#pX use').getAttribute('href')]")
             t.ok(ic == ["Projekt", "#sf-chevron-left"], f"Projektwahl hat Zurück ({ic})")
