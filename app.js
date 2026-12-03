@@ -622,7 +622,16 @@ function paint(el, text, th) {
 input.addEventListener("input", () => { input.style.height = "auto"; input.style.height = `${input.scrollHeight}px`; });
 /* Aufgeklapptes Feld mit Modell-Chip, solange du tippst oder Text drinsteht */
 const box = document.querySelector(".box");
-const syncOpen = () => box.classList.toggle("open", document.activeElement === input || input.value !== "");
+/* Feld auf- und zuklappen. Beim Aufklappen gleiten die Knöpfe weich in die zweite Zeile (Text bleibt ruhig) */
+const calmMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const syncOpen = () => {
+  const on = document.activeElement === input || input.value !== "";
+  if (on === box.classList.contains("open")) return;
+  box.classList.toggle("open", on);
+  if (!on || box.classList.contains("rec")) return;
+  const move = calmMotion.matches ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }];
+  for (const n of [$("addBtn"), $("modelChip"), $("act")]) n.animate(move, { duration: 240, easing: "cubic-bezier(0.23, 1, 0.32, 1)" });
+};
 input.addEventListener("focus", syncOpen); input.addEventListener("blur", () => setTimeout(syncOpen, 0)); input.addEventListener("input", syncOpen);
 /* Ein Tipp auf Senden lässt die Tastatur oben: nichts verschiebt sich unter dem Finger */
 $("send").addEventListener("mousedown", (e) => { if (document.activeElement === input) e.preventDefault(); });
