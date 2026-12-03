@@ -66,8 +66,7 @@ export function createSkills(app) {
         row({ lead: "pencil", title: "Anleitung ansehen und ändern", chevron: true, onClick: () => showEditor(s) }),
       ),
       s.desc ? foot(s.desc) : null,
-      group(row({ lead: "chevron-left", title: "Alle Skills", onClick: showList })),
-    ]);
+    ], { back: showList });
   }
   function showEditor(skill, { fresh = false, note = "" } = {}) {
     const d = { name: skill.name, desc: skill.desc, body: skill.body };
@@ -91,7 +90,7 @@ export function createSkills(app) {
       fresh ? null : skill.builtin
         ? changedBuiltin ? group(confirmRow({ title: "Auf Original zurücksetzen", again: "Nochmal tippen: Änderungen verwerfen", onConfirm: () => remove(skill.id).then(() => showSkill(skill.id)) })) : null
         : group(confirmRow({ title: "Skill löschen", again: "Nochmal tippen zum Löschen", onConfirm: () => remove(skill.id).then(showList) })),
-    ]);
+    ], { back: fresh ? showList : () => showSkill(skill.id) });
   }
 
   /* "Skill daraus machen": Entwurf schreiben lassen, gespeichert wird erst auf Tipp */

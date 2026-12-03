@@ -251,7 +251,6 @@ function archivePage() {
         row({ lead: "arrow-down-right-and-arrow-up-left", title: "Zurückholen", cls: "act", onClick: () => { archiveChat(c, false); archivePage(); } }),
       ),
       group(confirmRow({ title: "Chat löschen", again: "Nochmal tippen zum Löschen", onConfirm: () => { closePage(); removeChat(c); archivePage(); } })),
-      group(row({ lead: "chevron-left", title: "Alle archivierten Chats", onClick: archivePage })),
     ], { back: archivePage });
   }
 }
@@ -1206,9 +1205,8 @@ function plusMenu() {
   projRow.insertBefore(el("span.val", { text: now?.name || "Keines" }), projRow.querySelector(".go"));
   openPage("Zum Chat hinzufügen", [
     group(
-      row({ lead: "camera", title: "Kamera", sub: "Folie oder Tafel fotografieren", onClick: pick($("camIn")) }),
-      row({ lead: "photo", title: "Fotos", onClick: pick($("imgIn")) }),
-      row({ lead: "document-on-document", title: "Dateien hinzufügen", sub: "PDF oder ZIP", onClick: pick($("fileIn")) }),
+      row({ lead: "camera", title: "Kamera", onClick: pick($("camIn")) }),
+      row({ lead: "photo", title: "Fotos und Dateien", onClick: pick($("fileIn")) }),
     ),
     group(projRow, web1, mem1),
     group(row({ lead: "puzzlepiece-extension", title: "Skills", chevron: true, onClick: () => { closePage(); tabs.show("skills"); } })),
@@ -1221,7 +1219,7 @@ function projectPicker() {
     all.length ? group(...all.map((p) => row({ lead: "folder", title: p.name, check: p === now, pressed: p === now, onClick: () => (p === now ? closePage() : set(p.id)) }))) : null,
     all.length ? foot("Der Chat bekommt ab der nächsten Frage Anweisung und Zusammenfassungen des Projekts mit.") : foot("Noch kein Projekt."),
     now ? group(row({ lead: "xmark", title: "Aus dem Projekt nehmen", onClick: () => set(null) })) : null,
-  ]);
+  ], { back: plusMenu });
 }
 $("addBtn").addEventListener("click", () => { if (dictation.recording()) { dictation.cancel(); return; } plusMenu(); });
 let importQueue = Promise.resolve(), jobNo = 0;
@@ -1238,7 +1236,7 @@ const takeFiles = (e) => {
   }
   renderFiles();
 };
-for (const id of ["fileIn", "camIn", "imgIn"]) $(id).addEventListener("change", takeFiles);
+for (const id of ["fileIn", "camIn"]) $(id).addEventListener("change", takeFiles);
 async function runImport(file, job) {
   if (job.ctrl.signal.aborted) return;
   const drop = () => { const i = reading.indexOf(job); if (i >= 0) reading.splice(i, 1); };

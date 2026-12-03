@@ -133,8 +133,7 @@ export function createProjects(app) {
       heading("Name"), group(name),
       group(confirmRow({ title: "Projekt löschen", again: "Nochmal tippen: Projekt samt Zusammenfassungen löschen", onConfirm: () => remove(id).then(showList).catch(complain) })),
       foot("Chats bleiben beim Löschen erhalten."),
-      group(row({ lead: "chevron-left", title: "Alle Projekte", onClick: showList })),
-    ], { close: () => { flush(); viewing = null; } });
+    ], { close: () => { flush(); viewing = null; }, back: showList });
     viewing = id;
   }
 
@@ -160,8 +159,7 @@ export function createProjects(app) {
         const p = get(pid); p.files = p.files.filter((x) => x !== fid);
         try { await commit(); await app.dropUnused([fid]); showProject(pid); } catch (e) { complain(e); }
       } })),
-      group(row({ lead: "chevron-left", title: "Zurück zum Projekt", onClick: () => showProject(pid) })),
-    ]);
+    ], { back: () => showProject(pid) });
   }
 
   /* Autosichern: beim Tippen und beim Schließen. Angelegt wird erst, wenn etwas drinsteht. */
@@ -190,8 +188,7 @@ export function createProjects(app) {
       s ? group(confirmRow({ title: "Zusammenfassung löschen", again: "Nochmal tippen zum Löschen", onConfirm: () => {
         dirty = false; p.sums = p.sums.filter((x) => x !== s); commit().then(() => showProject(pid)).catch(complain);
       } })) : null,
-      group(row({ lead: "chevron-left", title: "Zurück zum Projekt", onClick: () => { flush(); showProject(pid); } })),
-    ], { close: flush });
+    ], { close: flush, back: () => showProject(pid) });
   }
 
   /* Eine Antwort als Zusammenfassung ablegen. Vorhandenes wird nur auf ausdrücklichen Tipp ersetzt. */

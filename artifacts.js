@@ -85,7 +85,7 @@ export function createArtifacts(app) {
   function preview(item) {
     const frame = el("iframe.art-frame", { sandbox: "allow-scripts", title: item.title });
     frame.srcdoc = previewDoc(item.text);
-    openPage("Vorschau", [frame, foot("Läuft abgeschottet: kein Zugriff auf Aql, deine Daten oder deinen Schlüssel."), group(row({ lead: "chevron-left", title: "Zurück", onClick: () => show(item) }))]);
+    openPage("Vorschau", [frame, foot("Läuft abgeschottet: kein Zugriff auf Aql, deine Daten oder deinen Schlüssel.")], { back: () => show(item) });
   }
 
   async function nodes() {
