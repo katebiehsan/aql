@@ -1172,7 +1172,7 @@ async function renderFiles() {
     if (!r) return chip(id, "Datei fehlt", "Bitte neu anhängen", "warn", () => $("fileIn").click(), drop);
     const job = ocr.get(id), open = openPages(r).length;
     const cmp = comparing(id);
-    const sub = job ? `${job.reader} liest ${job.done} von ${job.total}` : cmp ? `Vergleich ${cmp.done} von ${cmp.total}` : open ? `${open} nicht gelesen` : `${sizeOf(r)} · ${num(tokens(r))} Tokens`;
+    const sub = job ? `${job.reader} liest ${job.done} von ${job.total}` : cmp ? `Vergleich ${cmp.done} von ${cmp.total}` : open ? `${open} nicht gelesen` : "";
     return chip(id, r.name, sub, !job && open ? "warn" : "", () => showFile(id), drop);
   });
   for (const j of reading.filter((x) => x.files === own).sort((a, b) => !!a.error - !!b.error)) {
@@ -1184,7 +1184,7 @@ async function renderFiles() {
   const normal = list.length, many = normal > 3 && !reading.some((x) => x.files === own && x.error);
   if (many) {
     const unread = list.reduce((n, [, r]) => n + (r && !ocr.get(r.id) ? openPages(r).length : 0), 0);
-    const sum = chip("__all", `${normal} Dateien`, unread ? `${unread} nicht gelesen` : `${num(list.reduce((n, [, r]) => n + (r ? tokens(r) : 0), 0))} Tokens`, unread ? "warn" : "", () => allFiles(own), () => { for (const id of [...own]) ocr.get(id)?.ctrl.abort(); own.splice(0); if (cur?.files === own) persist(cur); renderFiles(); });
+    const sum = chip("__all", `${normal} Dateien`, unread ? `${unread} nicht gelesen` : "", unread ? "warn" : "", () => allFiles(own), () => { for (const id of [...own]) ocr.get(id)?.ctrl.abort(); own.splice(0); if (cur?.files === own) persist(cur); renderFiles(); });
     els.splice(0, normal, sum);
   }
   if (host.children.length !== els.length || els.some((el, i) => host.children[i] !== el)) host.replaceChildren(...els);
