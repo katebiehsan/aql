@@ -41,11 +41,14 @@ export function field({ value = "", placeholder = "", label, max, rows, onInput 
 }
 
 /* Seiten-Sheet: eine Ebene, deren Inhalt zur Laufzeit gesetzt wird */
-let onShut = null;
+let onShut = null, onBack = null;
 export const pageOpen = () => document.body.classList.contains("psheet-open");
-export function openPage(title, nodes, { close } = {}) {
+export function openPage(title, nodes, { close, back } = {}) {
   const prev = onShut; onShut = null; prev?.();
   onShut = close || null;
+  onBack = back || null;
+  $("pX").setAttribute("aria-label", back ? "Zurück" : "Schließen");
+  $("pX").querySelector("use").setAttribute("href", back ? "#sf-chevron-left" : "#sf-xmark");
   $("pTitle").textContent = title;
   $("pBody").replaceChildren(...nodes.filter(Boolean));
   if (!pageOpen()) $("psheet").scrollTop = 0;
@@ -57,6 +60,9 @@ export function closePage() {
   document.body.classList.remove("psheet-open");
   const fn = onShut; onShut = null; fn?.();
 }
+
+/* Kopfknopf: eine Ebene zurück, ohne Ziel schließen. Wischen und Abdunklung schließen ganz. */
+export function backPage() { const b = onBack; closePage(); b?.(); }
 
 /* Löschen in zwei Tipps, damit nichts versehentlich verschwindet */
 export function confirmRow({ lead = "trash", title, again, onConfirm }) {

@@ -1,7 +1,7 @@
 /* Aql: Hauptablauf der App (vorher inline in index.html) */
 import { getFile, putFile, delFile, importFile, openPdf, renderPage, openPages, canRead, allPages, tokens, contextText } from "./files.js";
 import { MODELS, READERS, params, HELPER, LIMIT, LIMIT_THINK, MAX_CONTEXT, WEB_TOOL, EFFORTS, RECOMMENDED, extras, addExtra, dropExtra, lookupModel } from "./models.js";
-import { openPage, closePage, pageOpen, el, icon, row, group, heading, foot, field, confirmRow } from "./ui.js";
+import { openPage, closePage, backPage, pageOpen, el, icon, row, group, heading, foot, field, confirmRow } from "./ui.js";
 import { createCompare, comparing, MAX_PAGES } from "./compare.js";
 import { openChats } from "./db.js";
 import { converse } from "./agent.js";
@@ -230,7 +230,7 @@ function archivePage() {
     heading("Archivierte Chats löschen"),
     group(...ARCHIVE_DAYS.map(rule)),
     foot("Die Regel gilt nur fürs Archiv. Nicht archivierte Chats werden nie automatisch gelöscht."),
-  ]);
+  ], { back: toSettings });
   function archived(c) {
     openPage(c.title, [
       group(
@@ -239,7 +239,7 @@ function archivePage() {
       ),
       group(confirmRow({ title: "Chat löschen", again: "Nochmal tippen zum Löschen", onConfirm: () => { closePage(); removeChat(c); archivePage(); } })),
       group(row({ lead: "chevron-left", title: "Alle archivierten Chats", onClick: archivePage })),
-    ]);
+    ], { back: archivePage });
   }
 }
 function removeChat(c) {
@@ -321,7 +321,8 @@ const creditSoon = (ms = 5000) => { clearTimeout(creditTimer); creditTimer = set
 document.addEventListener("visibilitychange", () => { if (!document.hidden) creditSoon(800); });
 $("avatar").addEventListener("click", () => setSheet(true));
 $("scrim").addEventListener("click", () => { setSheet(false); setFileSheet(false); closePage(); });
-$("pX").addEventListener("click", closePage);
+$("pX").addEventListener("click", backPage);
+const toSettings = () => setSheet(true);
 function draggable(grab, el, shut) {
   let drag = null;
   grab.addEventListener("pointerdown", (e) => { if (drag || e.target.closest("button")) return; grab.setPointerCapture(e.pointerId); drag = { y: e.clientY, t: performance.now(), dy: 0 }; el.style.transition = "none"; });
@@ -373,7 +374,7 @@ function effortPage() {
       onClick: () => { setEffort(e.key); modelPage(); },
     }))),
     foot(always ? "Kimi denkt immer, mindestens auf Niedrig. Mehr Aufwand kostet mehr und dauert länger." : "Mehr Aufwand kostet mehr und dauert länger."),
-  ]);
+  ], { back: modelPage });
 }
 function morePage(note = "") {
   const keys = extras();
@@ -397,7 +398,7 @@ function morePage(note = "") {
     keys.length ? group(...keys.map((k) => confirmRow({ lead: "trash", title: `${MODELS[k].short} entfernen`, again: "Nochmal tippen zum Entfernen", onConfirm: () => {
       const was = choice === k; dropExtra(k); if (was) setModel("ds"); morePage();
     } }))) : null,
-  ]);
+  ], { back: modelPage });
 }
 $("modelRow").addEventListener("click", () => { setSheet(false); modelPage(); });
 $("modelChip").addEventListener("pointerdown", (e) => e.preventDefault());       /* Tastatur bleibt offen, bis die Seite aufgeht */
@@ -1374,7 +1375,7 @@ coach = createCoach($("above"), {
 });
 $("skillsBtn").addEventListener("click", () => { setSheet(false); setDrawer(false); skills.showList(); });
 $("projectsBtn").addEventListener("click", () => { setSheet(false); setDrawer(false); projects.showList(); });
-$("memoryBtn").addEventListener("click", () => { setSheet(false); memory.showPage(); });
+$("memoryBtn").addEventListener("click", () => { setSheet(false); memory.showPage(toSettings); });
 $("archiveBtn").addEventListener("click", () => { setSheet(false); archivePage(); });
 createChatMenu({
   list: $("dList"), render, busy: (c) => jobs.has(c),

@@ -7,7 +7,7 @@ const BLADES = [
   poly([[[0, -38], [9, -12], [9, 12], [0, 38]], [[0, 38], [-9, 12], [-9, -12], [0, -38]]]),
   poly([[[-27, 0], [-9, -5.5], [9, -5.5], [27, 0]], [[27, 0], [9, 5.5], [-9, 5.5], [-27, 0]]]),
 ];
-const LINEN = "rgb(232,227,216)";   /* Leinen #E8E3D8 wie das Zeichen */
+const LINEN = "rgb(168,166,159)";   /* Steingrau #A8A69F wie das Zeichen */
 
 function mark(ctx, c, k, rot, alpha) {
   const cos = Math.cos(rot), sin = Math.sin(rot);

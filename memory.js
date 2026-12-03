@@ -128,6 +128,7 @@ export function createMemory() {
       data.files = data.files.filter((x) => x !== f); clearTimeout(t); await saveFiles().catch(() => {}); showPage();
     } });
     openPage(f.name, [heading("Name", true), group(name), heading("Beschreibung"), group(desc), foot("Nur diese Zeile geht mit jeder Frage mit."), heading("Inhalt"), group(body), count, note, group(del)], {
+      back: () => {},
       close: async () => {
         clearTimeout(t);
         if (!f.text.trim() && !f.desc.trim()) data.files = data.files.filter((x) => x !== f);   /* leeres neues Thema nicht behalten */
@@ -136,7 +137,9 @@ export function createMemory() {
       },
     });
   }
-  async function showPage() {
+  let pageBack = null;
+  async function showPage(from) {
+    if (from !== undefined) pageBack = from;
     await ready;
     status = foot(loaded ? "" : "Speicher nicht erreichbar. Bitte Aql neu öffnen.");
     status.setAttribute("aria-live", "polite");
@@ -172,7 +175,7 @@ export function createMemory() {
       status,
       group(using, auto, asking, search),
       foot("Alles bleibt auf diesem Gerät und geht als Text mit deinen Fragen an OpenRouter. Je voller, desto teurer jede Frage."),
-    ], { close: flush });
+    ], { close: flush, back: pageBack });
   }
 
   /* opts.project: Projekt-Gedächtnis dieses Chats; mit account === false gilt nur das Projekt */
@@ -345,7 +348,7 @@ export function memoCard(memo, { memory, changed, project: lazy }) {
       memo.state === "offen" ? el("div.memo-act", {},
         el("button.act-btn.primary-act", { type: "button", text: "Merken", onclick: act("gemerkt") }),
         el("button.act-btn", { type: "button", text: "Verwerfen", onclick: act("verworfen") }),
-        error ? el("button.act-btn", { type: "button", text: "Gedächtnis öffnen", onclick: () => memory.showPage() }) : null,
+        error ? el("button.act-btn", { type: "button", text: "Gedächtnis öffnen", onclick: () => memory.showPage(null) }) : null,
       ) : null,
     ].filter(Boolean));
   };
