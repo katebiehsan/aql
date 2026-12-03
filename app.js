@@ -1328,7 +1328,7 @@ const dictation = createDictation({
   },
 });
 /* Wer während der Aufnahme den Bereich wechselt, sieht sie nicht mehr: dann gleich abschreiben */
-$("tabs").addEventListener("click", (e) => { if (e.target.closest("button")?.dataset.tab !== "chat") dictation.finish(); });
+$("tabs").addEventListener("click", (e) => { const t = e.target.closest("[data-tab]")?.dataset.tab; if (t && t !== "chat") dictation.finish(); });
 tabs = createTabs({
   projects: { title: "Projekte", nodes: projects.listNodes, add: projects.create },
   skills: { title: "Skills", nodes: skills.listNodes, add: skills.create },

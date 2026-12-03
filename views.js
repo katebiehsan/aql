@@ -1,4 +1,5 @@
-/* Untere Leiste: Chat, Projekte, Skills, Artefakte. Außer dem Chat sind das Listen mit Titel. */
+/* Bereiche: Chat, Projekte, Skills, Artefakte. Außer dem Chat sind das Listen mit Titel.
+   Unten rechts sitzt eine Kugel; ein Tipp öffnet das Menü mit den Bereichen. */
 import { $ } from "./ui.js";
 
 /* views: { name: { title, nodes() → Elemente, add() | undefined } } */
@@ -13,9 +14,10 @@ export function createTabs(views) {
   }
   function show(name) {
     const changed = name !== tab, v = views[name];
+    document.body.classList.remove("tmenu-open"); $("orb").setAttribute("aria-expanded", "false");
     tab = v ? name : "chat";
     document.body.dataset.tab = tab;
-    for (const b of $("tabs").children) {
+    for (const b of $("tabs").querySelectorAll("[data-tab]")) {
       if (b.dataset.tab === tab) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     }
     view.hidden = !v;
@@ -25,8 +27,13 @@ export function createTabs(views) {
     if (changed) { $("vBody").replaceChildren(); view.scrollTop = 0; }
     refresh();
   }
-  for (const b of $("tabs").children) {
+  const menu = (on) => { document.body.classList.toggle("tmenu-open", on); $("orb").setAttribute("aria-expanded", String(on)); };
+  $("orb").addEventListener("click", () => menu(!document.body.classList.contains("tmenu-open")));
+  $("tscrim").addEventListener("click", () => menu(false));
+  addEventListener("keydown", (e) => { if (e.key === "Escape") menu(false); });
+  for (const b of $("tabs").querySelectorAll("[data-tab]")) {
     b.addEventListener("click", () => {
+      menu(false);
       if (b.dataset.tab === tab) (view.hidden ? $("chat") : view).scrollTo({ top: view.hidden ? $("chat").scrollHeight : 0, behavior: "smooth" });
       else show(b.dataset.tab);
     });
