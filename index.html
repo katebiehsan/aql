@@ -10,8 +10,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Aql">
 <title>Aql</title>
-<link rel="icon" href="icon.svg?v=84" type="image/svg+xml">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=84">
+<link rel="icon" href="icon.svg?v=85" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=85">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="modulepreload" href="app.js">
 <link rel="modulepreload" href="ui.js">
@@ -202,16 +202,17 @@ body.temp .temp-note{display:block}
 .files:not(:empty){display:flex}
 .chip{display:flex;align-items:center;flex:none;max-width:min(17rem,82%);border-radius:1.25rem;background:rgba(255,255,255,.08);opacity:1;transform:none;transition:opacity 160ms var(--ease-out),transform 160ms var(--ease-out)}
 @starting-style{.chip.new{opacity:0;transform:scale(.95)}}
-.chip-main{display:flex;align-items:center;gap:.5rem;min-width:0;min-height:2.75rem;padding:.25rem 0 .25rem .75rem;text-align:left;transition:opacity 160ms ease}
+.chip-main{display:flex;align-items:center;gap:.5rem;min-width:0;min-height:2.5rem;padding:.125rem 0 .125rem .75rem;text-align:left;transition:opacity 160ms ease}
 .chip-main:active{opacity:.45;transition-duration:0ms}
 .chip-main .ic{flex:none;color:var(--label)}
 .chip-main span{display:flex;flex-direction:column;min-width:0}
 .chip-main strong,.chip-main small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chip-main strong{font-weight:500;font-size:.8125rem;line-height:1.3}
 .chip-main small{font-size:.75rem;line-height:1.3;color:var(--text-2);font-variant-numeric:tabular-nums}
-.chip.warn small{color:#f3cf58}
+.chip:not(.bad) .chip-main span{flex-direction:row;align-items:center;gap:.375rem}.chip:not(.bad) .chip-main strong{flex:0 100 auto;min-width:4.5rem;max-width:9rem}.chip:not(.bad) .chip-main small{flex:0 0 auto}
+.chip.warn small::before{content:"";display:inline-block;width:.375rem;height:.375rem;margin-right:.375rem;border-radius:50%;background:#f3cf58;vertical-align:.0625rem}
 .chip.bad small{color:var(--err);white-space:normal}
-.chip-x{width:2.75rem;height:2.75rem;flex:none;display:grid;place-items:center;border-radius:50%;color:var(--text-2);transition:transform 160ms var(--ease-out),opacity 160ms ease}
+.chip-x{width:2.5rem;height:2.5rem;flex:none;display:grid;place-items:center;border-radius:50%;color:var(--text-2);transition:transform 160ms var(--ease-out),opacity 160ms ease}
 .chip-x:active{transform:scale(.97);opacity:.6}
 .chip-x .ic{width:.75rem;height:.75rem;--ic-b:4}
 .fsheet{display:flex;flex-direction:column;overflow:hidden}
