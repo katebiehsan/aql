@@ -428,7 +428,7 @@ markChoice();
 function markThink() {
   $("webBtn").setAttribute("aria-checked", String(web));
   input.placeholder = coach && !cur && ctx().skill ? "Material anhängen"
-    : think && web ? "Nachdenken und Websuche an" : think ? "Nachdenken an" : web ? "Websuche an" : "Frage stellen";
+    : !think && web ? "Nachdenken aus · Websuche an" : !think ? "Nachdenken aus" : web ? "Websuche an" : "Frage stellen";
   if (isTemp()) input.placeholder = `Inkognito · ${input.placeholder}`;
 }
 $("wdgBtn").setAttribute("aria-checked", String(widgetsOn()));
