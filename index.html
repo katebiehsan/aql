@@ -10,9 +10,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Aql">
 <title>Aql</title>
-<link rel="icon" href="icon.svg?v=91" type="image/svg+xml">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=91">
-<meta name="aql-build" content="91">
+<link rel="icon" href="icon.svg?v=92" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=92">
+<meta name="aql-build" content="92">
+<meta name="aql-version" content="1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="modulepreload" href="app.js">
 <link rel="modulepreload" href="ui.js">
@@ -757,7 +758,7 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
     <button class="opt" id="bkLoad"><svg class="ic lead"><use href="#sf-square-and-arrow-down"/></svg><span><strong>Backup laden</strong><small>Fehlende Chats und Unterlagen ergänzen</small></span></button>
   </div>
   <input type="file" id="bkFile" accept="application/json,.json" hidden>
-  <p class="foot">Version 73 · Fragen und Unterlagen gehen an OpenRouter</p>
+  <p class="foot">Version <span id="verTxt">1</span> · Fragen und Unterlagen gehen an OpenRouter</p>
 </div>
 
 <div class="sheet" id="psheet" role="dialog" aria-labelledby="pTitle">

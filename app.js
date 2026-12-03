@@ -427,8 +427,7 @@ $("keyDel").addEventListener("click", () => { store.del("aql.key"); keyState(); 
 markChoice();
 function markThink() {
   $("webBtn").setAttribute("aria-checked", String(web));
-  input.placeholder = coach && !cur && ctx().skill ? "Material anhängen"
-    : !think && web ? "Nachdenken aus · Websuche an" : !think ? "Nachdenken aus" : web ? "Websuche an" : "Frage stellen";
+  input.placeholder = coach && !cur && ctx().skill ? "Material anhängen" : "Frage stellen";
   if (isTemp()) input.placeholder = `Inkognito · ${input.placeholder}`;
 }
 $("wdgBtn").setAttribute("aria-checked", String(widgetsOn()));
@@ -745,6 +744,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   });
 }
 /* Kein Netz: leise Zeile über dem Eingabefeld */
+$("verTxt").textContent = document.querySelector('meta[name="aql-version"]')?.content || "1";
 const netLine = el("div.netline", { role: "status", hidden: true, text: "Kein Netz · Antworten gehen erst mit Verbindung" });
 $("form").insertBefore(netLine, $("form").querySelector(".box"));
 const markNet = () => { netLine.hidden = navigator.onLine !== false; };
