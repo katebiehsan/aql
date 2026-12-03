@@ -1219,7 +1219,10 @@ function projectPicker() {
   openPage("Projekt", [
     all.length ? group(...all.map((p) => row({ lead: "folder", title: p.name, check: p === now, pressed: p === now, onClick: () => (p === now ? closePage() : set(p.id)) }))) : null,
     all.length ? foot("Der Chat bekommt ab der nächsten Frage Anweisung und Zusammenfassungen des Projekts mit.") : foot("Noch kein Projekt."),
-    now ? group(row({ lead: "xmark", title: "Aus dem Projekt nehmen", onClick: () => set(null) })) : null,
+    group(
+      now ? row({ lead: "xmark", title: "Aus dem Projekt nehmen", onClick: () => set(null) }) : null,
+      row({ lead: "plus", title: "Neues Projekt", cls: "act", onClick: () => projects.createFor((p) => set(p.id), projectPicker) }),
+    ),
   ], { back: plusMenu });
 }
 $("addBtn").addEventListener("click", () => { if (dictation.recording()) { dictation.cancel(); return; } plusMenu(); });
@@ -1537,7 +1540,7 @@ createChatMenu({
     if (id) { c.project = id; c.include = { sums: null, files: [] }; } else { delete c.project; delete c.include; }
     persist(c); coach.render(); markThink(); tabs.refresh();
   },
-  newProject: () => projects.create(),
+  newProject: (done, back) => projects.createFor(done, back),
 });
 const dictation = createDictation({
   button: $("micBtn"), host: $("dict"), canvas: $("wave"), key: getKey, cents,

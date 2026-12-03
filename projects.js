@@ -71,7 +71,7 @@ export function createProjects(app) {
       all.length ? null : foot("Lege zum Beispiel je Vorlesung ein Projekt an. Zusammenfassungen und PDFs aus den Chats dort landen von selbst im Projekt."),
     ];
   }
-  function showNew(done) {
+  function showNew(done, back) {
     let name = "";
     const state = foot("");
     state.classList.add("state");
@@ -81,7 +81,7 @@ export function createProjects(app) {
     };
     const f = field({ placeholder: "Name", max: 40, onInput: (v) => (name = v) });
     f.input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); make(); } });
-    openPage("Neues Projekt", [group(f), group(row({ lead: "checkmark-circle", title: "Projekt anlegen", cls: "act", onClick: make })), state]);
+    openPage("Neues Projekt", [group(f), group(row({ lead: "checkmark-circle", title: "Projekt anlegen", cls: "act", onClick: make })), state], { back });
     f.input.focus();
   }
 
@@ -197,7 +197,7 @@ export function createProjects(app) {
     const put = async (id, replaceId) => {
       try { await addSummary(id, title, text, replaceId); closePage(); done(id); } catch (e) { complain(e); }
     };
-    const into = (id) => {
+    const into = (id, back) => {
       const same = get(id).sums.find((s) => s.title.toLowerCase() === title.toLowerCase());
       if (!same) return put(id);
       const state = foot(""); state.classList.add("state");
@@ -208,15 +208,18 @@ export function createProjects(app) {
           confirmRow({ lead: "square-and-pencil", title: "Alte ersetzen", again: "Nochmal tippen zum Ersetzen", onConfirm: () => put(id, same.id) }),
         ),
         state,
-      ]);
+      ], { back });
     };
     if (pid && get(pid)) return into(pid);
+    const choose = () => {
     const state = foot(""); state.classList.add("state");
     openPage("In welches Projekt?", [
-      all.length ? group(...all.map((p) => row({ lead: "folder", title: p.name, chevron: true, onClick: () => into(p.id) }))) : null,
-      group(row({ lead: "plus", title: "Neues Projekt", cls: "act", onClick: () => showNew((p) => put(p.id)) })),
+      all.length ? group(...all.map((p) => row({ lead: "folder", title: p.name, chevron: true, onClick: () => into(p.id, choose) }))) : null,
+      group(row({ lead: "plus", title: "Neues Projekt", cls: "act", onClick: () => showNew((p) => put(p.id), choose) })),
       state,
     ]);
+    };
+    choose();
   }
 
   /* Was von einem Projekt in diesen Chat mitgeht. Standard: nur Anweisung und Titelliste; Inhalte liest die KI mit projekt_lesen nach. Fest mitgeschickt wird, was du auswählst. */
@@ -282,7 +285,7 @@ export function createProjects(app) {
   }
 
   return {
-    ready, get, showList, listNodes, create: createNew, showProject, saveAnswer, autoSave, context, label, showSelect,
+    ready, get, showList, listNodes, create: createNew, createFor: showNew, showProject, saveAnswer, autoSave, context, label, showSelect,
     list: () => all,
     /* Projekt-Gedächtnis für das Gedächtnis-Modul; null außerhalb von Projekten */
     memApi(id) {

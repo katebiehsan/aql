@@ -92,7 +92,7 @@ export function createChatMenu(app) {
       all.length ? foot("Der Chat bekommt ab der nächsten Frage Anweisung und Zusammenfassungen des Projekts mit.") : foot("Noch kein Projekt."),
       group(
         now ? row({ lead: "xmark", title: "Aus dem Projekt nehmen", onClick: () => pick(null) }) : null,
-        row({ lead: "plus", title: "Neues Projekt", cls: "act", onClick: () => app.newProject() }),
+        row({ lead: "plus", title: "Neues Projekt", cls: "act", onClick: () => app.newProject((p) => pick(p.id), () => assign(c)) }),
       ),
     ]);
   }
