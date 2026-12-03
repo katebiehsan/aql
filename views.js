@@ -40,11 +40,10 @@ export function createTabs(views) {
   }
   add.addEventListener("click", () => views[tab]?.add?.());
 
-  /* Beim Tippen weicht die Leiste der Tastatur. Das Zurückkommen wartet kurz,
-     damit ein Tipp auf „Senden“ nicht ins Leere geht, weil sich alles verschiebt. */
-  let back = 0;
-  $("input").addEventListener("focus", () => { clearTimeout(back); document.body.classList.add("typing"); });
-  $("input").addEventListener("blur", () => { back = setTimeout(() => document.body.classList.remove("typing"), 250); });
+  /* Beim Tippen weicht die Kugel. Zurück kommt sie im selben Moment, in dem das Feld zuklappt,
+     damit alles in einem Schritt mit der Tastatur geht. „Senden“ nimmt den Fokus nicht weg (app.js). */
+  $("input").addEventListener("focus", () => document.body.classList.add("typing"));
+  $("input").addEventListener("blur", () => document.body.classList.remove("typing"));
 
   return { show, refresh, current: () => tab };
 }

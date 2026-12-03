@@ -624,6 +624,8 @@ input.addEventListener("input", () => { input.style.height = "auto"; input.style
 const box = document.querySelector(".box");
 const syncOpen = () => box.classList.toggle("open", document.activeElement === input || input.value !== "");
 input.addEventListener("focus", syncOpen); input.addEventListener("blur", () => setTimeout(syncOpen, 0)); input.addEventListener("input", syncOpen);
+/* Ein Tipp auf Senden lässt die Tastatur oben: nichts verschiebt sich unter dem Finger */
+$("send").addEventListener("mousedown", (e) => { if (document.activeElement === input) e.preventDefault(); });
 /* Entwürfe: Was du tippst, bleibt je Chat stehen, auch nach dem Schließen der App */
 const TEXTS = "aql.drafts";
 let texts = {}; try { texts = JSON.parse(store.get(TEXTS) || "{}") || {}; } catch {}
