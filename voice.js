@@ -1,4 +1,4 @@
-/* Vorlesen (Stimme des Geräts kostenlos, oder natürliche Stimme über OpenRouter) und Diktieren (Apples Spracherkennung kostenlos, sonst Aufnahme mit Abschrift über OpenRouter). */
+/* Vorlesen (Stimme des Geräts kostenlos, oder natürliche Stimme über OpenRouter) und Diktieren (Aufnahme mit Abschrift über OpenRouter, ohne Schlüssel Apples Spracherkennung). */
 import { el, icon } from "./ui.js";
 
 /* ---------- Vorlesen ---------- */
@@ -152,7 +152,7 @@ const base64 = (blob) => new Promise((ok, fail) => {
   r.onerror = () => fail(r.error);
   r.readAsDataURL(blob);
 });
-/* Apples Spracherkennung: nur im Safari-Tab. Scheitert sie einmal, merkt sich Aql das und nimmt danach mit Whisper auf. */
+/* Apples Spracherkennung: nur im Safari-Tab ohne Schlüssel, sie ist dort unzuverlässig. Scheitert sie einmal, merkt sich Aql das und nimmt danach mit Whisper auf. */
 const APPLE_FLAG = "aql.dictApple";
 const SR = () => window.SpeechRecognition || window.webkitSpeechRecognition;
 /* Als Home-Bildschirm-App liefert Apples Erkennung auf dem iPhone keinen Text: dort gleich Whisper */
@@ -204,7 +204,7 @@ export function createDictation(app) {
       g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
       for (const s of levels) {
         const bh = DOT + s.v * (h - DOT - 2), x = xOf(s), y = (h - bh) / 2;
-        g.fillStyle = s.v > 0.06 ? "rgba(232,227,216,.95)" : "rgba(194,194,183,.5)";
+        g.fillStyle = s.v > 0.06 ? "rgba(168,166,159,.95)" : "rgba(168,166,159,.45)";
         g.beginPath(); if (g.roundRect) g.roundRect(x, y, DOT, bh, DOT / 2); else g.rect(x, y, DOT, bh); g.fill();
       }
     };
@@ -273,7 +273,7 @@ export function createDictation(app) {
   }
 
   async function start() {
-    if (SR() && !appleBroken() && !standalone()) { startApple(); return; }
+    if (!app.key() && SR() && !appleBroken() && !standalone()) { startApple(); return; }
     if (!app.key()) { app.needKey(); return; }
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { fail("Diktieren geht in diesem Browser nicht. Nutze das Mikrofon der Tastatur."); return; }
     stopSpeaking();

@@ -851,7 +851,7 @@ $("form").addEventListener("submit", (e) => onSubmit(e));
 async function onSubmit(e, item = null) {
   e?.preventDefault();
   if (!item) {
-    if (dictation.recording()) { dictation.finish(true); return; }   /* der orange Pfeil beendet die Aufnahme und sendet das Abgeschriebene */
+    if (dictation.recording()) { dictation.finish(true); return; }   /* der steingraue Pfeil beendet die Aufnahme und sendet das Abgeschriebene */
     if (busy) {
       const t = input.value.trim();
       if (t) enqueue(t);
