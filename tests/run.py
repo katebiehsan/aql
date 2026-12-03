@@ -143,6 +143,19 @@ async def main():
             n = await pg.evaluate("document.querySelectorAll('.msg.bot').length")
             t.ok(n == 5, f"alle fünf Antworten sind wieder da ({n})")
 
+            print("Modellwechsel-Zeile")
+            await pg.evaluate("localStorage.setItem('aql.model','kimi')"); await pg.reload(); await pg.wait_for_timeout(3000)
+            await pg.click("#menuBtn"); await pg.wait_for_timeout(500); await pg.click(".d-row"); await pg.wait_for_timeout(800)
+            await pg.evaluate("p => window.__plan.push(p)", {"chunks": words("Jetzt antwortet Kimi.")})
+            await send(pg, "Und mit Kimi?"); await idle(pg)
+            line = await pg.evaluate("[...document.querySelectorAll('.swl')].map(x=>x.innerText)")
+            t.ok(line == ["Kimi statt DeepSeek"], f"Zeile beim Wechsel: {line}")
+            await pg.reload(); await pg.wait_for_timeout(3000)
+            await pg.click("#menuBtn"); await pg.wait_for_timeout(500); await pg.click(".d-row"); await pg.wait_for_timeout(800)
+            pos = await pg.evaluate("(()=>{const l=document.querySelector('.swl');return l && l.nextElementSibling.classList.contains('user') && l.nextElementSibling.innerText})()")
+            t.ok(pos == "Und mit Kimi?", f"bleibt nach Neuladen vor der ersten Kimi-Frage ({pos})")
+            await pg.evaluate("localStorage.setItem('aql.model','ds')")
+
             errs = [x for x in errs if "example.com" not in x]   # gewollt: Widget-Test prüft, dass Netz gesperrt ist
             t.ok(not errs, f"keine Konsolenfehler {errs}")
             await b.close()

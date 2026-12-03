@@ -148,6 +148,17 @@ function togglePins() {
 }
 $("dLabel").addEventListener("click", togglePins);
 $("dLabel").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); togglePins(); } });
+/* Modellwechsel: leise Zeile vor der ersten Frage an das neue Modell ("Kimi statt DeepSeek") */
+function modelOf(m) {
+  if (m.model) return m.model;
+  return Object.keys(MODELS).find((k) => m.meta?.startsWith(MODELS[k].name)) || "";
+}
+function switchLine(now, before) {
+  const n = document.createElement("div");
+  n.className = "swl"; n.setAttribute("role", "note");
+  n.innerHTML = `<svg class="ic"><use href="#sf-arrow-left-arrow-right"/></svg><span><b>${esc(MODELS[now]?.short || now)}</b> statt ${esc(MODELS[before]?.short || before)}</span><i></i>`;
+  return n;
+}
 function openChat(id) {
   const c = chats.find((x) => x.id === id); if (!c) return;
   saveText();
@@ -158,8 +169,14 @@ function openChat(id) {
   tabs?.show("chat");
   draft = { files: [] };
   chat.innerHTML = "";
+  let lastModel = "", lastUser = null;
   for (const m of c.messages) {
-    if (m.role === "user") add("user", esc(m.content));
+    if (m.role === "assistant" && !m.pending) {
+      const k = modelOf(m);
+      if (k && lastModel && k !== lastModel && lastUser) lastUser.before(switchLine(k, lastModel));
+      if (k) lastModel = k;
+    }
+    if (m.role === "user") lastUser = add("user", esc(m.content));
     else if (m.pending && jobs.get(c)?.bot) chat.appendChild(jobs.get(c).bot);   /* läuft noch: live weiter zeigen */
     else decorate(add("bot", botHtml(m)), m, c);
   }
@@ -795,7 +812,9 @@ async function onSubmit(e, item = null) {
   renderList(); markTemp();
   coach.render();
   stopSpeaking();
-  add("user", esc(q));
+  const lastBot = [...here.messages].reverse().find((m) => m.role === "assistant" && !m.pending);
+  const userEl = add("user", esc(q));
+  if (lastBot && modelOf(lastBot) && modelOf(lastBot) !== cfg.choice) userEl.before(switchLine(cfg.choice, modelOf(lastBot)));
   const bot = add("bot", ""), run = runStatus(bot, "Denkt nach");
   stick = true; toBottom(true);
   const answer = { role: "assistant", content: "", pending: true };
@@ -933,7 +952,7 @@ function finish({ job, answer, q, out, t0, first, usage, stopped = false, reas =
   const st = job.run?.result(), stepInfo = st ? { steps: st.list, stepsSec: st.sec } : {};
   const sec = reas && tThink ? Math.max(1, Math.round(((first || end) - tThink) / 1000)) : 0;
   delete answer.pending;
-  Object.assign(answer, { content: out, meta, ...stepInfo, ...(reas ? { think: reas, thinkSec: sec } : {}), ...(extra.sources?.length ? { sources: extra.sources } : {}), ...(extra.memos?.length ? { memo: extra.memos } : {}), ...(extra.pdfs?.length ? { pdf: extra.pdfs } : {}) });
+  Object.assign(answer, { content: out, model: cfg.choice, meta, ...stepInfo, ...(reas ? { think: reas, thinkSec: sec } : {}), ...(extra.sources?.length ? { sources: extra.sources } : {}), ...(extra.memos?.length ? { memo: extra.memos } : {}), ...(extra.pdfs?.length ? { pdf: extra.pdfs } : {}) });
   c.ts = Date.now();
   const visible = cur === c;
   if (!visible) c.unread = true;                       /* fertig, während du woanders warst: blauer Punkt */
