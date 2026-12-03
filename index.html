@@ -367,11 +367,10 @@ a.opt span{flex:1;min-width:0}
 .tip-open{display:flex;align-items:center;gap:.625rem;min-width:0;min-height:2.75rem;text-align:left}
 /* Untere Leiste und die Listen dahinter */
 /* Kugel statt Tab-Leiste: rechts neben dem Eingabefeld, ein Tipp öffnet die Bereiche (Menü wächst aus der Kugel) */
-.tabs{position:absolute;z-index:7;right:max(.75rem,calc((100% - 48rem)/2));bottom:var(--nav);transition:opacity 160ms ease,transform 200ms var(--ease-out)}
+.tabs{position:absolute;z-index:7;right:max(.75rem,calc((100% - 48rem)/2));bottom:var(--nav);transition:opacity 120ms ease,transform 160ms var(--ease-out)}
 /* Beim Tippen weicht die Kugel, das Feld wird im selben Moment breit */
 body.typing[data-tab="chat"] .tabs{opacity:0;transform:scale(.6);pointer-events:none}
 body.typing[data-tab="chat"] .tabs *{pointer-events:none}
-.composer{transition:opacity 250ms var(--ease-out),padding-right 200ms var(--ease-out)}
 @media (prefers-reduced-motion:reduce){.tabs{transition:opacity 100ms ease}body.typing[data-tab="chat"] .tabs{transform:none}}
 .orb{position:relative;width:3rem;height:3rem;border-radius:50%;display:grid;place-items:center;color:var(--ink);background:var(--g-field);box-shadow:var(--rim);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);transition:transform 160ms var(--ease-out)}
 .orb:active{transform:scale(.94)}
@@ -689,7 +688,7 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
     <button class="opt" id="bkLoad"><svg class="ic lead"><use href="#sf-square-and-arrow-down"/></svg><span><strong>Backup laden</strong><small>Fehlende Chats und Unterlagen ergänzen</small></span></button>
   </div>
   <input type="file" id="bkFile" accept="application/json,.json" hidden>
-  <p class="foot">Version 70 · Fragen und Unterlagen gehen an OpenRouter</p>
+  <p class="foot">Version 71 · Fragen und Unterlagen gehen an OpenRouter</p>
 </div>
 
 <div class="sheet" id="psheet" role="dialog" aria-labelledby="pTitle">
