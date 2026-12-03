@@ -61,7 +61,15 @@ const thinking = (label) => `<span class="thinking">${spinner()}<span>${label}</
 /* Scrollen: nur nachführen, wenn du unten bist */
 let stick = true;
 chat.addEventListener("scroll", () => { stick = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 80; }, { passive: true });
-const toBottom = (force) => { if (force || stick) chat.scrollTop = chat.scrollHeight; };
+const toBottom = (force) => { if (force || stick) chat.scrollTop = chat.scrollHeight; markJump(); };
+/* Pfeil nach unten, sobald du mehr als eine halbe Bildschirmhöhe hochgescrollt hast */
+function markJump() {
+  const b = $("jump"), on = chat.scrollHeight - chat.scrollTop - chat.clientHeight > chat.clientHeight / 2 && !!chat.querySelector(".msg");
+  b.classList.toggle("on", on); b.inert = !on;
+}
+chat.addEventListener("scroll", markJump, { passive: true });
+$("jump").addEventListener("pointerdown", (e) => e.preventDefault());
+$("jump").addEventListener("click", () => { stick = true; chat.scrollTo({ top: chat.scrollHeight, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); });
 
 /* Verlauf (nur auf diesem Gerät) */
 let chats = [], vault = null;
@@ -541,7 +549,9 @@ function decorate(node, m, chatObj) {
     ready: () => {},
     error: (t) => warn(`PDF nicht erstellt: ${t}`),
   }));
-  row.append(copy, keep, pdf);
+  const redo = actionButton("arrow-clockwise", "Neu antworten", (b) => redoMenu(chatObj, b));
+  redo.className = "redo";
+  row.append(copy, redo, keep, pdf);
   if (canSpeak()) {
     const id = {};
     row.append(actionButton("speaker-wave-2", "Vorlesen", (b) => toggleSpeak(id, text(), (on) => {
@@ -648,7 +658,9 @@ const keepQueue = () => { for (const [k, l] of queues) if (!l.items?.length) que
 const qOf = (c) => (c && queues.get(c.id)) || null;
 function renderQueue() {
   const box = $("queue"), list = qOf(cur);
-  box.replaceChildren(...(list?.items || []).map((it) => {
+  if (editing && editing.chat !== cur) editing = null;
+  const note = editing ? el("button.qpill", { type: "button", text: "Frage wird bearbeitet · Abbrechen", onclick: () => stopEdit(true) }) : null;
+  box.replaceChildren(...[note].filter(Boolean), ...(list?.items || []).map((it) => {
     const b = el("button.qpill", { type: "button", "aria-label": `Wartet: ${it.q}`, text: it.q });
     b.addEventListener("click", () => queueMenu(it, b));
     return b;
@@ -703,6 +715,50 @@ function queueMenu(it, pill) {
   document.body.append(layer);
   requestAnimationFrame(() => layer.classList.add("on"));
 }
+/* Neu antworten und letzte Frage bearbeiten: Beides ersetzt nur das letzte Paar aus Frage und Antwort */
+function lastPair(c) {
+  const [u, a] = (c?.messages || []).slice(-2);
+  return u?.role === "user" && a?.role === "assistant" && !a.pending ? [u, a] : null;
+}
+function popMenu(anchor, entries) {
+  const r = anchor.getBoundingClientRect(), layer = el("div.qm", { role: "presentation" }), menu = el("div.cm-menu", { role: "menu" });
+  if (r.top > innerHeight / 2) menu.style.bottom = `${innerHeight - r.top + 8}px`;
+  else { menu.style.top = `${r.bottom + 8}px`; menu.style.transformOrigin = "top right"; }
+  const shut = () => { layer.classList.remove("on"); setTimeout(() => layer.remove(), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 160); };
+  menu.append(...entries.map(([ic, label, fn]) => { const b = el("button", { type: "button", role: "menuitem" }); b.innerHTML = `${icon(ic)}<span></span>`; b.lastChild.textContent = label; b.addEventListener("click", () => { shut(); fn(); }); return b; }));
+  layer.append(menu);
+  layer.addEventListener("click", (e) => { if (e.target === layer) shut(); });
+  document.body.append(layer);
+  requestAnimationFrame(() => layer.classList.add("on"));
+}
+function redoMenu(c, anchor) {
+  const pair = lastPair(c); if (!pair || c !== cur || jobs.has(c)) return;
+  const used = modelOf(pair[1]) || choice;
+  const keys = [...new Set([used, ...Object.keys(MODELS).filter((k) => !MODELS[k].extra), choice])].filter((k) => MODELS[k]);
+  popMenu(anchor, keys.map((k) => ["arrow-clockwise", k === used ? `Nochmal mit ${MODELS[k].short}` : `Mit ${MODELS[k].short}`,
+    () => onSubmit(null, { q: pair[0].content, cfg: { choice: k, think, effort, web }, redo: c })]));
+}
+let editing = null;                  /* { chat, before: Entwurf von vorher } */
+function startEdit(c) {
+  const pair = lastPair(c); if (!pair || c !== cur || jobs.has(c)) return;
+  editing = { chat: c, before: editing ? editing.before : input.value };
+  setInput(pair[0].content); renderQueue(); input.focus();
+}
+function stopEdit(restore) {
+  const e = editing; if (!e) return;
+  editing = null;
+  if (restore) setInput(e.before);
+  renderQueue();
+}
+function setInput(v) { input.value = v; input.style.height = "auto"; input.style.height = `${input.scrollHeight}px`; saveText(); syncOpen(); markSend(); }
+chat.addEventListener("click", (e) => {
+  const m = e.target.closest(".msg.user");
+  if (!m || String(getSelection()) || e.target.closest("a,button")) return;
+  const users = chat.querySelectorAll(".msg.user"), pair = lastPair(cur);
+  const last = m === users[users.length - 1] && pair && !jobs.has(cur);
+  popMenu(m, [...(last ? [["pencil", "Bearbeiten", () => startEdit(cur)]] : []), ["document-on-document", "Kopieren", () => copyText(m.textContent)]]);
+});
+
 /* Sendeknopf: läuft eine Antwort und steht Text im Feld, reiht der Pfeil ein; sonst stoppt er */
 /* Mikrofon oder Pfeil: nur eins ist sichtbar */
 function markHas() {
@@ -803,7 +859,13 @@ async function onSubmit(e, item = null) {
       return;
     }
   }
+  if (!item && editing && editing.chat === cur && !busy) {
+    const c = cur, q = input.value.trim(); if (!q || !getKey() || blocked()) { if (q && !getKey()) setSheet(true); return; }
+    const before = editing.before; stopEdit(false); setInput(before);
+    return onSubmit(null, { q, cfg: { choice, think, effort, web }, redo: c });
+  }
   await ready;
+  if (item?.redo && (busy || item.redo !== cur || !lastPair(cur))) return;
   if (busy) { if (item) { const l = qOf(cur); l?.items.unshift(item); keepQueue(); renderQueue(); } return; }   /* Sammel-Nachricht wieder einreihen */
   let q = item ? item.q : input.value.trim();
   const started = skills.get(ctx().skill);
@@ -833,6 +895,13 @@ async function onSubmit(e, item = null) {
   renderList(); markTemp();
   coach.render();
   stopSpeaking();
+  /* Neu antworten: altes Paar erst jetzt ersetzen, nach allen Prüfungen. Bei Fehler kommt es zurück. */
+  let old = null;
+  if (item?.redo) {
+    old = here.messages.splice(-2, 2);
+    const mine = [...chat.querySelectorAll(".msg.user")].pop();
+    if (mine) { if (mine.previousElementSibling?.classList.contains("swl")) mine.previousElementSibling.remove(); while (mine.nextSibling) mine.nextSibling.remove(); mine.remove(); }
+  }
   const lastBot = [...here.messages].reverse().find((m) => m.role === "assistant" && !m.pending);
   const userEl = add("user", esc(q));
   if (lastBot && modelOf(lastBot) && modelOf(lastBot) !== cfg.choice) userEl.before(switchLine(cfg.choice, modelOf(lastBot)));
@@ -841,7 +910,7 @@ async function onSubmit(e, item = null) {
   const answer = { role: "assistant", content: "", pending: true };
   const view = { summary: here.summary, messages: here.messages.slice() };   /* Verlauf ohne die neue Frage */
   here.messages.push({ role: "user", content: q }, answer);
-  const job = { chat: here, bot, run, abort: new AbortController(), hidden: false };
+  const job = { chat: here, bot, run, abort: new AbortController(), hidden: false, old };
   jobs.set(here, job); setBusy();
   persist(here);
   let out = "", reas = "", tThink = 0, cut = false, compacted = null, saved = performance.now(), clean = false;
@@ -882,7 +951,7 @@ async function onSubmit(e, item = null) {
     await converse({ ask, tools, totals, signal: job.abort.signal,
       onRound: () => { if (out) out += "\n\n"; if (reas) reas += "\n\n"; run.set("Denkt nach"); },
       onTool: (name) => run.set(toolLabel(name)),
-      body: { ...params(cfg.choice, cfg.think, cfg.effort), messages: [{ role: "system", content: system }, ...past.messages, { role: "user", content: item ? `${QUEUE_NOTE}\n\n${q}` : q }],
+      body: { ...params(cfg.choice, cfg.think, cfg.effort), messages: [{ role: "system", content: system }, ...past.messages, { role: "user", content: item && !item.redo ? `${QUEUE_NOTE}\n\n${q}` : q }],
         max_tokens: cfg.think ? LIMIT_THINK : LIMIT, ...(cfg.web ? { tools: [WEB_TOOL] } : {}) },
       onChunk: (j) => {
       for (const a of j.choices?.[0]?.delta?.annotations || j.choices?.[0]?.message?.annotations || []) {
@@ -921,6 +990,12 @@ async function onSubmit(e, item = null) {
 /* Frage und unfertige Antwort wieder entfernen; die Frage steht danach wieder im Eingabefeld des Chats */
 function giveUp(job, answer, q) {
   const c = job.chat, i = c.messages.indexOf(answer);
+  if (job.old) {                     /* Neu antworten ohne Ergebnis: alte Frage und Antwort bleiben */
+    if (i > 0) c.messages.splice(i - 1, 2, ...job.old);
+    persist(c); jobs.delete(c);
+    if (cur === c) openChat(c.id); else renderList();
+    return;
+  }
   if (i > 0) c.messages.splice(i - 1, 2);
   if (!c.temp) { texts[c.id] = q; keepTexts(); }
   if (cur === c) {
