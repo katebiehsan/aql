@@ -168,6 +168,15 @@ async def main():
             t.ok(pos == "Und mit Kimi?", f"bleibt nach Neuladen vor der ersten Kimi-Frage ({pos})")
             await pg.evaluate("localStorage.setItem('aql.model','ds')")
 
+            print("Mikrofon oder Senden")
+            await pg.evaluate("document.querySelector('#input').value='';document.querySelector('#input').dispatchEvent(new Event('input'))"); await pg.wait_for_timeout(300)
+            st = await pg.evaluate("(()=>{const o=(i)=>+getComputedStyle(document.getElementById(i)).opacity;return [o('micBtn'),o('send')]})()")
+            t.ok(st[0] > .9 and st[1] < .1, f"leer: nur Mikrofon sichtbar ({st})")
+            await pg.fill("#input", "Hallo"); await pg.wait_for_timeout(400)
+            st = await pg.evaluate("(()=>{const o=(i)=>+getComputedStyle(document.getElementById(i)).opacity;return [o('micBtn'),o('send')]})()")
+            t.ok(st[0] < .1 and st[1] > .9, f"mit Text: nur Senden sichtbar ({st})")
+            await pg.fill("#input", ""); await pg.wait_for_timeout(400)
+
             print("Plus-Menü")
             await pg.click("#addBtn"); await pg.wait_for_timeout(500)
             titles = await pg.evaluate("[...document.querySelectorAll('#pBody .opt strong')].map(x=>x.innerText)")
@@ -175,10 +184,11 @@ async def main():
             await pg.click("#pBody .opt:has-text('Gedächtnis')"); await pg.wait_for_timeout(200)
             off = await pg.evaluate("[...document.querySelectorAll('#pBody .opt')].find(x=>x.innerText.includes('Gedächtnis')).getAttribute('aria-checked')")
             t.ok(off == "false", f"Gedächtnis für den Chat aus ({off})")
-            pdf = await pg.evaluate("""async()=>{const m=await import('./photo.js');const c=document.createElement('canvas');c.width=60;c.height=40;c.getContext('2d').fillRect(0,0,30,20);
-              const b=await new Promise(r=>c.toBlob(r,'image/jpeg'));const f=await m.photoToPdf(new File([b],'IMG_1.jpg',{type:'image/jpeg'}));
-              const {openPdf}=await import('./files.js');const d=await openPdf(new Uint8Array(await f.arrayBuffer()));return [f.name,d.pdf.numPages]}""")
-            t.ok(pdf[1] == 1 and pdf[0].startswith("Foto "), f"Foto wird zu einseitigem PDF ({pdf})")
+            foto = await pg.evaluate("""async()=>{const m=await import('./photo.js');const F=await import('./files.js');const c=document.createElement('canvas');c.width=300;c.height=200;const g=c.getContext('2d');g.fillStyle='#c33';g.fillRect(0,0,150,100);
+              const b=await new Promise(r=>c.toBlob(r,'image/png'));const f=await m.photoToJpeg(new File([b],'IMG_1.png',{type:'image/png'}));
+              const rec=await F.importFile(f,undefined,()=>{});const d=await F.openPdf(rec.docs[0].data);const url=await F.renderPage(d.pdf,1,100);d.task.destroy();
+              return [f.name,f.type,rec.kind,rec.docs[0].pages[0].flag,url.startsWith('data:image/jpeg')]}""")
+            t.ok(foto[1] == "image/jpeg" and foto[0].startswith("Foto ") and foto[2] == "foto" and foto[3] == "leer" and foto[4], f"Foto bleibt Foto: JPEG, Seite ungelesen, wieder als Bild renderbar ({foto})")
 
             errs = [x for x in errs if "example.com" not in x]   # gewollt: Widget-Test prüft, dass Netz gesperrt ist
             t.ok(not errs, f"keine Konsolenfehler {errs}")

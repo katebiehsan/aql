@@ -23,7 +23,7 @@ import { canSpeak, toggleSpeak, stopSpeaking, createDictation, configureSpeech, 
 import { pdfJob, pdfTool } from "./pdf.js";
 import { formTool } from "./forms.js";
 import { createChatMenu } from "./chatmenu.js";
-import { isImage, photoToPdf } from "./photo.js";
+import { isImage, photoToJpeg } from "./photo.js";
 const API = "https://openrouter.ai/api/v1/chat/completions";
 /* Steht vor Nachrichten, die der Nutzer schrieb, während Aql noch antwortete (nur für das Modell, nicht im Chat sichtbar) */
 const QUEUE_NOTE = "[Hinweis: Das hat der Nutzer geschrieben, während du noch geantwortet hast. Mehrere Absätze sind getrennte Nachrichten in der Reihenfolge, in der er sie schrieb. Sie gehören zusammen oder korrigieren sich; bei Widerspruch gilt die spätere. Prüfe deine letzte Antwort darauf und korrigiere sie, wenn nötig.]";
@@ -692,7 +692,15 @@ function queueMenu(it, pill) {
   requestAnimationFrame(() => layer.classList.add("on"));
 }
 /* Sendeknopf: läuft eine Antwort und steht Text im Feld, reiht der Pfeil ein; sonst stoppt er */
+/* Mikrofon oder Pfeil: nur eins ist sichtbar */
+function markHas() {
+  const has = !!input.value.trim() || busy || ctx().files.length > 0;
+  box.classList.toggle("has", has);
+  const rec = box.classList.contains("rec");
+  $("send").inert = !has && !rec; $("micBtn").inert = has && !rec;
+}
 function markSend() {
+  markHas();
   const stop = busy && !input.value.trim();
   send.classList.toggle("stop", stop);
   send.setAttribute("aria-label", stop ? "Stopp" : busy ? "In die Warteschlange" : "Senden");
@@ -809,7 +817,7 @@ async function onSubmit(e, item = null) {
   delete here.error; delete here.unread; delete here.archived; delete here.archivedAt;   /* wer weiterschreibt, holt den Chat aus dem Archiv */
   if (!item) { delete texts[here.id]; delete texts.new; keepTexts(); }
   const incog = !!here.temp, cfg = item?.cfg || { choice, think, effort, web };   /* gilt für diese Antwort, auch wenn du danach umstellst */
-  if (!item) { input.value = ""; input.style.height = "auto"; }
+  if (!item) { input.value = ""; input.style.height = "auto"; markSend(); }
   renderList(); markTemp();
   coach.render();
   stopSpeaking();
@@ -982,7 +990,7 @@ const num = (n) => n.toLocaleString("de-DE");
 const pagesWord = (n) => `${n} ${n === 1 ? "Seite" : "Seiten"}`;
 const sizeOf = (r) => r.kind === "zip" ? `${r.docs.length} ${r.docs.length === 1 ? "Datei" : "Dateien"}` : pagesWord(r.docs[0].pages.length);
 const blocked = () => { const own = ctx().files; return reading.some((j) => !j.error && j.files === own) || own.some((id) => ocr.has(id)); };
-function syncSend() { send.disabled = !busy && blocked(); }
+function syncSend() { send.disabled = !busy && blocked(); markHas(); }
 
 /* Chips werden wiederverwendet, damit ein Tipp nicht ins Leere geht, während der Fortschritt läuft */
 const chips = new Map();
@@ -1071,7 +1079,7 @@ const takeFiles = (e) => {
     const job = { key: `job${++jobNo}`, name: file.name, files, step: "…", ctrl: new AbortController(), error: "" };
     reading.push(job);
     importQueue = importQueue.then(async () => {
-      if (isImage(file)) { try { job.step = "Foto"; renderFiles(); return await runImport(await photoToPdf(file), job); } catch (x) { job.error = String(x?.message || "Foto lässt sich nicht lesen."); renderFiles(); return; } }
+      if (isImage(file)) { try { job.step = "Foto"; renderFiles(); return await runImport(await photoToJpeg(file), job); } catch (x) { job.error = String(x?.message || "Foto lässt sich nicht lesen."); renderFiles(); return; } }
       return runImport(file, job);
     });
   }
@@ -1381,6 +1389,7 @@ const dictation = createDictation({
     $("addBtn").querySelector("use").setAttribute("href", on ? "#sf-xmark" : "#sf-plus");
     $("addBtn").setAttribute("aria-label", on ? "Aufnahme verwerfen" : "Hinzufügen");
     if (on) send.disabled = false; else syncSend();
+    markHas();
   },
   needKey: () => { setSheet(true); $("keyIn").focus(); },
   insert: (t) => {

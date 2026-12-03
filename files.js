@@ -54,7 +54,23 @@ function pdfjs() {
     return lib;
   }).catch((e) => { pdfjsP = null; throw e; }));
 }
+/* Fotos liegen als JPEG im Speicher. Sie bekommen dieselbe Schnittstelle wie eine PDF-Seite, damit Vorschau, Lesen und Vergleichen nichts davon merken. */
+const isJpeg = (d) => d?.length > 3 && d[0] === 0xff && d[1] === 0xd8 && d[2] === 0xff;
+async function openImage(data) {
+  let bmp;
+  try { bmp = await createImageBitmap(new Blob([data], { type: "image/jpeg" })); } catch { throw new Error("Foto lässt sich nicht öffnen."); }
+  const page = {
+    getViewport: ({ scale }) => ({ width: bmp.width * scale, height: bmp.height * scale }),
+    render: ({ canvas, canvasContext }) => ({ promise: (async () => {
+      const cv = canvas || canvasContext.canvas, g = canvasContext || cv.getContext("2d");
+      g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(bmp, 0, 0, cv.width, cv.height);
+    })() }),
+    cleanup() {},
+  };
+  return { lib: null, task: { destroy() { bmp.close?.(); } }, pdf: { numPages: 1, getPage: async () => page } };
+}
 export async function openPdf(data) {
+  if (isJpeg(data)) return openImage(data);
   const lib = await pdfjs(), base = new URL("./vendor/pdfjs/", import.meta.url).href;
   const task = lib.getDocument({ data: data.slice(), standardFontDataUrl: base + "standard_fonts/", cMapUrl: base + "cmaps/", cMapPacked: true, wasmUrl: base + "wasm/", fontExtraProperties: true });  /* für Schriftnamen (Formel-Erkennung) */
   try { return { lib, task, pdf: await task.promise }; }
@@ -132,11 +148,16 @@ async function sha(bytes) {
 
 /* Datei einlesen. Gleiche Datei noch einmal: gespeicherter Stand (inkl. Kimi-Abschriften) wird genutzt. */
 export async function importFile(file, signal, progress) {
-  const zip = /\.zip$/i.test(file.name), isPdf = /\.pdf$/i.test(file.name) || file.type === "application/pdf";
-  if (!zip && !isPdf) throw new Error("Nur PDF und ZIP.");
+  const zip = /\.zip$/i.test(file.name), isPdf = /\.pdf$/i.test(file.name) || file.type === "application/pdf", isImg = file.type === "image/jpeg";
+  if (!zip && !isPdf && !isImg) throw new Error("Nur PDF, ZIP und Fotos.");
   if (file.size > MAX_FILE) throw new Error("Größer als 80 MB.");
   const bytes = new Uint8Array(await file.arrayBuffer()), id = await sha(bytes);
   const old = await getFile(id);
+  if (isImg && !old) {
+    if (!isJpeg(bytes)) throw new Error("Foto lässt sich nicht lesen.");
+    const rec = { id, name: file.name, kind: "foto", ts: Date.now(), docs: [{ name: file.name, paged: true, pages: [{ n: 1, text: "", flag: "leer", ocr: false }], data: bytes }], skipped: [], ocrCost: 0 };
+    await putFile(rec); return rec;
+  }
   const docs = [], skipped = [];
   let entries = [[file.name, bytes]];
   if (zip) {
