@@ -1,5 +1,4 @@
 /* Dateien: PDF und ZIP im Browser auslesen, in IndexedDB speichern. Kein DOM außer Canvas. */
-import { unzipSync } from "./vendor/fflate/fflate.mjs";
 
 const MB = 1024 * 1024;
 const MAX_FILE = 80 * MB, MAX_ENTRY = 60 * MB, MAX_UNZIPPED = 200 * MB;
@@ -163,6 +162,7 @@ export async function importFile(file, signal, progress) {
   if (zip) {
     let total = 0;
     try {
+      const { unzipSync } = await import("./vendor/fflate/fflate.mjs");
       entries = Object.entries(unzipSync(bytes, { filter: (f) => {
         if (/(^|\/)(__MACOSX|\.[^/]+)(\/|$)|\/$/.test(f.name)) return false;
         if (!(/\.pdf$/i.test(f.name) || TEXT_EXT.test(f.name)) || f.originalSize > MAX_ENTRY || total + f.originalSize > MAX_UNZIPPED) { skipped.push(f.name); return false; }

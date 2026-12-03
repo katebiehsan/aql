@@ -69,7 +69,12 @@ function markJump() {
 }
 chat.addEventListener("scroll", markJump, { passive: true });
 $("jump").addEventListener("pointerdown", (e) => e.preventDefault());
-$("jump").addEventListener("click", () => { stick = true; chat.scrollTo({ top: chat.scrollHeight, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); });
+$("jump").addEventListener("click", () => {
+  const last = [...chat.querySelectorAll(".msg.bot")].pop(), pad = parseFloat(getComputedStyle(chat).paddingTop) || 0;
+  const start = last ? last.offsetTop - pad : Infinity, behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+  if (start > chat.scrollTop + 8 && start < chat.scrollHeight - chat.clientHeight) { chat.scrollTo({ top: start, behavior }); return; }
+  stick = true; chat.scrollTo({ top: chat.scrollHeight, behavior });
+});
 
 /* Verlauf (nur auf diesem Gerät) */
 let chats = [], vault = null;
@@ -351,7 +356,7 @@ const effortKey = () => (think ? effort : MODELS[choice]?.always ? "low" : "off"
 const effortLabel = () => EFFORTS.find((e) => e.key === effortKey())?.label || "Aus";
 function markChoice() {
   const m = MODELS[choice];
-  if (m) { $("modelSub").textContent = `${m.short} · ${effortLabel()}`; $("chipName").textContent = m.short; $("chipEffort").textContent = effortLabel(); }
+  if (m) { $("modelSub").textContent = `${m.short} · ${effortLabel()}`; $("chipName").textContent = m.short; $("chipEffort").textContent = effortLabel(); $("chipEffort").hidden = effortKey() === "off"; }
 }
 function setModel(key) { choice = key; store.set("aql.model", choice); markChoice(); coach?.render(); }
 function setEffort(k) {
@@ -497,8 +502,20 @@ function sourceList(sources) {
   return `<div class="sources">${list.map((s) => `<a href="${attr(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title || host(s.url))} · ${esc(host(s.url))}</a>`).join("")}</div>`;
 }
 function botHtml(m) {
-  return stepsHtml(m) + thinkBox(m.think, m.thinkSec) + render(m.content) + sourceList(m.sources) + (m.meta ? `<span class="meta">${esc(m.meta)}</span>` : "");
+  return stepsHtml(m) + thinkBox(m.think, m.thinkSec) + render(m.content) + sourceList(m.sources) + metaHtml(m);
 }
+/* Infozeile: kurz Modell und Kosten (plus Warnungen), alles Weitere beim Antippen */
+function metaHtml(m) {
+  if (!m.meta) return "";
+  const parts = m.meta.split(" · "), name = MODELS[m.model]?.short || parts[0];
+  const short = [name, ...parts.slice(1).filter((p) => / ct$/.test(p) && !/verdichtet/i.test(p) || /abgebrochen|unterbrochen|gestoppt|weiter/.test(p))].join(" · ");
+  return short === m.meta ? `<span class="meta">${esc(m.meta)}</span>`
+    : `<span class="meta more" role="button" tabindex="0" aria-expanded="false"><span class="ms">${esc(short)}</span><span class="mf">${esc(m.meta)}</span></span>`;
+}
+chat.addEventListener("click", (e) => {
+  const m = e.target.closest(".meta.more"); if (!m) return;
+  m.setAttribute("aria-expanded", String(m.getAttribute("aria-expanded") !== "true"));
+});
 /* Knöpfe unter einer Antwort */
 function actionButton(icon, label, onClick) {
   const b = document.createElement("button");
@@ -531,35 +548,46 @@ function decorate(node, m, chatObj) {
     if (!(await copyText(text()))) return;
     b.setIcon("checkmark"); setTimeout(() => b.setIcon("document-on-document"), 1500);
   });
-  const keep = actionButton("bookmark", "In Artefakte sichern", async () => {
+  const keep = async () => {
     await artifacts.ready;
     const old = m.savedId && artifacts.get(m.savedId);
     if (old) { artifacts.show(old); return; }
-    try { m.savedId = (await artifacts.keep({ text: text(), chatId: chatObj.id })).id; persist(chatObj); marked(); }
+    try { m.savedId = (await artifacts.keep({ text: text(), chatId: chatObj.id })).id; persist(chatObj); }
     catch (e) { warn(`Nicht gesichert: ${e.message}`); }
-  });
-  const marked = () => {
-    const on = !!(m.savedId && artifacts?.get(m.savedId));
-    keep.setIcon(on ? "checkmark" : "bookmark"); keep.setAttribute("aria-pressed", String(on));
-    keep.setAttribute("aria-label", on ? "Gesichert, in Artefakte ansehen" : "In Artefakte sichern");
   };
   const makePdf = pdfJob(() => ({ title: pdfTitle(text(), chatObj.title), text: text() }));
-  const pdf = actionButton("text-document", "Als PDF ansehen", (b) => makePdf({
-    busy: (on) => { b.disabled = on; },
-    ready: () => {},
-    error: (t) => warn(`PDF nicht erstellt: ${t}`),
-  }));
-  const redo = actionButton("arrow-clockwise", "Neu antworten", (b) => redoMenu(chatObj, b));
-  redo.className = "redo";
-  row.append(copy, redo, keep, pdf);
+  /* Teilen bündelt, was seltener gebraucht wird: Teilen-Menü von iOS, Artefakte, PDF */
+  const share = actionButton("square-and-arrow-up", "Teilen", (b) => {
+    const saved = !!(m.savedId && artifacts?.get(m.savedId));
+    popMenu(b, [
+      ...(navigator.share ? [["square-and-arrow-up", "Teilen …", () => navigator.share({ text: text() }).catch(() => {})]] : []),
+      [saved ? "checkmark" : "bookmark", saved ? "In Artefakten ansehen" : "In Artefakte sichern", keep],
+      ["text-document", "Als PDF ansehen", () => makePdf({ busy: (on) => { b.disabled = on; }, ready: () => {}, error: (t) => warn(`PDF nicht erstellt: ${t}`) })],
+    ]);
+  });
+  row.append(copy, share);
   if (canSpeak()) {
     const id = {};
-    row.append(actionButton("speaker-wave-2", "Vorlesen", (b) => toggleSpeak(id, text(), (on) => {
-      b.classList.toggle("playing", on); b.setIcon(on ? "stop-fill" : "speaker-wave-2"); b.setAttribute("aria-label", on ? "Vorlesen stoppen" : "Vorlesen");
+    row.append(actionButton("play", "Vorlesen", (b) => toggleSpeak(id, text(), (on) => {
+      b.classList.toggle("playing", on); b.setIcon(on ? "stop-fill" : "play"); b.setAttribute("aria-label", on ? "Vorlesen stoppen" : "Vorlesen");
     })));
   }
+  const redo = actionButton("arrow-clockwise", "Neu antworten", (b) => redoMenu(chatObj, b));
+  redo.className = "redo";
+  row.append(redo);
+  /* Code kopieren: eigener Knopf an jedem Codeblock */
+  for (const pre of node.querySelectorAll("pre")) {
+    if (pre.querySelector(".ccopy")) continue;
+    const b = el("button.ccopy", { type: "button", "aria-label": "Code kopieren" });
+    b.innerHTML = icon("document-on-document");
+    b.addEventListener("click", async () => {
+      const code = [...pre.childNodes].filter((n) => n !== b).map((n) => n.textContent).join("");
+      if (!(await copyText(code))) return;
+      b.innerHTML = icon("checkmark"); setTimeout(() => { b.innerHTML = icon("document-on-document"); }, 1500);
+    });
+    pre.append(b);
+  }
   node.insertBefore(row, meta);
-  artifacts?.ready.then(marked);
   if (/^\s*#{1,3}\s*Zusammenfassung\b/i.test(m.content)) node.insertBefore(summaryButton(m, chatObj), row);
   for (const memo of m.memo || []) node.insertBefore(memoCard(memo, { memory, changed: () => persist(chatObj), project: () => projects.memApi(chatObj.project) }), row);
   for (const p of m.pdf || []) node.insertBefore(pdfCard(p), row);
@@ -715,6 +743,26 @@ function queueMenu(it, pill) {
   document.body.append(layer);
   requestAnimationFrame(() => layer.classList.add("on"));
 }
+/* Schneller Start: Dateien kommen aus dem Speicher des Geräts, im Hintergrund wird nachgeladen.
+   Gibt es eine neue Version, erscheint ein Hinweis; ein Tipp lädt sie. */
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+  let upd = 0;
+  navigator.serviceWorker.addEventListener("message", (e) => {
+    if (e.data !== "aql-update" || $("updPill")) return;
+    clearTimeout(upd);
+    upd = setTimeout(() => {
+      if ($("updPill")) return;
+      const b = el("button.qpill.upd", { id: "updPill", type: "button", text: "Neue Version · Tippen zum Laden", onclick: () => location.reload() });
+      $("queue").before(b);
+    }, 1500);
+  });
+}
+/* Kein Netz: leise Zeile über dem Eingabefeld */
+const netLine = el("div.netline", { role: "status", hidden: true, text: "Kein Netz · Antworten gehen erst mit Verbindung" });
+$("form").insertBefore(netLine, $("form").querySelector(".box"));
+const markNet = () => { netLine.hidden = navigator.onLine !== false; };
+addEventListener("online", markNet); addEventListener("offline", markNet); markNet();
 /* Neu antworten und letzte Frage bearbeiten: Beides ersetzt nur das letzte Paar aus Frage und Antwort */
 function lastPair(c) {
   const [u, a] = (c?.messages || []).slice(-2);
@@ -1019,7 +1067,11 @@ function fail(job, answer, q, err) {
     : `Fehler: ${msg}`;
   const visible = cur === c;
   giveUp(job, answer, q);
-  if (visible) { add("error", esc(text)); toBottom(true); } else { c.error = text; persist(c); }
+  if (visible) {
+    const box = add("error", `<span>${esc(text)}</span>`);
+    if (input.value.trim()) box.append(el("button.retry", { type: "button", text: "Nochmal", onclick: () => { box.remove(); $("form").requestSubmit(); } }));
+    toBottom(true);
+  } else { c.error = text; persist(c); }
 }
 
 /* Was schon vorgeschlagen wurde, fragt Aql nicht noch einmal */
@@ -1056,11 +1108,25 @@ function finish({ job, answer, q, out, t0, first, usage, stopped = false, reas =
   const pid = !c.temp && c.project && projects.get(c.project) ? c.project : null, filed = [];
   if (pid && /^\s*#{1,3}\s*Zusammenfassung\b/i.test(out)) filed.push(projects.autoSave(pid, out).then((ok) => { if (ok) answer.savedTo = pid; }));
   if (pid) for (const p of extra.pdfs || []) if (!p.form && p.text) filed.push(projects.autoSave(pid, p.text, "pdf", p.title));
+  if (!c.temp && !c.named && c.messages.length === 2 && c.title === q.slice(0, 48) && !stopped && !broken) { c.named = true; autoTitle(c, q, out); }
   const tail = () => {
     persist(c); renderList();
     if (visible && cur === c) { delete bot._rb; bot.innerHTML = botHtml(answer); decorate(bot, answer, c); coach.render(); markTemp(); toBottom(); }
   };
   filed.length ? Promise.allSettled(filed).then(tail) : tail();
+}
+/* Kurzer Titel vom günstigen Hilfsmodell; klappt es nicht, bleibt der Anfang der Frage */
+async function autoTitle(c, q, a) {
+  let t = "";
+  try {
+    await ask({ ...params(HELPER, false), max_tokens: 24, messages: [
+      { role: "system", content: "Gib nur einen kurzen deutschen Titel für diesen Chat zurück: 2 bis 5 Wörter, ohne Anführungszeichen, ohne Punkt am Ende." },
+      { role: "user", content: `Frage: ${q.slice(0, 1200)}\n\nAntwort: ${a.slice(0, 1200)}` }] },
+    (j) => { t += j.choices?.[0]?.delta?.content || ""; });
+  } catch { return; }
+  t = t.replace(/<think>[\s\S]*?(<\/think>|$)/g, "").replace(/["„“*#]/g, "").replace(/[.!]+$/, "").trim().split("\n")[0].slice(0, 48);
+  if (!t || c.title !== q.slice(0, 48) || !chats.includes(c)) return;
+  c.title = t; persist(c); renderList(); tabs?.refresh();
 }
 /* ---------- Anhänge ---------- */
 let draft = { files: [] };           /* Anhänge eines Chats, der noch keine Nachricht hat */
