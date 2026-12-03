@@ -661,16 +661,6 @@ input.addEventListener("input", () => { input.style.height = "auto"; input.style
 /* Aufgeklapptes Feld mit Modell-Chip, solange du tippst oder Text drinsteht */
 const box = document.querySelector(".box");
 /* Feld auf- und zuklappen. Beim Aufklappen gleiten die Knöpfe weich in die zweite Zeile (Text bleibt ruhig) */
-const calmMotion = matchMedia("(prefers-reduced-motion: reduce)");
-const syncOpen = () => {
-  const on = document.activeElement === input || input.value !== "";
-  if (on === box.classList.contains("open")) return;
-  box.classList.toggle("open", on);
-  if (!on || box.classList.contains("rec")) return;
-  const move = calmMotion.matches ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }];
-  for (const n of [$("addBtn"), $("modelChip"), $("act")]) n.animate(move, { duration: 240, easing: "cubic-bezier(0.23, 1, 0.32, 1)" });
-};
-input.addEventListener("focus", syncOpen); input.addEventListener("blur", () => setTimeout(syncOpen, 0)); input.addEventListener("input", syncOpen);
 /* Ein Tipp auf Senden lässt die Tastatur oben: nichts verschiebt sich unter dem Finger */
 $("send").addEventListener("mousedown", (e) => { if (document.activeElement === input) e.preventDefault(); });
 /* Entwürfe: Was du tippst, bleibt je Chat stehen, auch nach dem Schließen der App */
@@ -698,7 +688,7 @@ function enqueue(q) {
   const list = queues.get(cur.id) || { items: [] };
   list.items.push({ id: Date.now().toString(36), q, cfg: { choice, think, effort, web } });
   queues.set(cur.id, list); keepQueue();
-  input.value = ""; input.style.height = "auto"; saveText(); syncOpen(); markSend();
+  input.value = ""; input.style.height = "auto"; saveText(); markSend();
   renderQueue(); toBottom(true);
 }
 function unqueue(c, it) {
@@ -733,7 +723,7 @@ function queueMenu(it, pill) {
     item("xmark", "Senden rückgängig machen", () => {
       unqueue(c, it);
       input.value = input.value.trim() ? `${input.value}\n${it.q}` : it.q;
-      input.style.height = "auto"; input.style.height = `${input.scrollHeight}px`; saveText(); syncOpen(); markSend(); input.focus();
+      input.style.height = "auto"; input.style.height = `${input.scrollHeight}px`; saveText(); markSend(); input.focus();
     }),
     item("document-on-document", "Kopieren", () => copyText(it.q)),
   );
@@ -797,7 +787,7 @@ function stopEdit(restore) {
   if (restore) setInput(e.before);
   renderQueue();
 }
-function setInput(v) { input.value = v; input.style.height = "auto"; input.style.height = `${input.scrollHeight}px`; saveText(); syncOpen(); markSend(); }
+function setInput(v) { input.value = v; input.style.height = "auto"; input.style.height = `${input.scrollHeight}px`; saveText(); markSend(); }
 chat.addEventListener("click", (e) => {
   const m = e.target.closest(".msg.user");
   if (!m || String(getSelection()) || e.target.closest("a,button")) return;
@@ -843,7 +833,7 @@ function pickSkill(sk) {
   if (!c.skill) c.skill = sk.id;
   else if (c.skill !== sk.id && !(c.loaded || []).includes(sk.id)) (c.loaded ||= []).push(sk.id);
   if (cur === c) persist(cur);
-  input.value = ""; input.style.height = "auto"; saveText(); syncOpen(); markSend(); renderSlash();
+  input.value = ""; input.style.height = "auto"; saveText(); markSend(); renderSlash();
   coach.render(); markThink(); input.focus();
 }
 input.addEventListener("input", renderSlash);
@@ -859,7 +849,7 @@ function saveText() {
 function loadText() {
   input.value = isTemp() ? "" : texts[textKey()] || "";
   input.style.height = "auto"; input.style.height = `${input.scrollHeight}px`;
-  syncOpen(); coach?.render(); renderQueue();
+  coach?.render(); renderQueue();
   setTimeout(() => cur && drain(cur), 0);
 }
 let textTimer = 0;
@@ -1048,7 +1038,7 @@ function giveUp(job, answer, q) {
   if (cur === c) {
     const mine = job.bot.previousElementSibling;
     job.bot.remove(); if (mine?.classList.contains("user")) mine.remove();
-    input.value = q; input.style.height = "auto"; input.style.height = `${input.scrollHeight}px`; syncOpen();
+    input.value = q; input.style.height = "auto"; input.style.height = `${input.scrollHeight}px`;
     if (!c.messages.length && !c.temp && chats.includes(c)) {      /* leerer Chat nach Fehler: gar nicht erst anlegen */
       chats = chats.filter((x) => x !== c); vault.remove(c.id, chats).catch(() => {});
       cur = null; draft = { files: c.files, ...(c.skill ? { skill: c.skill } : {}), ...(c.loaded ? { loaded: c.loaded } : {}), ...(c.dismissed ? { dismissed: c.dismissed } : {}), ...(c.project ? { project: c.project, include: c.include } : {}) };
