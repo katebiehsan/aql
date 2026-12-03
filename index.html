@@ -10,10 +10,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Aql">
 <title>Aql</title>
-<link rel="icon" href="icon.svg?v=94" type="image/svg+xml">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=94">
-<meta name="aql-build" content="94">
-<meta name="aql-version" content="1.2">
+<link rel="icon" href="icon.svg?v=95" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=95">
+<meta name="aql-build" content="95">
+<meta name="aql-version" content="1.3">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="modulepreload" href="app.js">
 <link rel="modulepreload" href="ui.js">
@@ -543,7 +543,7 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
 .slash b{display:block;font:500 1.0625rem/1.3 ui-monospace,Menlo,monospace;color:#6aa5f5}
 .slash small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:.125rem;font-size:.9375rem;line-height:1.35;color:var(--text-2)}
 /* Glas wie in Quicknote: Eingabefeld, Kugel, Kopfknöpfe; hinter dem Feld ein dunkler Verlauf, damit nichts durch die Schrift scheint */
-:is(.box,.orb,#menuBtn,.hp){background:rgba(44,44,46,.55);-webkit-backdrop-filter:blur(10px) saturate(2);backdrop-filter:blur(10px) saturate(2);box-shadow:inset 0 .5px 0 rgba(255,255,255,.15),0 8px 32px rgba(0,0,0,.4);text-shadow:0 1px 3px rgba(0,0,0,.7)}
+:is(.box,.orb,#menuBtn,.hp){background:rgba(44,44,46,.55);-webkit-backdrop-filter:blur(10px) saturate(2);backdrop-filter:blur(10px) saturate(2);box-shadow:inset 0 .5px 0 rgba(255,255,255,.15),0 1px 4px rgba(0,0,0,.3);text-shadow:0 1px 3px rgba(0,0,0,.7)}
 .composer::before{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(100% + 1.5rem);z-index:-1;pointer-events:none;background:linear-gradient(to top,rgba(21,21,21,.95) 55%,rgba(21,21,21,0))}
 :is(.orb,#menuBtn,.hp) .ic{filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
 .send{text-shadow:none}
@@ -762,7 +762,7 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
     <button class="opt" id="bkLoad"><svg class="ic lead"><use href="#sf-square-and-arrow-down"/></svg><span><strong>Backup laden</strong><small>Fehlende Chats und Unterlagen ergänzen</small></span></button>
   </div>
   <input type="file" id="bkFile" accept="application/json,.json" hidden>
-  <p class="foot">Version <span id="verTxt">1.2</span> · Fragen und Unterlagen gehen an OpenRouter</p>
+  <p class="foot">Version <span id="verTxt">1.3</span> · Fragen und Unterlagen gehen an OpenRouter</p>
 </div>
 
 <div class="sheet" id="psheet" role="dialog" aria-labelledby="pTitle">
