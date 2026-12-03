@@ -1209,7 +1209,6 @@ function plusMenu() {
       row({ lead: "photo", title: "Fotos und Dateien", onClick: pick($("fileIn")) }),
     ),
     group(projRow, web1, mem1),
-    group(row({ lead: "puzzlepiece-extension", title: "Skills", chevron: true, onClick: () => { closePage(); tabs.show("skills"); } })),
   ]);
 }
 function projectPicker() {
