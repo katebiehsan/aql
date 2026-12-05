@@ -740,9 +740,9 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   updLine.addEventListener("click", () => location.reload());
   let upd = 0;
   navigator.serviceWorker.addEventListener("message", (e) => {
-    if (e.data !== "aql-update" || !updLine.hidden) return;
+    if (e.data !== "aql-update" || updLine.dataset.ready) return;
     clearTimeout(upd);
-    upd = setTimeout(() => { updLine.hidden = false; }, 1500);
+    upd = setTimeout(() => { updLine.dataset.ready = "1"; syncUpd(); }, 1500);
   });
 }
 /* Kein Netz: leise Zeile über dem Eingabefeld */
@@ -869,8 +869,10 @@ const jobs = new Map();              /* Chat → laufende Antwort */
 function setBusy() {
   busy = !!cur && jobs.has(cur);
   markSend();
-  syncSend(); keepAwake();
+  syncSend(); keepAwake(); syncUpd();
 }
+/* Update-Zeile erst, wenn keine Antwort mehr läuft: Neu laden würde sie abbrechen */
+function syncUpd() { const l = document.querySelector(".updline"); if (l) l.hidden = !l.dataset.ready || jobs.size > 0; }
 /* Solange etwas läuft, bleibt der Bildschirm an: Sperren würde die Verbindung kappen */
 let wake = null;
 async function keepAwake() {
