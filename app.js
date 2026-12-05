@@ -732,15 +732,17 @@ function queueMenu(it, pill) {
   requestAnimationFrame(() => layer.classList.add("on"));
 }
 /* Schneller Start: Dateien kommen aus dem Speicher des Geräts, im Hintergrund wird nachgeladen.
-   Gibt es eine neue Version, erscheint oben in der Mitte der Stern mit Sternschnuppe; ein Tipp lädt sie. */
+   Gibt es eine neue Version, erscheint eine leise Zeile über dem Eingabefeld; ein Tipp lädt sie. */
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
   navigator.serviceWorker.register("sw.js").catch(() => {});
+  const updLine = el("button.updline", { type: "button", hidden: true, text: "Neue Version · Aktualisieren" });
+  $("form").insertBefore(updLine, $("form").querySelector(".box"));
+  updLine.addEventListener("click", () => location.reload());
   let upd = 0;
-  $("updStar").addEventListener("click", () => location.reload());
   navigator.serviceWorker.addEventListener("message", (e) => {
-    if (e.data !== "aql-update" || !$("updStar").hidden) return;
+    if (e.data !== "aql-update" || !updLine.hidden) return;
     clearTimeout(upd);
-    upd = setTimeout(() => { $("updStar").hidden = false; }, 1500);
+    upd = setTimeout(() => { updLine.hidden = false; }, 1500);
   });
 }
 /* Kein Netz: leise Zeile über dem Eingabefeld */
