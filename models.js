@@ -4,6 +4,7 @@ export const MODELS = {
   ds:   { name: "DeepSeek V4.1 Flash 1017", slug: "deepseek/deepseek-v4.1-flash-1017", short: "DeepSeek", inUsd: 0.05, est: [0.15, 0.6], desc: "Für fast alles · schnell und sehr günstig" },
   max:  { name: "Qwen4 Max",                slug: "qwen/qwen4-max",                    short: "Qwen",     inUsd: 1.43, est: [1.43, 4.3], desc: "Für Mathe und schwere Fragen · teurer" },
   kimi: { name: "Kimi K3.1 Pro",            slug: "moonshotai/kimi-k3.1-pro",          short: "Kimi",     inUsd: 2, est: [2, 10], always: true, desc: "Für Folien, Bilder und Einstieg · am teuersten" },
+  glm:  { name: "GLM 5.4",                  slug: "z-ai/glm-5.4",                      short: "GLM",      inUsd: 1.4, est: [1.4, 4.4], desc: "Für Code und lange Aufgaben · teurer" },
 };
 /* Aufwand = wie lange das Modell nachdenkt (reasoning.effort bei OpenRouter). "off" = nicht nachdenken. */
 export const EFFORTS = [{ key: "off", label: "Aus" }, { key: "low", label: "Niedrig" }, { key: "medium", label: "Mittel" }, { key: "high", label: "Hoch" }];
