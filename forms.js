@@ -21,7 +21,7 @@ const today = () => new Date().toLocaleDateString("de-DE", { day: "2-digit", mon
 
 const TYPES = ["text", "zahl", "datum", "mehrzeilig", "ankreuzen", "auswahl", "unterschrift"];
 /* Modell-Eingabe prüfen und glätten: nichts davon darf das PDF zum Absturz bringen */
-export function cleanSpec(spec) {
+function cleanSpec(spec) {
   const str = (v, n) => String(v ?? "").replace(/\p{Extended_Pictographic}️?/gu, "").replace(/\s+/g, " ").trim().slice(0, n);
   const sections = (Array.isArray(spec?.abschnitte) ? spec.abschnitte : []).slice(0, 12).map((s) => ({
     title: str(s?.titel, 80),

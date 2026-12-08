@@ -6,7 +6,7 @@ import { el, row, group, heading, foot, field, openPage, pageOpen, confirmRow } 
 import { getKv, setKv } from "./db.js";
 import { searchOn, toggleSearch } from "./chatsearch.js";
 
-export const LIMITS = { profil: 1375, notizen: 2200, wuensche: 1500, projekt: 2200, datei: 2200 };
+const LIMITS = { profil: 1375, notizen: 2200, wuensche: 1500, projekt: 2200, datei: 2200 };
 const MAX_FILES = 30;
 const NAMES = { profil: "Profil", notizen: "Notizen", wuensche: "Präferenzen", projekt: "Projekt-Gedächtnis", datei: "Gedächtnisdatei" };
 const label = (memo) => memo.ziel === "datei" ? memo.datei : (NAMES[memo.ziel] || "Notizen");

@@ -11,7 +11,7 @@ const TTS_URL = "https://openrouter.ai/api/v1/audio/speech";
 const TTS_MODEL = "microsoft/mai-voice-2.1-flash", TTS_VOICE = "de-DE-Mia:MAI-Voice-2.1-Flash";
 
 /* Markdown, Code und Formelzeichen klingen vorgelesen unsinnig */
-export function speakable(text) {
+function speakable(text) {
   return String(text)
     .replace(/<think>[\s\S]*?(<\/think>|$)/g, "")
     .replace(/```[\s\S]*?(```|$)/g, "\nCode ausgelassen.\n")
@@ -29,7 +29,7 @@ export function speakable(text) {
     .trim();
 }
 /* Kurze Stücke: lange Texte bricht iOS sonst mittendrin ab */
-export function chunks(text, max = 220) {
+function chunks(text, max = 220) {
   const out = [];
   for (const line of text.split("\n")) {
     let part = "";
@@ -63,15 +63,6 @@ function germanVoice() {
   const rank = (v) => tier(v) * 4 + (/de[-_]DE/i.test(v.lang) ? 2 : 0) + (v.default ? 1 : 0);
   return de.sort((a, b) => rank(b) - rank(a))[0] || null;
 }
-/* Für die Einstellungen: welche Stimme Sī auf dem Gerät nimmt */
-export function voiceInfo() {
-  if (!canSpeak()) return "Dieses Gerät liest nicht vor.";
-  const v = germanVoice();
-  if (!v) return "Noch keine deutsche Stimme gefunden.";
-  const name = v.name.replace(/\s*\((Premium|Erweitert|Enhanced|Compact|Kompakt)\)/i, "");
-  return tier(v) >= 2 ? `Aktuelle Stimme: ${name} (${tier(v) === 3 ? "Premium" : "Erweitert"})` : `Aktuelle Stimme: ${name} (Standard). Für besseren Klang eine Premium-Stimme laden.`;
-}
-
 /* Ein Tipp startet, der nächste auf denselben Knopf stoppt */
 export function toggleSpeak(id, text, onState) {
   const same = reading?.id === id;

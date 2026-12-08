@@ -40,7 +40,7 @@ const startsWith = (long, short) => short.length <= long.length && short.every((
 
 /* Liefert, was aus "add" gespeichert werden muss. Nichts wird überschrieben, was mehr enthält:
    Gehen zwei Stände auseinander, bleibt der zweite als Kopie erhalten. */
-export function mergeChats(have, add) {
+function mergeChats(have, add) {
   const byId = new Map(have.map((c) => [c.id, c])), changed = [];
   for (const c of add) {
     const old = byId.get(c.id);

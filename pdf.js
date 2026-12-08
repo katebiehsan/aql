@@ -61,7 +61,7 @@ function svgNode(src) {
 }
 
 /* Markdown → pdfmake-Inhalt. Unterstützt Überschriften, Absätze, Listen, Tabellen, Zitate, Code, Trennlinien. */
-export function toContent(md) {
+function toContent(md) {
   const lines = clean(md).replace(/\r/g, "").split("\n"), out = [];
   const special = (l) => /^\s*(#{1,6}\s|```|>|[-*+]\s|\d+[.)]\s|\||(-{3,}|\*{3,}|_{3,})\s*$)/.test(l);
   for (let i = 0; i < lines.length; i++) {
@@ -111,10 +111,10 @@ export function toContent(md) {
 }
 
 const today = () => new Date().toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
-export const pdfName = (title) => `${String(title).normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "Sī"}.pdf`;
+const pdfName = (title) => `${String(title).normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "Sī"}.pdf`;
 
 /* A4, 20 mm Rand, Inter 11 pt, Kopfzeile ab Seite 2, Fußzeile mit Datum und Seitenzahl */
-export async function buildPdf(title, text) {
+async function buildPdf(title, text) {
   const pdfMake = await load();
   let body = toContent(text);
   const first = body[0]?.headlineLevel && body[0].text?.map?.((r) => r.text).join("").trim().toLowerCase();

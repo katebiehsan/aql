@@ -1,7 +1,7 @@
 /* Guthaben bei OpenRouter. /key geht mit jedem Schlüssel; /credits (Kontostand) laut Doku nur mit
    Verwaltungsschlüssel – wird trotzdem versucht und sonst still übergangen. */
 const BASE = "https://openrouter.ai/api/v1/";
-export const dollars = (v) => (v > 0 && v < 0.005 ? "unter 0,01\u00a0$" : `${(Math.abs(v) < 0.005 ? 0 : v).toFixed(2).replace(".", ",")}\u00a0$`);
+const dollars = (v) => (v > 0 && v < 0.005 ? "unter 0,01\u00a0$" : `${(Math.abs(v) < 0.005 ? 0 : v).toFixed(2).replace(".", ",")}\u00a0$`);
 
 async function get(path, key) {
   const r = await fetch(BASE + path, { headers: { Authorization: `Bearer ${key}` }, cache: "no-store", signal: AbortSignal.timeout?.(10000) });
@@ -15,7 +15,7 @@ export async function loadCredit(key) {
   const [own, account] = await Promise.allSettled([get("key", key), get("credits", key)]);
   if (own.status === "rejected") throw own.reason;
   const k = own.value || {}, a = account.status === "fulfilled" ? account.value : null;
-  let left = "–", leftSub = "Nicht sichtbar", note = "Den Kontostand zeigt OpenRouter nur einem Verwaltungsschlüssel. Setz bei OpenRouter ein Limit auf deinen Schlüssel, dann steht hier, was davon übrig ist.";
+  let left = "–", leftSub = "Nicht sichtbar", note = "Kontostand nur mit Verwaltungsschlüssel. Alternativ ein Limit beim Schlüssel setzen.";
   if (num(a?.total_credits) && num(a?.total_usage)) {
     left = dollars(a.total_credits - a.total_usage); leftSub = `Konto · ${dollars(a.total_credits)} aufgeladen`; note = "";
   } else if (num(k.limit_remaining) && num(k.limit)) {

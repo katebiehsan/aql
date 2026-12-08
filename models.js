@@ -1,10 +1,10 @@
 /* Alle Modelle an einer Stelle. Preise: OpenRouter, Stand Dez. 2026, je nach Anbieter verschieden.
    est = Dollar je Mio. Tokens rein und raus beim Hersteller selbst, nur für die Schätzung der Modell-Weiche. */
 export const MODELS = {
-  ds:   { name: "DeepSeek V4.1 Flash 1017", slug: "deepseek/deepseek-v4.1-flash-1017", short: "DeepSeek", inUsd: 0.05, est: [0.15, 0.6], desc: "Für fast alles · schnell und sehr günstig" },
-  max:  { name: "Qwen4 Max",                slug: "qwen/qwen4-max",                    short: "Qwen",     inUsd: 1.43, est: [1.43, 4.3], desc: "Für Mathe und schwere Fragen · teurer" },
-  kimi: { name: "Kimi K3.1 Pro",            slug: "moonshotai/kimi-k3.1-pro",          short: "Kimi",     inUsd: 2, est: [2, 10], always: true, desc: "Für Folien, Bilder und Einstieg · am teuersten" },
-  glm:  { name: "GLM 5.4",                  slug: "z-ai/glm-5.4",                      short: "GLM",      inUsd: 1.4, est: [1.4, 4.4], desc: "Für Code und lange Aufgaben · teurer" },
+  ds:   { name: "DeepSeek V4.1 Flash 1017", slug: "deepseek/deepseek-v4.1-flash-1017", short: "DeepSeek", inUsd: 0.05, est: [0.15, 0.6] },
+  max:  { name: "Qwen4 Max",                slug: "qwen/qwen4-max",                    short: "Qwen",     inUsd: 1.43, est: [1.43, 4.3] },
+  kimi: { name: "Kimi K3.1 Pro",            slug: "moonshotai/kimi-k3.1-pro",          short: "Kimi",     inUsd: 2, est: [2, 10], always: true },
+  glm:  { name: "GLM 5.4",                  slug: "z-ai/glm-5.4",                      short: "GLM",      inUsd: 1.4, est: [1.4, 4.4] },
 };
 /* Aufwand = wie lange das Modell nachdenkt (reasoning.effort bei OpenRouter). "off" = nicht nachdenken. */
 export const EFFORTS = [{ key: "off", label: "Aus" }, { key: "low", label: "Niedrig" }, { key: "medium", label: "Mittel" }, { key: "high", label: "Hoch" }];
@@ -46,7 +46,7 @@ export async function lookupModel(slug) {
   const inUsd = +m.pricing?.prompt * 1e6, outUsd = +m.pricing?.completion * 1e6;
   if (!Number.isFinite(inUsd) || !Number.isFinite(outUsd)) throw new Error("OpenRouter nennt keinen Preis.");
   const round = (v) => +v.toPrecision(3);
-  return { name: m.name || slug, slug, short: (m.name || slug).split(":").pop().trim().split(" ")[0], inUsd: round(inUsd), est: [round(inUsd), round(outUsd)], desc: `Eigenes Modell · ${round(inUsd)} $ rein, ${round(outUsd)} $ raus je Mio.` };
+  return { name: m.name || slug, slug, short: (m.name || slug).split(":").pop().trim().split(" ")[0], inUsd: round(inUsd), est: [round(inUsd), round(outUsd)] };
 }
 /* Modelle, die Seiten als Bild abschreiben. pageCt = Schätzung je Seite, wird nach dem ersten Lauf ersetzt. */
 export const READERS = {

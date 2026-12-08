@@ -11,7 +11,7 @@ const strip = (s) => String(s).replace(/<think>[\s\S]*?(<\/think>|$)/g, "").trim
 /* Der laufende Chat zählt nur mit dem Teil, der schon verdichtet wurde und nicht mehr mitgeht */
 const searchable = (c, current) => (c !== current && c.id !== current?.id ? c.messages : c.messages.slice(0, c.summary?.upto || 0));
 
-export function searchChats(chats, query, current) {
+function searchChats(chats, query, current) {
   const words = [...new Set(norm(String(query || "")).split(/[^a-z0-9+#]+/).filter((w) => w.length > 1))];
   if (!words.length) return [];
   const hits = [];

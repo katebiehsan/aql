@@ -6,7 +6,7 @@ const MAX_ROWS = 100;
 const EXT = { java: "java", python: "py", py: "py", javascript: "js", js: "js", typescript: "ts", html: "html", css: "css", json: "json", sql: "sql", c: "c", cpp: "cpp", kotlin: "kt", haskell: "hs", bash: "sh", sh: "sh", xml: "xml", markdown: "md", md: "md" };
 const strip = (t) => t.replace(/<think>[\s\S]*?(<\/think>|$)/g, "").trim();
 
-export function codeBlocks(text) {
+function codeBlocks(text) {
   const out = [];
   for (const m of strip(text).matchAll(/```([\w+#.-]*)[^\n]*\n([\s\S]*?)```/g)) {
     const code = m[2].replace(/\n$/, ""), lang = m[1].toLowerCase();
@@ -31,7 +31,7 @@ export async function copyText(text) {
 
 /* Vorschau in einem abgeschotteten Rahmen: kein Zugriff auf Sī, keine Abrufe und nachgeladenen Dateien.
    Die Regel steht ganz vorn, damit kein Skript vor ihr läuft. */
-export function previewDoc(code) {
+function previewDoc(code) {
   const csp = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; form-action 'none'">`;
   return `<!doctype html>${csp}${code}`;
 }

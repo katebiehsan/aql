@@ -3,7 +3,7 @@
 import { el, row, group, heading, foot, field, openPage, closePage, confirmRow } from "./ui.js";
 import { getKv, setKv } from "./db.js";
 
-export const RECS = [
+const RECS = [
   { id: "Wie im Skill", sub: "Erinnerung so, wie der Skill sie vorgibt" },
   { id: "Kimi zum Start", sub: "Beim Skill erst Kimi, danach DeepSeek" },
   { id: "Nur DeepSeek", sub: "Sī erinnert an DeepSeek" },
@@ -13,7 +13,7 @@ const newId = (p) => `${p}${Date.now().toString(36)}${Math.random().toString(36)
 const clean = (s) => s.replace(/["<>]/g, "'");
 
 /* Titel aus der ersten Zeile "# Zusammenfassung: Thema" */
-export function summaryTitle(text) {
+function summaryTitle(text) {
   const first = text.trim().split("\n")[0].replace(/^#+\s*/, "").replace(/^Zusammenfassung\s*[:–—-]?\s*/i, "").replace(/\*\*/g, "").trim();
   return first.slice(0, 80) || `Zusammenfassung vom ${new Date().toLocaleDateString("de-DE")}`;
 }

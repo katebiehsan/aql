@@ -19,7 +19,7 @@ import { createTabs } from "./views.js";
 import { createArtifacts, copyText } from "./artifacts.js";
 import { createMemory, memoCard } from "./memory.js";
 import { searchTool } from "./chatsearch.js";
-import { canSpeak, toggleSpeak, stopSpeaking, createDictation, configureSpeech, voiceInfo } from "./voice.js";
+import { canSpeak, toggleSpeak, stopSpeaking, createDictation, configureSpeech } from "./voice.js";
 import { pdfJob, pdfTool } from "./pdf.js";
 import { formTool } from "./forms.js";
 import { createChatMenu } from "./chatmenu.js";
@@ -377,7 +377,7 @@ function keyState() {
   $("keyState").textContent = k ? `Gespeichert (endet auf ${k.slice(-4)}). Bleibt nur auf diesem Gerät.` : "Noch kein Schlüssel. Er bleibt nur auf diesem Gerät.";
   $("keyDel").disabled = !k;
 }
-function setSheet(on) { if (on) { setFileSheet(false); closePage(); sheet.scrollTop = 0; } document.body.classList.toggle("sheet-open", on); if (on) { setDrawer(false); keyState(); bkState(); creditState(); voiceState(); counts(); } }
+function setSheet(on) { if (on) { setFileSheet(false); closePage(); sheet.scrollTop = 0; } document.body.classList.toggle("sheet-open", on); if (on) { setDrawer(false); keyState(); bkState(); creditState(); counts(); } }
 /* Anzahl rechts in den Zeilen, wie in den Einstellungen der Claude-App */
 function counts() {
   const n = (id, k) => { $(id).textContent = k ? String(k) : ""; };
@@ -432,6 +432,8 @@ function setEffort(k) {
   markThink(); markChoice();
 }
 const choose = (key) => { setModel(key); closePage(); };
+/* Preis je Million Tokens (rein), mehr nicht */
+const cost = (k) => `${MODELS[k].inUsd.toLocaleString("de-DE")} $ je Mio. Tokens`;
 function modelPage() {
   const main = Object.keys(MODELS).filter((k) => !MODELS[k].extra), more = extras();
   const val = el("em.vr", {}, el("b.pill", { text: "Empfohlen" }), el("span", { text: effortLabel() }));
@@ -440,19 +442,18 @@ function modelPage() {
   aufwand.insertAdjacentHTML("beforeend", icon("chevron-right", "go"));
   const weitere = row({ title: "Weitere Modelle", sub: MODELS[choice]?.extra ? `Aktiv: ${MODELS[choice].short}` : undefined, chevron: true, onClick: morePage });
   openPage("Modellauswahl", [
-    group(...main.map((k) => row({ title: MODELS[k].name, sub: MODELS[k].desc, check: true, pressed: k === choice, onClick: () => choose(k) }))),
+    group(...main.map((k) => row({ title: MODELS[k].name, sub: cost(k), check: true, pressed: k === choice, onClick: () => choose(k) }))),
     group(aufwand), group(weitere),
   ]);
 }
 function effortPage() {
   const always = MODELS[choice]?.always;
-  const sub = { off: "Antwortet sofort", low: "Kurz überlegen", medium: "Gründlich überlegen", high: "Sehr gründlich · am teuersten" };
   openPage("Aufwand", [
     group(...EFFORTS.filter((e) => !(always && e.key === "off")).map((e) => row({
-      title: e.label, sub: e.key === RECOMMENDED(choice) ? `${sub[e.key]} · empfohlen` : sub[e.key], check: true, pressed: e.key === effortKey(),
+      title: e.label, sub: e.key === RECOMMENDED(choice) ? "Empfohlen" : undefined, check: true, pressed: e.key === effortKey(),
       onClick: () => { setEffort(e.key); modelPage(); },
     }))),
-    foot((always ? "Kimi denkt immer, mindestens auf Niedrig. Mehr Aufwand kostet mehr und dauert länger." : "Mehr Aufwand kostet mehr und dauert länger.") + " Im Eingabefeld wechselt Wischen auf dem Knopf das Modell, gedrückt halten stellt den Aufwand ein."),
+    foot("Mehr Aufwand kostet mehr und dauert länger."),
   ], { back: modelPage });
 }
 function morePage(note = "") {
@@ -472,7 +473,7 @@ function morePage(note = "") {
   };
   box.input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); add(); } });
   openPage("Weitere Modelle", [
-    keys.length ? group(...keys.map((k) => row({ title: MODELS[k].name, sub: MODELS[k].desc, check: true, pressed: k === choice, onClick: () => choose(k) }))) : null,
+    keys.length ? group(...keys.map((k) => row({ title: MODELS[k].name, sub: cost(k), check: true, pressed: k === choice, onClick: () => choose(k) }))) : null,
     group(box, row({ lead: "plus", title: "Hinzufügen", cls: "act", onClick: add })), status,
     keys.length ? group(...keys.map((k) => confirmRow({ lead: "trash", title: `${MODELS[k].short} entfernen`, again: "Nochmal tippen zum Entfernen", onConfirm: () => {
       const was = choice === k; dropExtra(k); if (was) setModel("ds"); morePage();
@@ -499,9 +500,9 @@ $("modelChip").addEventListener("pointerdown", (e) => e.preventDefault());      
   /* Stärke direkt im Eingabefeld: die Knopfzeile wird kurz zu einem Regler (Aus · Niedrig · Mittel · Hoch) */
   function effortMenu() {
     const box = chip.closest(".box"), crow = box.querySelector(".crow");
-    if (crow.querySelector(".seg")) return;
+    if (crow.querySelector(".effseg")) return;
     const always = MODELS[choice]?.always, now = effortKey(), rec = RECOMMENDED(choice);
-    const seg = el("div.seg", { role: "radiogroup", "aria-label": "Denkstufe" });
+    const seg = el("div.effseg", { role: "radiogroup", "aria-label": "Denkstufe" });
     const shut = () => { seg.classList.add("out"); document.removeEventListener("pointerdown", away, true); setTimeout(() => { seg.remove(); box.classList.remove("eff"); }, calm() ? 0 : 160); };
     const away = (ev) => { if (!seg.contains(ev.target)) shut(); };
     seg.append(...EFFORTS.filter((e) => !(always && e.key === "off")).map((e) => {
@@ -565,8 +566,7 @@ $("wdgBtn").addEventListener("click", () => $("wdgBtn").setAttribute("aria-check
 $("webBtn").addEventListener("click", () => { web = !web; store.set("aql.web", web ? "1" : "0"); markThink(); });
 let natural = store.get("aql.tts") === "1";    /* natürliche Stimme über OpenRouter */
 const markVoice = () => $("ttsBtn").setAttribute("aria-checked", String(natural));
-const voiceState = () => { $("voiceInfo").textContent = natural ? "Die Cloud-Stimme liest vor. Aus: Stimme des iPhones." : `${voiceInfo()} Einstellungen › Bedienungshilfen › Gesprochene Inhalte › Stimmen › Deutsch.`; };
-$("ttsBtn").addEventListener("click", () => { natural = !natural; store.set("aql.tts", natural ? "1" : "0"); markVoice(); voiceState(); stopSpeaking(); });
+$("ttsBtn").addEventListener("click", () => { natural = !natural; store.set("aql.tts", natural ? "1" : "0"); markVoice(); stopSpeaking(); });
 configureSpeech({ cloud: () => natural, key: getKey, onError: (t) => warn(t) });
 markVoice();
 markThink();
@@ -1324,8 +1324,8 @@ function plusMenu() {
   const c = ctx(), now = projects.list().find((p) => p.id === c.project);
   const pick = (input) => () => { closePage(); input.click(); };
   const sw = (r, on) => { r.setAttribute("role", "switch"); r.setAttribute("aria-checked", String(on)); r.append(el("i.sw")); return r; };
-  const web1 = sw(row({ lead: "globe", title: "Websuche", sub: "Sucht bei Bedarf im Netz", onClick: () => { $("webBtn").click(); web1.setAttribute("aria-checked", String(web)); } }), web);
-  const mem1 = sw(row({ lead: "person-text-rectangle", title: "Gedächtnis", sub: "Für diesen Chat an oder aus", disabled: isTemp(), onClick: () => {
+  const web1 = sw(row({ lead: "globe", title: "Websuche", sub: "ca. 0,5 ct je Suche", onClick: () => { $("webBtn").click(); web1.setAttribute("aria-checked", String(web)); } }), web);
+  const mem1 = sw(row({ lead: "person-text-rectangle", title: "Gedächtnis", disabled: isTemp(), onClick: () => {
     const x = ctx(); if (x.noMem) delete x.noMem; else x.noMem = true;
     if (cur === x) persist(x);
     mem1.setAttribute("aria-checked", String(!x.noMem));
