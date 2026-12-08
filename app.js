@@ -497,7 +497,7 @@ $("modelChip").addEventListener("pointerdown", (e) => e.preventDefault());      
   function effortMenu() {
     const always = MODELS[choice]?.always, now = effortKey(), r = chip.getBoundingClientRect();
     const layer = el("div.ep", { role: "presentation" }), m = el("div.ep-m", { role: "menu" });
-    m.style.bottom = `${innerHeight - r.top + 8}px`; m.style.right = `${Math.max(12, innerWidth - r.right)}px`; m.style.transformOrigin = "bottom right";
+    const bx = chip.closest(".box").getBoundingClientRect(); m.style.bottom = `${innerHeight - bx.top + 8}px`; m.style.right = `${Math.max(12, innerWidth - bx.right)}px`; m.style.transformOrigin = "bottom right";
     const shut = () => { layer.classList.remove("on"); setTimeout(() => layer.remove(), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 160); };
     m.append(...EFFORTS.filter((e) => !(always && e.key === "off")).map((e) => {
       const b = el("button", { type: "button", role: "menuitemradio" });
