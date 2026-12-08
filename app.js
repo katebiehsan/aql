@@ -108,13 +108,12 @@ function warn(text) { add("error", esc(text)); toBottom(true); }
 const persist = (...list) => { list = list.filter((c) => c && !c.temp); return list.length ? ready.then(() => vault.save(list, chats)).catch(() => warn(SAVE_FAILED)) : Promise.resolve(); };
 const isTemp = () => (cur ? !!cur.temp : temp);
 function markTemp() {
-  const on = isTemp(), b = $("tempBtn");
+  const on = isTemp(), pill = $("incog");
   document.body.classList.toggle("temp", on);
-  b.setAttribute("aria-pressed", String(on));
-  b.setAttribute("aria-label", on ? "Inkognito-Chat ist an" : "Inkognito-Chat");
-  b.hidden = !!cur && !cur.temp;
-  b.disabled = !!cur;                       /* nach der ersten Nachricht ist der Zustand fest: weder an- noch ausschalten */
-  $("moreBtn").hidden = !cur;               /* das Menü wirkt nur auf einen bestehenden Chat: auf der Startseite bleibt oben rechts nur der Geist */
+  if (cur) delete pill.dataset.x; else pill.dataset.x = "1";   /* nach der ersten Nachricht ist der Zustand fest: nur vor der ersten kann ein Tipp ihn beenden */
+  pill.setAttribute("aria-label", cur ? "Inkognito-Chat" : "Inkognito beenden");
+  document.querySelector('meta[name="theme-color"]').content = on ? "#0e0e0e" : "#151515";   /* Statusleiste passt zum Schleier */
+  $("moreBtn").hidden = !cur;               /* das Menü wirkt nur auf einen bestehenden Chat */
   if (!cur) setMenu(false);
   markThink();
 }
@@ -124,7 +123,7 @@ function leave(prev) {
   const j = jobs.get(prev); if (j) { j.dead = true; j.abort.abort(); }   /* ein Inkognito-Chat kostet nichts mehr, sobald du ihn verlässt */
   dropUnused(prev.files || []);
 }
-$("tempBtn").addEventListener("click", () => { if (cur) return; temp = !temp; markTemp(); });
+$("incog").addEventListener("click", () => { if (cur || !temp) return; temp = false; markTemp(); });
 
 /* esc kommt aus markdown.js */
 function renderList() {
@@ -1331,6 +1330,7 @@ function plusMenu() {
     if (cur === x) persist(x);
     mem1.setAttribute("aria-checked", String(!x.noMem));
   } }), !c.noMem && !isTemp());
+  const incog1 = sw(row({ lead: "ghost", title: "Inkognito-Chat", disabled: !!cur, onClick: () => { temp = !temp; markTemp(); incog1.setAttribute("aria-checked", String(temp)); mem1.disabled = temp; mem1.setAttribute("aria-checked", String(!temp && !ctx().noMem)); } }), isTemp());
   const projRow = row({ lead: "folder", title: "Projekt", chevron: true, onClick: () => projectPicker() });
   projRow.insertBefore(el("span.val", { text: now?.name || "Keines" }), projRow.querySelector(".go"));
   openPage("Zum Chat hinzufügen", [
@@ -1339,7 +1339,7 @@ function plusMenu() {
       row({ lead: "photo", title: "Fotos", onClick: pick($("imgIn")) }),
       row({ lead: "document-on-document", title: "Dateien", onClick: pick($("fileIn")) }),
     ),
-    group(projRow, web1, mem1),
+    group(projRow, web1, mem1, incog1),
   ]);
 }
 function projectPicker() {
