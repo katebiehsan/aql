@@ -202,6 +202,16 @@ export function createDictation(app) {
       const xOf = (s) => Math.min(((s.t - t0) / 1000) * SPEED, edge) - (sc(now) - sc(s.t));
       while (levels.length && xOf(levels[0]) < -DOT) levels.shift();
       g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+      if (w < 60) {                                                    /* im Mikrofon-Kreis: fünf ruhige Striche, die mit der Stimme atmen */
+        const n = 5, gap = (w - n * DOT) / (n - 1), shape = [.55, .8, 1, .8, .55];
+        g.fillStyle = "rgba(235,235,245,.85)";
+        for (let i = 0; i < n; i++) {
+          const lv = levels.length ? levels[Math.max(0, levels.length - 1 - Math.abs(i - 2) * 2)].v : 0;
+          const bh = DOT + lv * shape[i] * (h - DOT), x = i * (DOT + gap), y = (h - bh) / 2;
+          g.beginPath(); if (g.roundRect) g.roundRect(x, y, DOT, bh, DOT / 2); else g.rect(x, y, DOT, bh); g.fill();
+        }
+        return;
+      }
       for (const s of levels) {
         const bh = DOT + s.v * (T - DOT - 2), x = xOf(s), y = (T - bh) / 2;
         g.fillStyle = s.v > 0.06 ? "rgba(168,166,159,.95)" : "rgba(168,166,159,.45)";

@@ -170,11 +170,11 @@ async def main():
 
             print("Mikrofon oder Senden")
             await pg.evaluate("document.querySelector('#input').value='';document.querySelector('#input').dispatchEvent(new Event('input'))"); await pg.wait_for_timeout(300)
-            st = await pg.evaluate("(()=>{const o=(i)=>+getComputedStyle(document.getElementById(i)).opacity;return [o('micBtn'),o('send')]})()")
-            t.ok(st[0] > .9 and st[1] < .1, f"leer: nur Mikrofon sichtbar ({st})")
+            st = await pg.evaluate("(()=>{const o=(i)=>document.getElementById(i).offsetParent?1:0;return [o('micBtn'),o('send')]})()")
+            t.ok(st == [1, 0], f"leer: Mikrofon da, kein Senden ({st})")
             await pg.fill("#input", "Hallo"); await pg.wait_for_timeout(400)
-            st = await pg.evaluate("(()=>{const o=(i)=>+getComputedStyle(document.getElementById(i)).opacity;return [o('micBtn'),o('send')]})()")
-            t.ok(st[0] < .1 and st[1] > .9, f"mit Text: nur Senden sichtbar ({st})")
+            st = await pg.evaluate("(()=>{const o=(i)=>document.getElementById(i).offsetParent?1:0;return [o('micBtn'),o('send')]})()")
+            t.ok(st == [1, 1], f"mit Text: Senden im Feld, Mikrofon bleibt ({st})")
             await pg.fill("#input", ""); await pg.wait_for_timeout(400)
 
             print("Plus-Menü")

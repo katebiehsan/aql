@@ -486,10 +486,13 @@ function morePage(note = "") {
     } }))) : null,
   ], { back: modelPage });
 }
-/* Bereiche-Kugel: im Chat im Eingabefeld, sonst oben rechts */
+/* Im Chat sitzen Chats-Knopf und Bereiche-Kugel neben dem Eingabefeld, sonst oben */
 {
-  const tabsEl = document.getElementById("tabs"), crow = document.getElementById("pill"), hbar = $("hbar");
-  const place = () => { if (document.body.dataset.tab === "chat") { if (tabsEl.parentNode !== crow) crow.prepend(tabsEl); } else if (tabsEl.parentNode !== hbar) hbar.prepend(tabsEl); };
+  const tabsEl = $("tabs"), mb = $("menuBtn"), hbar = $("hbar"), L = $("sideL"), R = $("pill"), fade = document.querySelector(".main .fade");
+  const place = () => {
+    if (document.body.dataset.tab === "chat") { if (tabsEl.parentNode !== R) R.prepend(tabsEl); if (mb.parentNode !== L) L.prepend(mb); }
+    else { if (tabsEl.parentNode !== hbar) hbar.prepend(tabsEl); if (mb.parentNode !== fade.parentNode) fade.after(mb); }
+  };
   new MutationObserver(place).observe(document.body, { attributes: true, attributeFilter: ["data-tab"] }); place();
 }
 $("modelRow").addEventListener("click", () => { setSheet(false); modelPage(); });
@@ -935,7 +938,7 @@ function markHas() {
   const has = !!input.value.trim() || busy || ctx().files.length > 0;
   box.classList.toggle("has", has);
   const rec = box.classList.contains("rec");
-  $("send").inert = !has && !rec; $("micBtn").inert = has && !rec;
+  $("send").inert = !has || rec;
 }
 function markSend() {
   markHas();
@@ -1684,7 +1687,7 @@ const dictation = createDictation({
   button: $("micBtn"), host: $("dict"), canvas: $("wave"), key: getKey, cents,
   submit: () => { if (!busy) $("form").requestSubmit(); },
   onRec: (on) => {
-    box.classList.toggle("rec", on); $("rbar").hidden = !on;
+    box.classList.toggle("rec", on);
     $("addBtn").querySelector("use").setAttribute("href", on ? "#sf-xmark" : "#sf-plus");
     $("addBtn").setAttribute("aria-label", on ? "Aufnahme verwerfen" : "Hinzufügen");
     if (on) send.disabled = false; else syncSend();
