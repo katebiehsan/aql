@@ -12,8 +12,8 @@
 <title>Sī</title>
 <link rel="icon" href="icon.svg?v=101" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=101">
-<meta name="aql-build" content="112">
-<meta name="aql-version" content="2.4">
+<meta name="aql-build" content="113">
+<meta name="aql-version" content="2.5">
 <link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1206x2622.png">
 <link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1320x2868.png">
 <link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1179x2556.png">
@@ -261,9 +261,7 @@ textarea::placeholder{color:var(--hint);white-space:nowrap;overflow:hidden;text-
 .mchip{display:none;align-items:center;gap:.375rem;min-width:0;min-height:2.25rem;padding:0 .875rem;border-radius:1.125rem;background:rgba(255,255,255,.055);color:var(--text-2);font:500 .9375rem/1 var(--sans);white-space:nowrap;transition:transform 160ms var(--ease-out),opacity 160ms ease}
 .mchip{touch-action:none;-webkit-touch-callout:none}
 .mchip:active{transform:scale(.97);opacity:.7}
-html.dbar{background:var(--drawer)}
 .mchip span{overflow:hidden;text-overflow:ellipsis}
-.mchip em{flex:none;font-style:normal;font-weight:400;color:var(--text-2)}
 .box.open .crow{display:grid;grid-template-columns:1fr auto auto auto;grid-template-areas:"in in in in" ". chip add send";align-items:center;gap:.5rem}
 .box.open{padding:.5rem;border-radius:2rem}
 .box.open #input{grid-area:in;width:100%;padding:.75rem .75rem .5rem;min-height:3.75rem}
@@ -289,6 +287,7 @@ html.dbar{background:var(--drawer)}
 .side>*,.side .orb,.side .mic{width:2.75rem;height:2.75rem}
 .side #menuBtn{position:relative;top:auto;left:auto}
 .side #tempBtn{border-radius:50%;background:var(--card);box-shadow:inset 0 .5px 0 rgba(255,255,255,.1);display:grid;place-items:center}
+.side #tempBtn[hidden]{display:none}
 .side #tempBtn:active{transform:scale(.97);opacity:.7}
 .side .tabs{display:block}
 .side .tmenu{top:auto;bottom:3.25rem;right:0;transform-origin:bottom right}

@@ -39,6 +39,9 @@ const store = {
   set: (k, v) => { try { localStorage.setItem(k, v); } catch {} },
   del: (k) => { try { localStorage.removeItem(k); } catch {} },
 };
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+/* Eingabefeld an den Text anpassen */
+const fit = () => { input.style.height = "auto"; input.style.height = `${input.scrollHeight}px`; };
 try { new ResizeObserver(() => document.documentElement.style.setProperty("--ch", $("form").offsetHeight + "px")).observe($("form"));
 navigator.storage?.persist?.(); } catch {}
 let choice = MODELS[store.get("aql.model")] ? store.get("aql.model") : "ds";
@@ -101,7 +104,6 @@ function fixPending() {
 }
 const SAVE_FAILED = "Speichern fehlgeschlagen. Sichere in den Einstellungen ein Backup.";
 function warn(text) { add("error", esc(text)); toBottom(true); }
-/* Speichert die genannten Chats */
 /* Inkognito-Chats (temp) werden nie gespeichert */
 const persist = (...list) => { list = list.filter((c) => c && !c.temp); return list.length ? ready.then(() => vault.save(list, chats)).catch(() => warn(SAVE_FAILED)) : Promise.resolve(); };
 const isTemp = () => (cur ? !!cur.temp : temp);
@@ -277,15 +279,7 @@ async function dropUnused(ids) {
 
 /* Seitenleiste */
 const isDrawer = () => document.body.classList.contains("drawer-open");
-/* Statusleiste: iOS malt den Bereich hinter der Notch in der Seitenfarbe. Bei offener Seitenleiste
-   bekommt er deren Farbe (Seitenfarbe im Safari-Tab: theme-color), sonst sieht es oben abgeschnitten aus. */
-const themeMeta = document.querySelector('meta[name="theme-color"]'); let barT = 0;
-function paintBar(on) {
-  clearTimeout(barT);
-  if (on) { document.documentElement.classList.add("dbar"); themeMeta.content = "#151515"; }
-  else barT = setTimeout(() => { document.documentElement.classList.remove("dbar"); themeMeta.content = "#151515"; }, 280);
-}
-function setDrawer(on) { document.body.classList.toggle("drawer-open", on); paintBar(on); if (on) renderList(); }
+function setDrawer(on) { document.body.classList.toggle("drawer-open", on); if (on) renderList(); }
 $("menuBtn").addEventListener("click", () => setDrawer(!isDrawer()));
 $("dSearchBtn").addEventListener("click", () => {
   const s = $("dSearch"); s.classList.toggle("on");
@@ -330,10 +324,9 @@ main.addEventListener("click", (e) => { if (isDrawer()) { e.preventDefault(); e.
       if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
       if (dx <= Math.abs(dy)) { g.mode = null; return; }   /* senkrecht: kein Wischen */
       g.live = true;
-      if (g.mode === "drawer") paintBar(true);
-      const el = target(g.mode);
-      el.getAnimations().forEach((a) => a.cancel());
-      el.style.transition = "none";
+      const t = target(g.mode);
+      t.getAnimations().forEach((x) => x.cancel());
+      t.style.transition = "none";
       if (g.mode === "view") body.classList.add("pushing");
     }
     const w = g.w = g.mode === "drawer" ? Math.min(innerWidth * 0.796, 20 * parseFloat(getComputedStyle(document.documentElement).fontSize)) : innerWidth;
@@ -351,21 +344,21 @@ main.addEventListener("click", (e) => { if (isDrawer()) { e.preventDefault(); e.
       under?.closest("button, a, [role=button], input, textarea, label")?.click?.();
       return;
     }
-    const el = target(s.mode), v = s.dx / Math.max(1, performance.now() - s.t);
+    const t = target(s.mode), v = s.dx / Math.max(1, performance.now() - s.t);
     const go = s.dx > s.w * 0.35 || (v > 0.11 && s.dx > 24);
     if (s.mode === "drawer") {
       main.style.transition = ""; main.style.transform = "";
-      if (go) setDrawer(true); else paintBar(false);
+      if (go) setDrawer(true);
       return;
     }
-    el.style.transition = ""; el.style.transform = "";
+    t.style.transition = ""; t.style.transform = "";
     if (s.mode === "view") {
       if (go) tabs.show("chat", { from: s.dx });
-      else el.animate([{ transform: `translateX(${s.dx}px)` }, { transform: "none" }], { duration: 250, easing: EASE }).finished.then(() => body.classList.remove("pushing"), () => body.classList.remove("pushing"));
+      else t.animate([{ transform: `translateX(${s.dx}px)` }, { transform: "none" }], { duration: 250, easing: EASE }).finished.then(() => body.classList.remove("pushing"), () => body.classList.remove("pushing"));
       return;
     }
-    if (!go) { el.animate([{ transform: `translateX(${s.dx}px)` }, { transform: "none" }], { duration: 250, easing: EASE }); return; }
-    el.animate([{ transform: `translateX(${s.dx}px)` }, { transform: "translateX(100%)" }], { duration: 200, easing: EASE, fill: "forwards" })
+    if (!go) { t.animate([{ transform: `translateX(${s.dx}px)` }, { transform: "none" }], { duration: 250, easing: EASE }); return; }
+    t.animate([{ transform: `translateX(${s.dx}px)` }, { transform: "translateX(100%)" }], { duration: 200, easing: EASE, fill: "forwards" })
       .finished.then(() => backPage(true), () => {});
   };
   edge.addEventListener("pointerup", end); edge.addEventListener("pointercancel", end);
@@ -509,7 +502,7 @@ $("modelChip").addEventListener("pointerdown", (e) => e.preventDefault());      
     if (crow.querySelector(".seg")) return;
     const always = MODELS[choice]?.always, now = effortKey(), rec = RECOMMENDED(choice);
     const seg = el("div.seg", { role: "radiogroup", "aria-label": "Denkstufe" });
-    const shut = () => { seg.classList.add("out"); document.removeEventListener("pointerdown", away, true); setTimeout(() => { seg.remove(); box.classList.remove("eff"); }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 160); };
+    const shut = () => { seg.classList.add("out"); document.removeEventListener("pointerdown", away, true); setTimeout(() => { seg.remove(); box.classList.remove("eff"); }, calm() ? 0 : 160); };
     const away = (ev) => { if (!seg.contains(ev.target)) shut(); };
     seg.append(...EFFORTS.filter((e) => !(always && e.key === "off")).map((e) => {
       const b = el("button", { type: "button", role: "radio", "aria-checked": String(e.key === now) });
@@ -791,12 +784,7 @@ function paint(el, text, th) {
   });
 }
 
-/* OpenRouter: ask() steht in api.js */
-
-input.addEventListener("input", () => { input.style.height = "auto"; input.style.height = `${input.scrollHeight}px`; });
-/* Aufgeklapptes Feld mit Modell-Chip, solange du tippst oder Text drinsteht */
 const box = document.querySelector(".box");
-/* Feld auf- und zuklappen. Beim Aufklappen gleiten die Knöpfe weich in die zweite Zeile (Text bleibt ruhig) */
 /* Ein Tipp auf Senden lässt die Tastatur oben: nichts verschiebt sich unter dem Finger */
 $("send").addEventListener("mousedown", (e) => { if (document.activeElement === input) e.preventDefault(); });
 /* Entwürfe: Was du tippst, bleibt je Chat stehen, auch nach dem Schließen der App */
@@ -824,7 +812,7 @@ function enqueue(q) {
   const list = queues.get(cur.id) || { items: [] };
   list.items.push({ id: Date.now().toString(36), q, cfg: { choice, think, effort, web } });
   queues.set(cur.id, list); keepQueue();
-  input.value = ""; input.style.height = "auto"; saveText(); markSend();
+  input.value = ""; fit(); saveText(); markSend();
   renderQueue(); toBottom(true);
 }
 function unqueue(c, it) {
@@ -842,13 +830,21 @@ function drain(c) {
   keepQueue(); renderQueue();
   onSubmit(null, it);
 }
+/* Menü über allem: Tipp daneben schließt es */
+function mountMenu(menu) {
+  const layer = el("div.qm", { role: "presentation" });
+  const shut = () => { layer.classList.remove("on"); setTimeout(() => layer.remove(), calm() ? 0 : 160); };
+  layer.append(menu);
+  layer.addEventListener("click", (e) => { if (e.target === layer) shut(); });
+  document.body.append(layer);
+  requestAnimationFrame(() => layer.classList.add("on"));
+  return shut;
+}
+const menuItem = (shut, ic, label, fn) => { const b = el("button", { type: "button", role: "menuitem" }); b.innerHTML = `${icon(ic)}<span></span>`; b.lastChild.textContent = label; b.addEventListener("click", () => { shut(); fn(); }); return b; };
 function queueMenu(it, pill) {
-  const c = cur, r = pill.getBoundingClientRect();
-  const layer = el("div.qm", { role: "presentation" }), menu = el("div.cm-menu", { role: "menu" });
+  const c = cur, r = pill.getBoundingClientRect(), menu = el("div.cm-menu", { role: "menu" });
   menu.style.bottom = `${innerHeight - r.top + 8}px`;
-  const shut = () => { layer.classList.remove("on"); setTimeout(() => layer.remove(), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 160); };
-  const item = (ic, label, fn) => { const b = el("button", { type: "button", role: "menuitem" }); b.innerHTML = `${icon(ic)}<span></span>`; b.lastChild.textContent = label; b.addEventListener("click", () => { shut(); fn(); }); return b; };
-  const full = pill.classList.contains("full");
+  const full = pill.classList.contains("full"), shut = mountMenu(menu), item = (...x) => menuItem(shut, ...x);
   menu.append(
     item("text-bubble", full ? "Nachricht einklappen" : "Vollständige Nachricht anzeigen", () => pill.classList.toggle("full")),
     item("arrow-up", "Jetzt senden", () => {
@@ -859,17 +855,13 @@ function queueMenu(it, pill) {
     item("xmark", "Senden rückgängig machen", () => {
       unqueue(c, it);
       input.value = input.value.trim() ? `${input.value}\n${it.q}` : it.q;
-      input.style.height = "auto"; input.style.height = `${input.scrollHeight}px`; saveText(); markSend(); input.focus();
+      fit(); saveText(); markSend(); input.focus();
     }),
     item("document-on-document", "Kopieren", () => copyText(it.q)),
   );
-  layer.append(menu);
-  layer.addEventListener("click", (e) => { if (e.target === layer) shut(); });
-  document.body.append(layer);
-  requestAnimationFrame(() => layer.classList.add("on"));
 }
 /* Schneller Start: Dateien kommen aus dem Speicher des Geräts, im Hintergrund wird nachgeladen.
-   Gibt es eine neue Version, erscheint eine leise Zeile über dem Eingabefeld; ein Tipp lädt sie. */
+   Gibt es eine neue Version, erscheint eine leise Zeile links in der Kreisreihe; ein Tipp lädt sie. */
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   const updLine = el("button.updline", { type: "button", hidden: true, text: "Neue Version · Aktualisieren" });
@@ -882,8 +874,8 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
     upd = setTimeout(() => { updLine.dataset.ready = "1"; syncUpd(); }, 1500);
   });
 }
-/* Kein Netz: leise Zeile über dem Eingabefeld */
 $("verTxt").textContent = document.querySelector('meta[name="aql-version"]')?.content || "1";
+/* Kein Netz: leise Zeile links in der Kreisreihe */
 const netLine = el("div.netline", { role: "status", hidden: true, text: "Kein Netz · Antworten gehen erst mit Verbindung" });
 $("hints").prepend(netLine);
 const markNet = () => { netLine.hidden = navigator.onLine !== false; };
@@ -894,15 +886,11 @@ function lastPair(c) {
   return u?.role === "user" && a?.role === "assistant" && !a.pending ? [u, a] : null;
 }
 function popMenu(anchor, entries) {
-  const r = anchor.getBoundingClientRect(), layer = el("div.qm", { role: "presentation" }), menu = el("div.cm-menu", { role: "menu" });
+  const r = anchor.getBoundingClientRect(), menu = el("div.cm-menu", { role: "menu" });
   if (r.top > innerHeight / 2) menu.style.bottom = `${innerHeight - r.top + 8}px`;
   else { menu.style.top = `${r.bottom + 8}px`; menu.style.transformOrigin = "top right"; }
-  const shut = () => { layer.classList.remove("on"); setTimeout(() => layer.remove(), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 160); };
-  menu.append(...entries.map(([ic, label, fn]) => { const b = el("button", { type: "button", role: "menuitem" }); b.innerHTML = `${icon(ic)}<span></span>`; b.lastChild.textContent = label; b.addEventListener("click", () => { shut(); fn(); }); return b; }));
-  layer.append(menu);
-  layer.addEventListener("click", (e) => { if (e.target === layer) shut(); });
-  document.body.append(layer);
-  requestAnimationFrame(() => layer.classList.add("on"));
+  const shut = mountMenu(menu);
+  menu.append(...entries.map(([ic, label, fn]) => menuItem(shut, ic, label, fn)));
 }
 function redoMenu(c, anchor) {
   const pair = lastPair(c); if (!pair || c !== cur || jobs.has(c)) return;
@@ -923,7 +911,7 @@ function stopEdit(restore) {
   if (restore) setInput(e.before);
   renderQueue();
 }
-function setInput(v) { input.value = v; input.style.height = "auto"; input.style.height = `${input.scrollHeight}px`; saveText(); markSend(); }
+function setInput(v) { input.value = v; fit(); saveText(); markSend(); }
 chat.addEventListener("click", (e) => {
   const m = e.target.closest(".msg.user");
   if (!m || String(getSelection()) || e.target.closest("a,button")) return;
@@ -933,7 +921,6 @@ chat.addEventListener("click", (e) => {
 });
 
 /* Sendeknopf: läuft eine Antwort und steht Text im Feld, reiht der Pfeil ein; sonst stoppt er */
-/* Mikrofon oder Pfeil: nur eins ist sichtbar */
 function markHas() {
   const has = !!input.value.trim() || busy || ctx().files.length > 0;
   box.classList.toggle("has", has);
@@ -946,7 +933,7 @@ function markSend() {
   send.classList.toggle("stop", stop);
   send.setAttribute("aria-label", stop ? "Stopp" : busy ? "In die Warteschlange" : "Senden");
 }
-input.addEventListener("input", markSend);
+input.addEventListener("input", () => { fit(); markSend(); });
 /* "/" im leeren Feld: Skill-Liste wie bei Claude. Tippen filtert, ein Tipp (oder Enter) setzt den Skill für diesen Chat. */
 const slug = (n) => n.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 let slashHits = [];
@@ -969,7 +956,7 @@ function pickSkill(sk) {
   if (!c.skill) c.skill = sk.id;
   else if (c.skill !== sk.id && !(c.loaded || []).includes(sk.id)) (c.loaded ||= []).push(sk.id);
   if (cur === c) persist(cur);
-  input.value = ""; input.style.height = "auto"; saveText(); markSend(); renderSlash();
+  input.value = ""; fit(); saveText(); markSend(); renderSlash();
   coach.render(); markThink(); input.focus();
 }
 input.addEventListener("input", renderSlash);
@@ -984,7 +971,7 @@ function saveText() {
 }
 function loadText() {
   input.value = isTemp() ? "" : texts[textKey()] || "";
-  input.style.height = "auto"; input.style.height = `${input.scrollHeight}px`;
+  fit();
   coach?.render(); renderQueue();
   setTimeout(() => cur && drain(cur), 0);
 }
@@ -1026,7 +1013,7 @@ $("form").addEventListener("submit", (e) => onSubmit(e));
 async function onSubmit(e, item = null) {
   e?.preventDefault();
   if (!item) {
-    if (dictation.recording()) { dictation.finish(true); return; }   /* der steingraue Pfeil beendet die Aufnahme und sendet das Abgeschriebene */
+    if (dictation.recording()) { dictation.finish(true); return; }   /* der Pfeil beendet die Aufnahme und sendet das Abgeschriebene */
     if (busy) {
       const t = input.value.trim();
       if (t) enqueue(t);
@@ -1066,7 +1053,7 @@ async function onSubmit(e, item = null) {
   delete here.error; delete here.unread; delete here.archived; delete here.archivedAt;   /* wer weiterschreibt, holt den Chat aus dem Archiv */
   if (!item) { delete texts[here.id]; delete texts.new; keepTexts(); }
   const incog = !!here.temp, cfg = item?.cfg || { choice, think, effort, web };   /* gilt für diese Antwort, auch wenn du danach umstellst */
-  if (!item) { input.value = ""; input.style.height = "auto"; markSend(); }
+  if (!item) { input.value = ""; fit(); markSend(); }
   renderList(); markTemp();
   coach.render();
   stopSpeaking();
@@ -1176,7 +1163,7 @@ function giveUp(job, answer, q) {
   if (cur === c) {
     const mine = job.bot.previousElementSibling;
     job.bot.remove(); if (mine?.classList.contains("user")) mine.remove();
-    input.value = q; input.style.height = "auto"; input.style.height = `${input.scrollHeight}px`;
+    input.value = q; fit();
     if (!c.messages.length && !c.temp && chats.includes(c)) {      /* leerer Chat nach Fehler: gar nicht erst anlegen */
       chats = chats.filter((x) => x !== c); vault.remove(c.id, chats).catch(() => {});
       cur = null; draft = { files: c.files, ...(c.skill ? { skill: c.skill } : {}), ...(c.loaded ? { loaded: c.loaded } : {}), ...(c.dismissed ? { dismissed: c.dismissed } : {}), ...(c.project ? { project: c.project, include: c.include } : {}) };
@@ -1677,10 +1664,7 @@ createChatMenu({
   /* Im Chat, aus dem gelöscht wird, bleibt die Liste offen */
   remove: (c) => { removeChat(c); setDrawer(true); },
   projects: () => projects.list(),
-  setProject: (c, id) => {
-    if (id) { c.project = id; c.include = { sums: null, files: [] }; } else { delete c.project; delete c.include; }
-    persist(c); coach.render(); markThink(); tabs.refresh();
-  },
+  setProject: chatProject,
   newProject: (done, back) => projects.createFor(done, back),
 });
 const dictation = createDictation({

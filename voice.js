@@ -159,7 +159,6 @@ const SR = () => window.SpeechRecognition || window.webkitSpeechRecognition;
 const standalone = () => navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
 const appleBroken = () => { try { return localStorage.getItem(APPLE_FLAG) === "off"; } catch { return false; } };
 const markAppleBroken = () => { try { localStorage.setItem(APPLE_FLAG, "off"); } catch {} };
-const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
 /* app: { button, host, canvas, key(), needKey(), insert(text), submit(), onRec(an), cents(c) } */
 export function createDictation(app) {
