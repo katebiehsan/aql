@@ -45,7 +45,7 @@ export function createSkills(app) {
   async function listNodes() {
     await ready;
     const rows = all().map((s) => row({ lead: "puzzlepiece-extension", title: s.name, sub: s.desc, chevron: true, onClick: () => showSkill(s.id) }));
-    const auto = row({ lead: "text-magnifyingglass", title: "Bei Bedarf laden", sub: "Aql darf einen passenden Skill selbst dazunehmen", onClick: () => {
+    const auto = row({ lead: "text-magnifyingglass", title: "Bei Bedarf laden", sub: "Sī darf einen passenden Skill selbst dazunehmen", onClick: () => {
       try { localStorage.setItem(AUTO, autoOn() ? "0" : "1"); } catch {}
       auto.setAttribute("aria-checked", String(autoOn()));
     } });
@@ -99,7 +99,7 @@ export function createSkills(app) {
     const status = foot("Entwurf wird geschrieben …");
     let open = true;
     openPage("Neuer Skill", [status], { close: () => { open = false; ctrl.abort(); } });
-    let talk = chat.messages.map((m) => `${m.role === "user" ? "Nutzer" : "Aql"}: ${m.content}`).join("\n\n");
+    let talk = chat.messages.map((m) => `${m.role === "user" ? "Nutzer" : "Sī"}: ${m.content}`).join("\n\n");
     if (talk.length > 40000) talk = `${talk.slice(0, 10000)}\n\n[…]\n\n${talk.slice(-30000)}`;
     let out = "", cost = null;
     try {

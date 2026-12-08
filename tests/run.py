@@ -1,4 +1,4 @@
-"""Abläufe von Aql im Headless-Browser prüfen (ohne echte KI, ohne Kosten).
+"""Abläufe von Sī im Headless-Browser prüfen (ohne echte KI, ohne Kosten).
 Start: python3 tests/run.py  (startet selbst einen Server auf Port 8125)
 Die Antworten des Modells werden im Browser vorgespielt (fetch auf chat/completions)."""
 import asyncio, json, subprocess, sys, os, time
@@ -145,7 +145,7 @@ async def main():
             await fr.click("#b"); await fr.click("#b")
             t.ok(await fr.evaluate("o.textContent") == "2", "Knopf im Widget funktioniert")
             t.ok(await fr.evaluate("document.body.dataset.net") == "zu", "kein Netz im Widget")
-            t.ok(await fr.evaluate("document.body.dataset.aql") == "zu", "kein Zugriff auf Aql")
+            t.ok(await fr.evaluate("document.body.dataset.aql") == "zu", "kein Zugriff auf Sī")
             sysmsg = await pg.evaluate("window.__calls[window.__calls.length-1].messages[0].content")
             t.ok("widget_regeln" in sysmsg and "Regeln für Widgets" not in sysmsg, "Regeln nur bei Bedarf, nicht im System-Prompt")
 

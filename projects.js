@@ -1,12 +1,12 @@
 /* Projekte (zum Beispiel je Vorlesung): Name, Anweisung, Dateien, Zusammenfassungen und PDFs. Zusammenfassungen und erstellte PDFs landen von selbst hier.
-   Die KI sieht nur die Titel und liest bei Bedarf nach; fest mitgeschickt wird nur, was du im Chat auswählst. Aql legt keine Projekte an. */
+   Die KI sieht nur die Titel und liest bei Bedarf nach; fest mitgeschickt wird nur, was du im Chat auswählst. Sī legt keine Projekte an. */
 import { el, row, group, heading, foot, field, openPage, closePage, confirmRow } from "./ui.js";
 import { getKv, setKv } from "./db.js";
 
 export const RECS = [
   { id: "Wie im Skill", sub: "Erinnerung so, wie der Skill sie vorgibt" },
   { id: "Kimi zum Start", sub: "Beim Skill erst Kimi, danach DeepSeek" },
-  { id: "Nur DeepSeek", sub: "Aql erinnert an DeepSeek" },
+  { id: "Nur DeepSeek", sub: "Sī erinnert an DeepSeek" },
 ];
 const textTokens = (t) => Math.ceil(t.length / 3.5);
 const newId = (p) => `${p}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
@@ -111,7 +111,7 @@ export function createProjects(app) {
       heading("Anweisung"), group(instruction),
       foot("Gilt nur in Chats dieses Projekts und geht deinen allgemeinen Präferenzen vor."),
       heading("Gedächtnis"), group(memo, account),
-      foot("Was Aql sich in diesem Projekt merkt, bleibt im Projekt. Ohne Kontogedächtnis gehen Präferenzen, Profil und Notizen hier nicht mit."),
+      foot("Was Sī sich in diesem Projekt merkt, bleibt im Projekt. Ohne Kontogedächtnis gehen Präferenzen, Profil und Notizen hier nicht mit."),
       heading("Dateien"),
       group(
         ...p.files.map((f, i) => row({ lead: "text-document", title: recs[i]?.name || "Datei fehlt", sub: recs[i] ? app.info(recs[i]) : "Bitte neu hinzufügen", chevron: true, onClick: () => showFileEntry(id, f) })),
@@ -262,7 +262,7 @@ export function createProjects(app) {
     const sum = () => {
       const now = picked(chat);
       const t = now.sums.reduce((n, s) => n + textTokens(s.text), 0) + now.p.files.reduce((n, f, i) => n + (now.files.includes(f) && recs[i] ? app.tokens(recs[i]) : 0), 0);
-      total.textContent = t ? `${app.num(t)} Tokens fest aus dem Projekt, ${app.price(t)} je Frage. Alles andere liest Aql nur bei Bedarf nach.` : "Es geht nur die Anweisung mit. Zusammenfassungen liest Aql bei Bedarf selbst nach.";
+      total.textContent = t ? `${app.num(t)} Tokens fest aus dem Projekt, ${app.price(t)} je Frage. Alles andere liest Sī nur bei Bedarf nach.` : "Es geht nur die Anweisung mit. Zusammenfassungen liest Sī bei Bedarf selbst nach.";
     };
     const toggle = (kind, id, button) => {
       const inc = chat.include || { sums: null, files: [] };

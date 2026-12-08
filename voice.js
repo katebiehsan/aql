@@ -63,7 +63,7 @@ function germanVoice() {
   const rank = (v) => tier(v) * 4 + (/de[-_]DE/i.test(v.lang) ? 2 : 0) + (v.default ? 1 : 0);
   return de.sort((a, b) => rank(b) - rank(a))[0] || null;
 }
-/* Für die Einstellungen: welche Stimme Aql auf dem Gerät nimmt */
+/* Für die Einstellungen: welche Stimme Sī auf dem Gerät nimmt */
 export function voiceInfo() {
   if (!canSpeak()) return "Dieses Gerät liest nicht vor.";
   const v = germanVoice();
@@ -111,7 +111,7 @@ function cloudSpeak(job, parts) {
   const fetchPart = async (input) => {
     const r = await fetch(TTS_URL, {
       method: "POST", signal: abort.signal,
-      headers: { Authorization: `Bearer ${speech.key()}`, "Content-Type": "application/json", "X-Title": "Aql" },
+      headers: { Authorization: `Bearer ${speech.key()}`, "Content-Type": "application/json", "X-Title": "Si" },
       body: JSON.stringify({ model: TTS_MODEL, voice: TTS_VOICE, input, response_format: "mp3" }),
     });
     if (!r.ok) {
@@ -152,7 +152,7 @@ const base64 = (blob) => new Promise((ok, fail) => {
   r.onerror = () => fail(r.error);
   r.readAsDataURL(blob);
 });
-/* Apples Spracherkennung: nur im Safari-Tab ohne Schlüssel, sie ist dort unzuverlässig. Scheitert sie einmal, merkt sich Aql das und nimmt danach mit Whisper auf. */
+/* Apples Spracherkennung: nur im Safari-Tab ohne Schlüssel, sie ist dort unzuverlässig. Scheitert sie einmal, merkt sich Sī das und nimmt danach mit Whisper auf. */
 const APPLE_FLAG = "aql.dictApple";
 const SR = () => window.SpeechRecognition || window.webkitSpeechRecognition;
 /* Als Home-Bildschirm-App liefert Apples Erkennung auf dem iPhone keinen Text: dort gleich Whisper */
@@ -235,7 +235,7 @@ export function createDictation(app) {
   /* ---------- Apples Spracherkennung (kostenlos) ---------- */
   function appleFail() {
     markAppleBroken();
-    fail("Apples Diktat geht in dieser App nicht. Tippe nochmal, dann nimmt Aql mit Whisper auf.");
+    fail("Apples Diktat geht in dieser App nicht. Tippe nochmal, dann nimmt Sī mit Whisper auf.");
   }
   function startApple() {
     stopSpeaking();
@@ -337,7 +337,7 @@ export function createDictation(app) {
       try {
         r = await fetch(STT_URL, {
           method: "POST", signal: mine.signal,
-          headers: { Authorization: `Bearer ${app.key()}`, "Content-Type": "application/json", "X-Title": "Aql" },
+          headers: { Authorization: `Bearer ${app.key()}`, "Content-Type": "application/json", "X-Title": "Si" },
           body: JSON.stringify({ model: STT_MODEL, input_audio: { data, format }, language: "de" }),
         });
       } catch (e) {

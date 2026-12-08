@@ -21,7 +21,7 @@ async function askOnce(body, onChunk, signal) {
   try {
     r = await fetch(API, {
       method: "POST", signal,
-      headers: { Authorization: `Bearer ${getKey()}`, "Content-Type": "application/json", "X-Title": "Aql" },
+      headers: { Authorization: `Bearer ${getKey()}`, "Content-Type": "application/json", "X-Title": "Si" },
       body: JSON.stringify({ ...body, stream: true, usage: { include: true } }),
     });
   } catch (e) {

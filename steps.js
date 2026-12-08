@@ -1,4 +1,4 @@
-/* Etappen-Anzeige: zeigt, was Aql gerade tut, und danach als Zeile über der Antwort, was es getan hat.
+/* Etappen-Anzeige: zeigt, was Sī gerade tut, und danach als Zeile über der Antwort, was es getan hat.
    Es zählen nur echte Ereignisse (Nachdenken, Werkzeuge, Schreiben), nichts Geplantes oder Erfundenes. */
 import { spinner } from "./think3d.js";
 

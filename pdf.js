@@ -1,4 +1,4 @@
-/* PDF aus Markdown. Jedes Modell kann Text schreiben, das PDF baut Aql selbst auf dem Gerät.
+/* PDF aus Markdown. Jedes Modell kann Text schreiben, das PDF baut Sī selbst auf dem Gerät.
    Die Bibliothek (pdfmake) und die Schrift Inter werden erst beim ersten PDF geladen. */
 import { buildForm } from "./forms.js";
 /* pdfmake lädt Schriften nur über volle Adressen */
@@ -111,7 +111,7 @@ export function toContent(md) {
 }
 
 const today = () => new Date().toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
-export const pdfName = (title) => `${String(title).normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "Aql"}.pdf`;
+export const pdfName = (title) => `${String(title).normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "Sī"}.pdf`;
 
 /* A4, 20 mm Rand, Inter 11 pt, Kopfzeile ab Seite 2, Fußzeile mit Datum und Seitenzahl */
 export async function buildPdf(title, text) {
@@ -121,7 +121,7 @@ export async function buildPdf(title, text) {
   if (first && first === String(title).trim().toLowerCase()) body = body.slice(1);
   const doc = {
     pageSize: "A4", pageMargins: [MARGIN, MARGIN, MARGIN, 64],
-    info: { title, creator: "Aql" },
+    info: { title, creator: "Sī" },
     defaultStyle: { font: "Inter", fontSize: 11, lineHeight: 1.4, color: INK },
     header: (page) => (page === 1 ? null : { text: title, fontSize: 8, color: GREY, margin: [MARGIN, 28, MARGIN, 0], noWrap: true }),
     footer: (page, pages) => ({ columns: [{ text: `Stand: ${today()}` }, { text: `Seite ${page} von ${pages}`, alignment: "right" }], fontSize: 8, color: HINT, margin: [MARGIN, 24, MARGIN, 0] }),
@@ -159,7 +159,7 @@ export function pdfJob(get) {
   };
 }
 
-/* Werkzeug für das Modell: Es schreibt den Text, Aql macht das PDF. */
+/* Werkzeug für das Modell: Es schreibt den Text, Sī macht das PDF. */
 export function pdfTool(onMade) {
   return {
     quiet: true,

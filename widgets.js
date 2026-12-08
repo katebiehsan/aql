@@ -1,12 +1,12 @@
 /* Widgets: Das Modell schreibt einen Block ```widget mit eigenständigem HTML, CSS und JS.
-   Aql zeigt ihn in einem abgeschotteten iframe: eigene Herkunft, kein Netz, kein Zugriff auf Aql.
+   Sī zeigt ihn in einem abgeschotteten iframe: eigene Herkunft, kein Netz, kein Zugriff auf Sī.
    Die Gestaltungsregeln gehen nicht mit jeder Frage mit; das Modell lädt sie bei Bedarf (widget_regeln). */
 const KEY = "aql.widgets";
 export const widgetsOn = () => { try { return localStorage.getItem(KEY) !== "0"; } catch { return true; } };
 export const toggleWidgets = () => { try { localStorage.setItem(KEY, widgetsOn() ? "0" : "1"); } catch {} return widgetsOn(); };
 
 const attr = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-/* Kopf jedes Widgets: kein Netz (CSP), Grundfarben wie Aql, Höhe und Fehler an Aql melden */
+/* Kopf jedes Widgets: kein Netz (CSP), Grundfarben wie Sī, Höhe und Fehler an Sī melden */
 const HEAD = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:">
 <style>:root{color-scheme:dark;--ink:#f9f9f7;--text-2:#969591;--line:#363635;--card:#20201f;--raised:#2c2c2e;--mark:#e8e3d8;--ease:cubic-bezier(.23,1,.32,1)}
@@ -39,7 +39,7 @@ addEventListener("message", (e) => {
 
 export const WIDGET_PROMPT = "Widgets: Wenn ein Diagramm, eine Animation oder etwas zum Ausprobieren (Rechner, Regler, Ablauf zum Durchklicken) die Erklärung klar verbessert, kannst du in der Antwort einen Codeblock mit der Sprache widget schreiben. Er enthält eigenständiges HTML mit <style> und <script>, ohne Netz und ohne externe Dateien. Lade vorher einmal die Regeln mit widget_regeln. Nur, wenn es wirklich hilft; Text bleibt der Normalfall.";
 
-const RULES = `Regeln für Widgets in Aql:
+const RULES = `Regeln für Widgets in Sī:
 - Ein Block: \`\`\`widget … \`\`\`. Darin nur der Inhalt von <body> plus <style> und <script>. Kein <html>, <head>, kein Doctype.
 - Kein Netz: keine CDNs, keine Bilder von außen, kein fetch. Alles inline. Diagramme als <svg> oder <canvas>.
 - Hintergrund transparent. Farben über die CSS-Variablen: --ink (Text), --text-2 (Nebentext), --line (Linien, Rahmen), --card und --raised (Flächen), --mark (einzige Akzentfarbe, sparsam). Keine anderen Farben, keine Verläufe, keine Schatten.

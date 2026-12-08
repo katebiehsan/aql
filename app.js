@@ -1,4 +1,4 @@
-/* Aql: Hauptablauf der App (vorher inline in index.html) */
+/* Sī: Hauptablauf der App (vorher inline in index.html) */
 import { getFile, putFile, delFile, importFile, openPdf, renderPage, openPages, canRead, allPages, tokens, contextText } from "./files.js";
 import { MODELS, READERS, params, HELPER, LIMIT, LIMIT_THINK, MAX_CONTEXT, WEB_TOOL, EFFORTS, RECOMMENDED, extras, addExtra, dropExtra, lookupModel } from "./models.js";
 import { openPage, closePage, backPage, pageOpen, hasBack, el, icon, row, group, heading, foot, field, confirmRow } from "./ui.js";
@@ -25,9 +25,9 @@ import { formTool } from "./forms.js";
 import { createChatMenu } from "./chatmenu.js";
 import { isImage, photoToJpeg } from "./photo.js";
 const API = "https://openrouter.ai/api/v1/chat/completions";
-/* Steht vor Nachrichten, die der Nutzer schrieb, während Aql noch antwortete (nur für das Modell, nicht im Chat sichtbar) */
+/* Steht vor Nachrichten, die der Nutzer schrieb, während Sī noch antwortete (nur für das Modell, nicht im Chat sichtbar) */
 const QUEUE_NOTE = "[Hinweis: Das hat der Nutzer geschrieben, während du noch geantwortet hast. Mehrere Absätze sind getrennte Nachrichten in der Reihenfolge, in der er sie schrieb. Sie gehören zusammen oder korrigieren sich; bei Widerspruch gilt die spätere. Prüfe deine letzte Antwort darauf und korrigiere sie, wenn nötig.]";
-const SYSTEM = "Du bist Aql, ein persönlicher Assistent. Du duzt den Nutzer und antwortest auf Deutsch, kurz, klar und sachlich. Erst die Antwort, dann eine kurze Begründung. Wenn du etwas nicht sicher weißt, sag das. Code steht in Markdown-Codeblöcken.";
+const SYSTEM = "Du bist Sī, ein persönlicher Assistent. Du duzt den Nutzer und antwortest auf Deutsch, kurz, klar und sachlich. Erst die Antwort, dann eine kurze Begründung. Wenn du etwas nicht sicher weißt, sag das. Code steht in Markdown-Codeblöcken.";
 
 const $ = (id) => document.getElementById(id);
 const chat = $("chat"), input = $("input"), send = $("send"), sheet = $("sheet"), main = $("main");
@@ -55,7 +55,6 @@ const memory = createMemory();       /* Präferenzen, Profil, Notizen */
 window.__aql = { MODELS, state: () => ({ choice, busy: jobs.size > 0 }) };
 
 const emptyEl = $("empty");
-const star = '<svg viewBox="-42 -42 84 84" aria-hidden="true"><g transform="rotate(-9)"><path class="c1" d="M0 -38 C9 -12 9 12 0 38 C-9 12 -9 -12 0 -38Z"/></g><g transform="rotate(14)"><path class="c2" d="M-27 0 C-9 -5.5 9 -5.5 27 0 C9 5.5 -9 5.5 -27 0Z"/></g><circle class="cc" cx="0" cy="0" r="4.5"/></svg>';
 const thinking = (label) => `<span class="thinking">${spinner()}<span>${label}</span></span>`;
 
 /* Scrollen: nur nachführen, wenn du unten bist */
@@ -81,7 +80,7 @@ let chats = [], vault = null;
 /* Alles, was Chats liest oder schreibt, wartet auf "ready" */
 const ready = openChats().then((v) => {
   vault = v; chats = v.chats; fixPending(); renderList(); tabs?.refresh(); setTimeout(purgeArchive, 1500);
-  if (!v.safe && v.moved) warn("Der Chat-Speicher antwortet nicht. Neuere Chats fehlen gerade, sie sind nicht gelöscht. Öffne Aql neu.");
+  if (!v.safe && v.moved) warn("Der Chat-Speicher antwortet nicht. Neuere Chats fehlen gerade, sie sind nicht gelöscht. Öffne Sī neu.");
 });
 /* Antworten, die beim Beenden der App noch liefen: Teilantwort behalten, sonst die Frage zurück ins Eingabefeld */
 function fixPending() {
@@ -524,7 +523,7 @@ function bkState() {
   $("bkState").textContent = t ? `Zuletzt am ${new Date(t).toLocaleDateString("de-DE")} · ${n}` : `Noch nie gesichert · ${n}`;
 }
 $("bkSave").addEventListener("click", async () => {
-  const day = new Date().toISOString().slice(0, 10), name = `aql-backup-${day}.json`;
+  const day = new Date().toISOString().slice(0, 10), name = `si-backup-${day}.json`;
   const file = new File([JSON.stringify({ app: "aql", v: 3, date: new Date().toISOString(), chats, files: backupFiles, skills: skills.exportList(), projects: projects.exportList(), saved: artifacts.exportList(), memory: memory.exportMemory(), prefs: memory.exportPrefs() })], name, { type: "application/json" });
   const done = () => { store.set("aql.backup", String(Date.now())); bkState(); };
   try {
@@ -550,7 +549,7 @@ $("bkFile").addEventListener("change", async (e) => {
     const many = (k, one, more) => `${k} ${k === 1 ? one : more}`, old = list.length - n;
     $("bkState").textContent = `${many(n, "Chat", "Chats")} ergänzt, ${old} ${old === 1 ? "war" : "waren"} schon da.${s ? ` ${many(s, "Skill", "Skills")} ergänzt.` : ""}${p ? ` ${many(p, "Projekt", "Projekte")} ergänzt.` : ""}${a ? ` ${many(a, "Artefakt", "Artefakte")} ergänzt.` : ""}${g.added ? ` Gedächtnis um ${many(g.added, "Zeile", "Zeilen")} ergänzt.` : ""}${g.skipped ? ` ${many(g.skipped, "Zeile passte", "Zeilen passten")} nicht mehr ins Gedächtnis.` : ""}`;
   } catch (err) {
-    $("bkState").textContent = err === 0 || err instanceof SyntaxError ? "Die Datei ist kein Aql-Backup." : `Laden fehlgeschlagen: ${err?.message || "Speicher voll?"}`;
+    $("bkState").textContent = err === 0 || err instanceof SyntaxError ? "Die Datei ist kein Sī-Backup." : `Laden fehlgeschlagen: ${err?.message || "Speicher voll?"}`;
   }
 });
 
@@ -733,7 +732,7 @@ const TEXTS = "aql.drafts";
 let texts = {}; try { texts = JSON.parse(store.get(TEXTS) || "{}") || {}; } catch {}
 const textKey = () => (cur ? cur.id : "new");
 function keepTexts() { const k = Object.keys(texts); for (const x of k.slice(0, Math.max(0, k.length - 40))) delete texts[x]; store.set(TEXTS, JSON.stringify(texts)); }
-/* Warteschlange: Was du schreibst, während Aql antwortet, wartet über dem Eingabefeld und geht danach von selbst los.
+/* Warteschlange: Was du schreibst, während Sī antwortet, wartet über dem Eingabefeld und geht danach von selbst los.
    Jede Nachricht behält Modell und Aufwand von dem Moment, in dem du sie abgeschickt hast. Stopp oder Fehler halten die Schlange an. */
 const queues = new Map(Object.entries((() => { try { return JSON.parse(store.get("aql.queue") || "{}"); } catch { return {}; } })()));
 const keepQueue = () => { for (const [k, l] of queues) if (!l.items?.length) queues.delete(k); store.set("aql.queue", JSON.stringify(Object.fromEntries(queues))); };
@@ -1119,7 +1118,7 @@ function fail(job, answer, q, err) {
   if (job.dead) return;
   const c = job.chat, msg = String(err?.message || err);
   const text = job.hidden && /load failed|network|fetch|connection|offline/i.test(msg)
-    ? "Die Verbindung ist abgerissen, als Aql im Hintergrund war. Deine Frage steht wieder im Eingabefeld."
+    ? "Die Verbindung ist abgerissen, als Sī im Hintergrund war. Deine Frage steht wieder im Eingabefeld."
     : `Fehler: ${msg}`;
   const visible = cur === c;
   giveUp(job, answer, q);
@@ -1130,7 +1129,7 @@ function fail(job, answer, q, err) {
   } else { c.error = text; persist(c); }
 }
 
-/* Was schon vorgeschlagen wurde, fragt Aql nicht noch einmal */
+/* Was schon vorgeschlagen wurde, fragt Sī nicht noch einmal */
 const memosIn = () => chats.flatMap((c) => c.messages.flatMap((m) => m.memo || []));
 const proposed = () => memosIn().filter((m) => m.state !== "gemerkt").map((m) => m.text);
 function finish({ job, answer, q, out, t0, first, usage, stopped = false, reas = "", tThink = 0, cut = false, extra = {}, cfg, broken = "" }) {
@@ -1146,7 +1145,7 @@ function finish({ job, answer, q, out, t0, first, usage, stopped = false, reas =
   if (extra.searches) parts.push(`${extra.searches} ${extra.searches === 1 ? "Websuche" : "Websuchen"}`);
   if (typeof usage?.cost === "number") parts.push(cents(usage.cost * 100));
   if (cut) parts.push("am Längenlimit abgebrochen, schreib „weiter“");
-  if (broken) parts.push(job.hidden ? "unterbrochen, als Aql im Hintergrund war · schreib „weiter“" : "unterbrochen · schreib „weiter“");
+  if (broken) parts.push(job.hidden ? "unterbrochen, als Sī im Hintergrund war · schreib „weiter“" : "unterbrochen · schreib „weiter“");
   if (stopped) parts.push("gestoppt");
   if (extra.skills?.length) parts.push(`Skill geladen: ${extra.skills.join(", ")}`);
   if (typeof extra.compacted === "number") parts.push(`Verlauf verdichtet (${cents(extra.compacted)})`);
@@ -1297,7 +1296,7 @@ function projectPicker() {
 }
 $("addBtn").addEventListener("click", () => { if (dictation.recording()) { dictation.cancel(); return; } plusMenu(); });
 let importQueue = Promise.resolve(), jobNo = 0;
-const AUTO_PAGES = 4;                /* bis dahin liest Aql von selbst (höchstens ca. 5 ct) */
+const AUTO_PAGES = 4;                /* bis dahin liest Sī von selbst (höchstens ca. 5 ct) */
 const takeFiles = (e) => {
   const picked = [...e.target.files]; e.target.value = "";
   const files = ctx().files;

@@ -29,7 +29,7 @@ export function rangeNow(chat) {
 
 /* Schreibt die neue Zusammenfassung in chat.summary und liefert die Kosten in Cent. Wirft bei Fehlern. */
 export async function compact({ ask, params, chat, range, signal }) {
-  let talk = chat.messages.slice(range.from, range.to).map((m) => `${m.role === "user" ? "Nutzer" : "Aql"}: ${m.content}`).join("\n\n");
+  let talk = chat.messages.slice(range.from, range.to).map((m) => `${m.role === "user" ? "Nutzer" : "Sī"}: ${m.content}`).join("\n\n");
   if (talk.length > 200000) talk = `${talk.slice(0, 40000)}\n\n[…]\n\n${talk.slice(-160000)}`;
   const before = chat.summary?.text ? `<bisherige-zusammenfassung>\n${chat.summary.text}\n</bisherige-zusammenfassung>\n\n` : "";
   let out = "", cost = 0, cut = false;

@@ -1,4 +1,4 @@
-/* Ausfüllbare Formulare als PDF. Das Modell liefert nur die Felder, Aql legt sie im festen Design aus (A4, 20 mm Rand, Inter).
+/* Ausfüllbare Formulare als PDF. Das Modell liefert nur die Felder, Sī legt sie im festen Design aus (A4, 20 mm Rand, Inter).
    Die Bibliotheken (pdf-lib, fontkit) laden erst beim ersten Formular. Text in den Feldern ist Helvetica, weil Inter dort nicht zuverlässig ist. */
 const dir = (f) => new URL(`vendor/${f}`, document.baseURI).href;
 const INK = [0.09, 0.09, 0.09], GREY = [0.435, 0.435, 0.435], HINT = [0.56, 0.56, 0.56], LINE = [0.886, 0.886, 0.886], FIELD = [0.78, 0.78, 0.78], SURFACE = [0.973, 0.973, 0.973];
@@ -39,7 +39,7 @@ export async function buildForm(rawSpec) {
   const { PDFDocument, rgb, StandardFonts } = L, col = (c) => rgb(c[0], c[1], c[2]);
   const doc = await PDFDocument.create();
   doc.registerFontkit(window.fontkit);
-  doc.setTitle(spec.title); doc.setCreator("Aql");
+  doc.setTitle(spec.title); doc.setCreator("Sī");
   const [reg, bold] = await Promise.all([doc.embedFont(await bytes("Inter-Regular.ttf"), { subset: false }), doc.embedFont(await bytes("Inter-SemiBold.ttf"), { subset: false })]);
   const helv = await doc.embedFont(StandardFonts.Helvetica);
   const form = doc.getForm();
