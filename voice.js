@@ -185,7 +185,7 @@ export function createDictation(app) {
       const dpr = devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
       if (!w || !h) return;
       if (!t0) { t0 = now; last = now - EVERY; }
-      if (canvas.width !== Math.round(w * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
       if (now - last >= EVERY) {
         last = now - last > 4 * EVERY ? now : last + EVERY;
         let v = 0;
@@ -197,15 +197,16 @@ export function createDictation(app) {
         smooth = v > smooth ? v : smooth * 0.8 + v * 0.2;                                       /* schnell hoch, langsam runter */
         levels.push({ t: now, v: smooth });
       }
-      const edge = w - DOT, full = t0 + (edge / SPEED) * 1000;
+      const vert = h > w * 1.5, L = vert ? h : w, T = vert ? w : h, edge = L - DOT, full = t0 + (edge / SPEED) * 1000;
       const sc = (t) => Math.max(0, ((t - full) / 1000) * SPEED);                              /* wie weit die Reihe schon gelaufen ist */
       const xOf = (s) => Math.min(((s.t - t0) / 1000) * SPEED, edge) - (sc(now) - sc(s.t));
       while (levels.length && xOf(levels[0]) < -DOT) levels.shift();
       g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
       for (const s of levels) {
-        const bh = DOT + s.v * (h - DOT - 2), x = xOf(s), y = (h - bh) / 2;
+        const bh = DOT + s.v * (T - DOT - 2), x = xOf(s), y = (T - bh) / 2;
         g.fillStyle = s.v > 0.06 ? "rgba(168,166,159,.95)" : "rgba(168,166,159,.45)";
-        g.beginPath(); if (g.roundRect) g.roundRect(x, y, DOT, bh, DOT / 2); else g.rect(x, y, DOT, bh); g.fill();
+        const [rx, ry, rw, rh] = vert ? [y, x, bh, DOT] : [x, y, DOT, bh];
+        g.beginPath(); if (g.roundRect) g.roundRect(rx, ry, rw, rh, DOT / 2); else g.rect(rx, ry, rw, rh); g.fill();
       }
     };
     raf = requestAnimationFrame(tick);

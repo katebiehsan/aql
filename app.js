@@ -486,6 +486,12 @@ function morePage(note = "") {
     } }))) : null,
   ], { back: modelPage });
 }
+/* Bereiche-Kugel: im Chat im Eingabefeld, sonst oben rechts */
+{
+  const tabsEl = document.getElementById("tabs"), crow = document.getElementById("pill"), hbar = $("hbar");
+  const place = () => { if (document.body.dataset.tab === "chat") { if (tabsEl.parentNode !== crow) crow.prepend(tabsEl); } else if (tabsEl.parentNode !== hbar) hbar.prepend(tabsEl); };
+  new MutationObserver(place).observe(document.body, { attributes: true, attributeFilter: ["data-tab"] }); place();
+}
 $("modelRow").addEventListener("click", () => { setSheet(false); modelPage(); });
 $("modelChip").addEventListener("pointerdown", (e) => e.preventDefault());       /* Tastatur bleibt offen, bis die Seite aufgeht */
 /* Knopf im Eingabefeld: Wischen wechselt das Modell, lange drücken wählt den Aufwand, Tippen öffnet die Auswahl */
@@ -494,20 +500,22 @@ $("modelChip").addEventListener("pointerdown", (e) => e.preventDefault());      
   let g = null, skip = false;
   const parts = () => [...chip.children];
   const slide = (from, to, ms = 220) => parts().forEach((c) => c.animate([{ transform: `translateX(${from}px)`, opacity: from === to ? 1 : 0.2 }, { transform: `translateX(${to}px)`, opacity: 1 }], { duration: ms, easing: EASE }));
+  /* Stärke direkt im Eingabefeld: die Knopfzeile wird kurz zu einem Regler (Aus · Niedrig · Mittel · Hoch) */
   function effortMenu() {
-    const always = MODELS[choice]?.always, now = effortKey(), r = chip.getBoundingClientRect();
-    const layer = el("div.ep", { role: "presentation" }), m = el("div.ep-m", { role: "menu" });
-    const bx = chip.closest(".box").getBoundingClientRect(); m.style.bottom = `${innerHeight - bx.top + 8}px`; m.style.right = `${Math.max(12, innerWidth - bx.right)}px`; m.style.transformOrigin = "bottom right";
-    const shut = () => { layer.classList.remove("on"); setTimeout(() => layer.remove(), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 160); };
-    m.append(...EFFORTS.filter((e) => !(always && e.key === "off")).map((e) => {
-      const b = el("button", { type: "button", role: "menuitemradio" });
-      b.innerHTML = `${e.key === now ? icon("checkmark", "ck") : '<span class="ck"></span>'}<span></span>${e.key === RECOMMENDED(choice) ? "<small>empfohlen</small>" : ""}`;
-      b.children[1].textContent = e.label;
-      b.addEventListener("click", () => { shut(); setEffort(e.key); });
+    const box = chip.closest(".box"), crow = box.querySelector(".crow");
+    if (crow.querySelector(".seg")) return;
+    const always = MODELS[choice]?.always, now = effortKey(), rec = RECOMMENDED(choice);
+    const seg = el("div.seg", { role: "radiogroup", "aria-label": "Denkstufe" });
+    const shut = () => { seg.classList.add("out"); document.removeEventListener("pointerdown", away, true); setTimeout(() => { seg.remove(); box.classList.remove("eff"); }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 160); };
+    const away = (ev) => { if (!seg.contains(ev.target)) shut(); };
+    seg.append(...EFFORTS.filter((e) => !(always && e.key === "off")).map((e) => {
+      const b = el("button", { type: "button", role: "radio", "aria-checked": String(e.key === now) });
+      b.textContent = e.label; if (e.key === rec) b.dataset.rec = "1";
+      b.addEventListener("click", () => { setEffort(e.key); shut(); });
       return b;
     }));
-    layer.append(m); layer.addEventListener("click", (ev) => { if (ev.target === layer) shut(); });
-    document.body.append(layer); requestAnimationFrame(() => layer.classList.add("on"));
+    crow.append(seg); box.classList.add("eff");
+    setTimeout(() => document.addEventListener("pointerdown", away, true), 0);
   }
   chip.addEventListener("pointerdown", (e) => {
     if (g) return;
@@ -862,7 +870,7 @@ function queueMenu(it, pill) {
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   const updLine = el("button.updline", { type: "button", hidden: true, text: "Neue Version · Aktualisieren" });
-  $("form").insertBefore(updLine, $("form").querySelector(".box"));
+  $("form").insertBefore(updLine, $("form").querySelector(".cwrap"));
   updLine.addEventListener("click", () => location.reload());
   let upd = 0;
   navigator.serviceWorker.addEventListener("message", (e) => {
@@ -874,7 +882,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 /* Kein Netz: leise Zeile über dem Eingabefeld */
 $("verTxt").textContent = document.querySelector('meta[name="aql-version"]')?.content || "1";
 const netLine = el("div.netline", { role: "status", hidden: true, text: "Kein Netz · Antworten gehen erst mit Verbindung" });
-$("form").insertBefore(netLine, $("form").querySelector(".box"));
+$("form").insertBefore(netLine, $("form").querySelector(".cwrap"));
 const markNet = () => { netLine.hidden = navigator.onLine !== false; };
 addEventListener("online", markNet); addEventListener("offline", markNet); markNet();
 /* Neu antworten und letzte Frage bearbeiten: Beides ersetzt nur das letzte Paar aus Frage und Antwort */
