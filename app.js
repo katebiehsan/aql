@@ -277,7 +277,15 @@ async function dropUnused(ids) {
 
 /* Seitenleiste */
 const isDrawer = () => document.body.classList.contains("drawer-open");
-function setDrawer(on) { document.body.classList.toggle("drawer-open", on); if (on) renderList(); }
+/* Statusleiste: iOS malt den Bereich hinter der Notch in der Seitenfarbe. Bei offener Seitenleiste
+   bekommt er deren Farbe (Seitenfarbe im Safari-Tab: theme-color), sonst sieht es oben abgeschnitten aus. */
+const themeMeta = document.querySelector('meta[name="theme-color"]'); let barT = 0;
+function paintBar(on) {
+  clearTimeout(barT);
+  if (on) { document.documentElement.classList.add("dbar"); themeMeta.content = "#111111"; }
+  else barT = setTimeout(() => { document.documentElement.classList.remove("dbar"); themeMeta.content = "#151515"; }, 280);
+}
+function setDrawer(on) { document.body.classList.toggle("drawer-open", on); paintBar(on); if (on) renderList(); }
 $("menuBtn").addEventListener("click", () => setDrawer(!isDrawer()));
 $("dSearchBtn").addEventListener("click", () => {
   const s = $("dSearch"); s.classList.toggle("on");
@@ -322,6 +330,7 @@ main.addEventListener("click", (e) => { if (isDrawer()) { e.preventDefault(); e.
       if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
       if (dx <= Math.abs(dy)) { g.mode = null; return; }   /* senkrecht: kein Wischen */
       g.live = true;
+      if (g.mode === "drawer") paintBar(true);
       const el = target(g.mode);
       el.getAnimations().forEach((a) => a.cancel());
       el.style.transition = "none";
@@ -346,7 +355,7 @@ main.addEventListener("click", (e) => { if (isDrawer()) { e.preventDefault(); e.
     const go = s.dx > s.w * 0.35 || (v > 0.11 && s.dx > 24);
     if (s.mode === "drawer") {
       main.style.transition = ""; main.style.transform = "";
-      if (go) setDrawer(true);
+      if (go) setDrawer(true); else paintBar(false);
       return;
     }
     el.style.transition = ""; el.style.transform = "";
@@ -450,7 +459,7 @@ function effortPage() {
       title: e.label, sub: e.key === RECOMMENDED(choice) ? `${sub[e.key]} · empfohlen` : sub[e.key], check: true, pressed: e.key === effortKey(),
       onClick: () => { setEffort(e.key); modelPage(); },
     }))),
-    foot(always ? "Kimi denkt immer, mindestens auf Niedrig. Mehr Aufwand kostet mehr und dauert länger." : "Mehr Aufwand kostet mehr und dauert länger."),
+    foot((always ? "Kimi denkt immer, mindestens auf Niedrig. Mehr Aufwand kostet mehr und dauert länger." : "Mehr Aufwand kostet mehr und dauert länger.") + " Im Eingabefeld wechselt Wischen auf dem Knopf das Modell, gedrückt halten stellt den Aufwand ein."),
   ], { back: modelPage });
 }
 function morePage(note = "") {
@@ -479,7 +488,50 @@ function morePage(note = "") {
 }
 $("modelRow").addEventListener("click", () => { setSheet(false); modelPage(); });
 $("modelChip").addEventListener("pointerdown", (e) => e.preventDefault());       /* Tastatur bleibt offen, bis die Seite aufgeht */
-$("modelChip").addEventListener("click", () => { input.blur(); modelPage(); });
+/* Knopf im Eingabefeld: Wischen wechselt das Modell, lange drücken wählt den Aufwand, Tippen öffnet die Auswahl */
+{
+  const chip = $("modelChip"), EASE = "cubic-bezier(0.23,1,0.32,1)";
+  let g = null, skip = false;
+  const parts = () => [...chip.children];
+  const slide = (from, to, ms = 220) => parts().forEach((c) => c.animate([{ transform: `translateX(${from}px)`, opacity: from === to ? 1 : 0.2 }, { transform: `translateX(${to}px)`, opacity: 1 }], { duration: ms, easing: EASE }));
+  function effortMenu() {
+    const always = MODELS[choice]?.always, now = effortKey();
+    popMenu(chip, EFFORTS.filter((e) => !(always && e.key === "off")).map((e) => [
+      e.key === now ? "checkmark" : "", e.label + (e.key === RECOMMENDED(choice) ? " · empfohlen" : ""), () => setEffort(e.key),
+    ]));
+  }
+  chip.addEventListener("pointerdown", (e) => {
+    if (g) return;
+    g = { x: e.clientX, id: e.pointerId, t: performance.now(), dx: 0, moved: false, held: false,
+      timer: setTimeout(() => { if (g && !g.moved) { g.held = true; skip = true; effortMenu(); } }, 450) };
+    chip.setPointerCapture(e.pointerId);
+  });
+  chip.addEventListener("pointermove", (e) => {
+    if (!g || e.pointerId !== g.id || g.held) return;
+    g.dx = e.clientX - g.x;
+    if (!g.moved && Math.abs(g.dx) > 8) { g.moved = true; clearTimeout(g.timer); }
+    if (g.moved) parts().forEach((c) => { c.style.transform = `translateX(${Math.max(-24, Math.min(24, g.dx * 0.5))}px)`; });
+  });
+  const end = (e) => {
+    if (!g || e.pointerId !== g.id) return;
+    const s = g; g = null; clearTimeout(s.timer);
+    parts().forEach((c) => { c.style.transform = ""; });
+    if (s.held) { setTimeout(() => { skip = false; }, 60); return; }
+    if (s.moved && e.type === "pointerup") {
+      skip = true; setTimeout(() => { skip = false; }, 60);
+      const v = Math.abs(s.dx) / Math.max(1, performance.now() - s.t);
+      if (Math.abs(s.dx) >= 28 || v > 0.3) {
+        const list = [...Object.keys(MODELS).filter((k) => !MODELS[k].extra), ...extras()], i = list.indexOf(choice);
+        const dir = s.dx < 0 ? 1 : -1;
+        setModel(list[(i + dir + list.length) % list.length]);
+        slide(dir * 18, 0);
+      } else slide(Math.max(-24, Math.min(24, s.dx * 0.5)), 0, 200);
+    }
+  };
+  chip.addEventListener("pointerup", end); chip.addEventListener("pointercancel", end);
+  chip.addEventListener("contextmenu", (e) => e.preventDefault());
+  chip.addEventListener("click", () => { if (skip) return; input.blur(); modelPage(); });
+}
 $("keyForm").addEventListener("submit", (e) => {
   e.preventDefault();
   const v = $("keyIn").value.trim();

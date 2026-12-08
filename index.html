@@ -12,8 +12,8 @@
 <title>Sī</title>
 <link rel="icon" href="icon.svg?v=100" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=100">
-<meta name="aql-build" content="100">
-<meta name="aql-version" content="1.8">
+<meta name="aql-build" content="101">
+<meta name="aql-version" content="1.9">
 <link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1206x2622.png">
 <link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1320x2868.png">
 <link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1179x2556.png">
@@ -87,7 +87,7 @@ button,[role="button"]{user-select:none;-webkit-user-select:none;font:inherit;co
 
 /* Seitenleiste */
 .drawer{position:fixed;left:0;top:0;bottom:0;width:var(--dw);display:flex;flex-direction:column;padding:var(--top) 1rem max(.75rem,calc(env(safe-area-inset-bottom,0px) - .375rem));background:var(--drawer)}
-.d-top{display:flex;align-items:center;justify-content:space-between;min-height:2.75rem}
+.d-top{display:flex;align-items:center;justify-content:flex-end;min-height:2.75rem}
 .d-top .ic{width:1.375rem;height:1.375rem;color:var(--label);--ic-b:.5}
 .d-title{font:500 1.75rem/1.2 var(--serif);letter-spacing:-.01em}
 .d-search{display:none;padding-top:.75rem}
@@ -266,7 +266,9 @@ textarea::placeholder{color:var(--hint);white-space:nowrap;overflow:hidden;text-
 .crow .act{margin-inline:-.25rem 0}
 /* Sobald du tippst, klappt das Feld auf: Text oben, darunter Anhängen, Modell, Diktieren, Senden */
 .mchip{display:none;align-items:center;gap:.375rem;min-width:0;min-height:2.25rem;padding:0 .875rem;border-radius:1.125rem;background:var(--g-btn);color:var(--label);font:500 .9375rem/1 var(--sans);white-space:nowrap;transition:transform 160ms var(--ease-out),opacity 160ms ease}
+.mchip{touch-action:none;-webkit-touch-callout:none}
 .mchip:active{transform:scale(.97);opacity:.7}
+html.dbar{background:var(--drawer)}
 .mchip span{overflow:hidden;text-overflow:ellipsis}
 .mchip em{flex:none;font-style:normal;font-weight:400;color:var(--text-2)}
 .box.open .crow{display:grid;grid-template-columns:auto auto 1fr auto;grid-template-areas:"in in in in" "add chip . act";align-items:center;gap:.5rem}
@@ -642,7 +644,7 @@ img,svg{-webkit-user-drag:none}
 </defs></svg>
 
 <aside class="drawer" id="drawer" aria-label="Chats">
-  <div class="d-top"><h2 class="d-title">Sī</h2><button class="circle" id="dSearchBtn" aria-label="Suchen"><svg class="ic"><use href="#sf-magnifyingglass"/></svg></button></div>
+  <div class="d-top"><button class="circle" id="dSearchBtn" aria-label="Suchen"><svg class="ic"><use href="#sf-magnifyingglass"/></svg></button></div>
   <div class="d-search" id="dSearch"><input id="dQuery" type="search" placeholder="Chats durchsuchen" enterkeyhint="search"></div>
   <p class="d-label" id="dLabel">Zuletzt verwendet</p>
   <div class="d-list" id="dList"></div>
