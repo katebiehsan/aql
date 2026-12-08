@@ -174,17 +174,17 @@ export function createDictation(app) {
     try { audio?.close(); } catch {}
     audio = null; analyser = null;
   };
-  /* Punktreihe wie in Claude: kleine Punkte, die Reihe wächst von links und läuft danach gleichmäßig nach links; Sprache lässt Striche wachsen */
+  /* Aufnahme: fünf Striche wachsen aus dem Mikrofon-Kreis nach oben, die Mitte am stärksten */
   function showWave() {
     if (!canvas) return;
     levels = [];
-    const g = canvas.getContext("2d"), SPEED = 90, EVERY = 1000 / 15, DOT = 2.2, buf = analyser ? new Uint8Array(analyser.fftSize) : null;
-    let t0 = 0, last = 0, smooth = 0;
+    const g = canvas.getContext("2d"), EVERY = 1000 / 15, buf = analyser ? new Uint8Array(analyser.fftSize) : null;
+    let last = 0, smooth = 0;
     const tick = (now) => {
       raf = requestAnimationFrame(tick);
       const dpr = devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
       if (!w || !h) return;
-      if (!t0) { t0 = now; last = now - EVERY; }
+      if (!last) last = now - EVERY;
       if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
       if (now - last >= EVERY) {
         last = now - last > 4 * EVERY ? now : last + EVERY;
@@ -197,26 +197,14 @@ export function createDictation(app) {
         smooth = v > smooth ? v : smooth * 0.8 + v * 0.2;                                       /* schnell hoch, langsam runter */
         levels.push({ t: now, v: smooth });
       }
-      const vert = h > w * 1.5, L = vert ? h : w, T = vert ? w : h, edge = L - DOT, full = t0 + (edge / SPEED) * 1000;
-      const sc = (t) => Math.max(0, ((t - full) / 1000) * SPEED);                              /* wie weit die Reihe schon gelaufen ist */
-      const xOf = (s) => Math.min(((s.t - t0) / 1000) * SPEED, edge) - (sc(now) - sc(s.t));
-      while (levels.length && xOf(levels[0]) < -DOT) levels.shift();
+      if (levels.length > 12) levels.splice(0, levels.length - 12);
       g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
-      if (w < 60) {                                                    /* im Mikrofon-Kreis: fünf ruhige Striche, die mit der Stimme atmen */
-        const n = 5, gap = (w - n * DOT) / (n - 1), shape = [.55, .8, 1, .8, .55];
-        g.fillStyle = "rgba(235,235,245,.85)";
-        for (let i = 0; i < n; i++) {
-          const lv = levels.length ? levels[Math.max(0, levels.length - 1 - Math.abs(i - 2) * 2)].v : 0;
-          const bh = DOT + lv * shape[i] * (h - DOT), x = i * (DOT + gap), y = (h - bh) / 2;
-          g.beginPath(); if (g.roundRect) g.roundRect(x, y, DOT, bh, DOT / 2); else g.rect(x, y, DOT, bh); g.fill();
-        }
-        return;
-      }
-      for (const s of levels) {
-        const bh = DOT + s.v * (T - DOT - 2), x = xOf(s), y = (T - bh) / 2;
-        g.fillStyle = s.v > 0.06 ? "rgba(168,166,159,.95)" : "rgba(168,166,159,.45)";
-        const [rx, ry, rw, rh] = vert ? [y, x, bh, DOT] : [x, y, DOT, bh];
-        g.beginPath(); if (g.roundRect) g.roundRect(rx, ry, rw, rh, DOT / 2); else g.rect(rx, ry, rw, rh); g.fill();
+      const n = 5, BW = 5, GAP = 2.5, x0 = (w - (n * BW + (n - 1) * GAP)) / 2, base = w / 2 + 6, shape = [.5, .8, 1, .8, .5];
+      g.fillStyle = "#2e2e2d";                                                                 /* Farbe des Kreises: Striche und Kreis sind eine Form */
+      for (let i = 0; i < n; i++) {
+        const lv = levels.length ? levels[Math.max(0, levels.length - 1 - Math.abs(i - 2) * 2)].v : 0;
+        const bh = base + lv * shape[i] * (h - base), x = x0 + i * (BW + GAP);
+        g.beginPath(); if (g.roundRect) g.roundRect(x, h - bh, BW, bh, BW / 2); else g.rect(x, h - bh, BW, bh); g.fill();
       }
     };
     raf = requestAnimationFrame(tick);

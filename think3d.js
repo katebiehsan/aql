@@ -1,7 +1,7 @@
 /* Denk-Anzeige „Herzschlag“: das Zeichen 思 schlägt kurz, dann Ruhe.
    Eine gemeinsame Zeichenschleife für alle sichtbaren Anzeigen; läuft nur, solange eine da ist. */
 import { SI } from "./glyph.js";
-const LINEN = "rgb(168,166,159)";   /* Steingrau #A8A69F wie das Zeichen */
+const LINEN = "rgb(228,227,221)";   /* fast Weiß #E4E3DD wie das Zeichen */
 let shape = null;
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;

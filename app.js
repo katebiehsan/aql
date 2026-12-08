@@ -873,7 +873,7 @@ function queueMenu(it, pill) {
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   const updLine = el("button.updline", { type: "button", hidden: true, text: "Neue Version · Aktualisieren" });
-  $("form").insertBefore(updLine, $("form").querySelector(".cwrap"));
+  $("hints").prepend(updLine);
   updLine.addEventListener("click", () => location.reload());
   let upd = 0;
   navigator.serviceWorker.addEventListener("message", (e) => {
@@ -885,7 +885,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 /* Kein Netz: leise Zeile über dem Eingabefeld */
 $("verTxt").textContent = document.querySelector('meta[name="aql-version"]')?.content || "1";
 const netLine = el("div.netline", { role: "status", hidden: true, text: "Kein Netz · Antworten gehen erst mit Verbindung" });
-$("form").insertBefore(netLine, $("form").querySelector(".cwrap"));
+$("hints").prepend(netLine);
 const markNet = () => { netLine.hidden = navigator.onLine !== false; };
 addEventListener("online", markNet); addEventListener("offline", markNet); markNet();
 /* Neu antworten und letzte Frage bearbeiten: Beides ersetzt nur das letzte Paar aus Frage und Antwort */

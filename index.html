@@ -12,8 +12,8 @@
 <title>Sī</title>
 <link rel="icon" href="icon.svg?v=100" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=100">
-<meta name="aql-build" content="110">
-<meta name="aql-version" content="2.3">
+<meta name="aql-build" content="111">
+<meta name="aql-version" content="2.4">
 <link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1206x2622.png">
 <link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1320x2868.png">
 <link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1179x2556.png">
@@ -60,7 +60,7 @@
   color-scheme:dark;
   /* Farben aus Screenshots der Claude-iOS-App gemessen (Display P3 nach sRGB umgerechnet) */
   --page:#151515;--drawer:#151515;--card:#20201f;--sep:#363635;--red:#ff6467;--blue:#6da7ec;--field:#333333;--circle:#444444;--bubble:#2c2c2a;--row:#404040;--rim-in:inset 0 .5px 0 rgba(255,255,255,.14);--press:rgba(255,255,255,.06);
-  --ink:#f9f9f7;--mark:#a8a69f;--label:#c2c2b7;--text-2:#969591;--hint:#96958f;--line:rgba(255,255,255,.08);--sheet:rgba(44,44,43,.3);
+  --ink:#f9f9f7;--mark:#e4e3dd;--label:#c2c2b7;--text-2:#969591;--hint:#96958f;--line:rgba(255,255,255,.08);--sheet:rgba(44,44,43,.3);
   /* Glas: helle Überlagerung, ergibt über --page genau #333333, auf dem Glas #454545, Blase #2c2c2a */
   --g-field:rgba(255,255,255,.128);--g-circle:rgba(255,255,255,.128);--g-btn:rgba(255,255,255,.085);--g-bubble:rgba(255,255,235,.102);
   --rim:0 0 0 .5px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.22),0 2px 12px rgba(0,0,0,.12);--blur:blur(20px) saturate(1.8);
@@ -89,7 +89,6 @@ button,[role="button"]{user-select:none;-webkit-user-select:none;font:inherit;co
 .drawer{position:fixed;left:0;top:0;bottom:0;width:var(--dw);display:flex;flex-direction:column;padding:var(--top) 1rem max(.75rem,calc(env(safe-area-inset-bottom,0px) - .375rem));background:var(--drawer)}
 .d-top{display:flex;align-items:center;justify-content:flex-end;min-height:2.75rem}
 .d-top .ic{width:1.375rem;height:1.375rem;color:var(--label);--ic-b:.5}
-.d-title{font:500 1.75rem/1.2 var(--serif);letter-spacing:-.01em}
 .d-search{display:none;padding-top:.75rem}
 .d-search.on{display:block}
 .d-search input{width:100%;font:400 1.0625rem/1.3 var(--sans);color:var(--ink);background:var(--g-field);box-shadow:var(--rim-in);-webkit-appearance:none;appearance:none;border:0;border-radius:1rem;padding:.75rem 1rem;outline:none}
@@ -202,12 +201,6 @@ body.temp .temp-note{display:block}
 .steps summary canvas.think3d{width:1.125rem;height:1.125rem;flex:none}
 .thinking canvas.think3d{width:1.5rem;height:1.5rem;flex:none;margin:-.125rem 0 -.125rem -.125rem}
 .thinking path,.thinking circle{transform-box:fill-box;transform-origin:center}
-.thinking .c1{animation:c1 2.6s infinite}
-.thinking .c2{animation:c2 2.6s infinite}
-.thinking .cc{animation:cc 2.6s ease-in-out infinite}
-@keyframes c1{0%,8%{transform:scale(0) rotate(-90deg)}30%{transform:scale(1) rotate(0);animation-timing-function:cubic-bezier(.34,1.3,.64,1)}62%{transform:scale(1)}84%,100%{transform:scale(0) rotate(90deg)}}
-@keyframes c2{0%,14%{transform:scale(0) rotate(90deg)}36%{transform:scale(1) rotate(0);animation-timing-function:cubic-bezier(.34,1.3,.64,1)}62%{transform:scale(1)}84%,100%{transform:scale(0) rotate(-90deg)}}
-@keyframes cc{0%,100%{transform:scale(1)}15%{transform:scale(1.4)}40%{transform:scale(.7)}84%{transform:scale(.7)}92%{transform:scale(1.3)}}
 @keyframes shim{to{background-position:0 0}}
 
 .note{font-size:.8125rem;line-height:1.3;color:var(--text-2);padding:.25rem var(--pad) .5rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -277,10 +270,22 @@ html.dbar{background:var(--drawer)}
 .box.open #addBtn{grid-area:add}
 .box.open .mchip{display:flex;grid-area:chip}
 /* Vier Kreise rechtsbündig über dem Feld (Chats, Geist, Bereiche, Mikrofon); Senden sitzt im Feld */
-.cwrap{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.5rem}
+.cwrap{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:.5rem}
+/* Hinweise (Diktiert, Modellwechsel, Vorschläge) sitzen leise links in der Kreisreihe: nichts springt */
+.hints{order:0;flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:.25rem;min-height:2.75rem}
+.hints:not(:has(*:not(:empty))){visibility:hidden}
+.hints .above{padding:0;gap:.25rem}
 .cwrap .box{order:3;flex:1 0 100%;min-width:0;min-height:6.25rem}
 .side{display:flex;flex-direction:row;gap:.5rem}
 #sideL{order:1}#pill{order:2}
+.hints .tip{min-height:0;padding:0 .25rem;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:.5rem;font-size:.8125rem;line-height:1.3;color:var(--text-2)}
+.hints .tip span{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.hints .tip-go{min-height:1.75rem;padding:0 .625rem;border-radius:.875rem;background:var(--g-btn);color:var(--label);font-size:.8125rem}
+.hints .tip-x{width:1.75rem;height:1.75rem}
+.hints .tip-x::after{content:"";position:absolute;inset:-.5rem}
+.hints .tip-x{position:relative}
+.hints .tip i{display:none}
+.hints :is(.updline,.netline){margin:0;padding:0 .25rem;text-align:left}
 .side>*,.side .orb,.side .mic{width:2.75rem;height:2.75rem}
 .side #menuBtn{position:relative;top:auto;left:auto}
 .side #tempBtn{border-radius:50%;background:var(--card);box-shadow:inset 0 .5px 0 rgba(255,255,255,.1);display:grid;place-items:center}
@@ -289,14 +294,16 @@ html.dbar{background:var(--drawer)}
 .side .tmenu{top:auto;bottom:3.25rem;right:0;transform-origin:bottom right}
 .side .act{display:grid;place-items:center}
 .side .mic{position:relative;background:var(--card);box-shadow:inset 0 .5px 0 rgba(255,255,255,.1)}
-.side .mic .ic{transition:opacity 160ms ease,transform 160ms var(--ease-out)}
-.mic canvas{position:absolute;inset:0;margin:auto;width:1.375rem;height:1.125rem;opacity:0;transition:opacity 200ms ease}
-.mic[aria-pressed="true"] .ic{opacity:0;transform:scale(.6)}
+.side .mic .ic{position:relative;z-index:1;transition:opacity 160ms ease,transform 160ms var(--ease-out)}
+/* Aufnahme: Striche wachsen aus dem Kreis nach oben, in seiner Farbe, als wäre es eine Form */
+.side .mic{transition:background-color 200ms ease,transform 160ms var(--ease-out)}
+.side .mic[aria-pressed="true"]{background:#2e2e2d;box-shadow:none}
+.mic canvas{position:absolute;left:0;bottom:50%;width:100%;height:4.375rem;pointer-events:none;opacity:0;transition:opacity 200ms ease}
 .mic[aria-pressed="true"] canvas{opacity:1}
 .crow>.send{grid-area:send;width:2.25rem;overflow:hidden;transition:width 200ms var(--ease-out),margin 200ms var(--ease-out),opacity 160ms ease,transform 160ms var(--ease-out)}
 .box:not(.has) .crow>.send,.box.rec .crow>.send{width:0;margin-left:-.5rem;opacity:0;pointer-events:none}
 /* Stärke-Regler im Feld: flach, ersetzt kurz die Knopfzeile */
-.box.eff .crow>:not(.seg,#input,.rbar){display:none}
+.box.eff .crow>:not(.seg,#input){display:none}
 .seg{grid-column:1/-1;grid-row:2;display:flex;gap:.25rem;padding:.125rem;border-radius:1.375rem;background:var(--g-btn);opacity:1;transform:none;transition:opacity 160ms var(--ease-out),transform 160ms var(--ease-out)}
 @starting-style{.seg{opacity:0;transform:scale(.97)}}
 .seg.out{opacity:0;transform:scale(.97)}
@@ -312,10 +319,6 @@ html.dbar{background:var(--drawer)}
 .act>*{transition:transform 160ms var(--ease-out),opacity 160ms ease,filter 160ms ease}
 .send .ic{position:absolute;inset:0;margin:auto;width:1rem;height:1rem;--ic-b:1.5;transition:opacity 160ms ease,transform 160ms var(--ease-out),filter 160ms ease}
 /* Aufnahme im Feld: X, Punktreihe, Stopp, Senden (orange) in einer Zeile */
-.rbar{flex:1;min-width:0;height:2.75rem;display:flex;align-items:center;padding:0 .5rem;opacity:1;transition:opacity 160ms var(--ease-out)}
-@starting-style{.rbar{opacity:0}}
-.rbar[hidden]{display:none}
-.rbar canvas{width:100%;height:1.75rem;display:block}
 
 .send .ic.stop{width:.75rem;height:.75rem;--ic-b:0;opacity:0;transform:scale(.25);filter:blur(4px)}
 .send.stop .ic.up{opacity:0;transform:scale(.25);filter:blur(4px)}
@@ -441,7 +444,7 @@ a.opt span{flex:1;min-width:0}
 .tabs{position:relative;flex:none}
 /* Beim Tippen weicht die Kugel, das Feld wird im selben Moment breit */
 .orb{position:relative;width:2.75rem;height:2.75rem;border-radius:50%;display:grid;place-items:center;color:var(--ink);background:var(--g-field);box-shadow:var(--rim);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);transition:transform 160ms var(--ease-out)}
-.orb:active{transform:scale(.94)}
+.orb:active{transform:scale(.97)}
 .orb .ic{position:absolute;width:1.125rem;height:1.125rem;--ic-b:1;transition:opacity 150ms ease,transform 250ms var(--ease-out)}
 .orb .x{opacity:0;transform:rotate(-90deg) scale(.6)}
 body.tmenu-open .orb .x{opacity:1;transform:none}body.tmenu-open .orb .g{opacity:0;transform:rotate(90deg) scale(.6)}
@@ -503,7 +506,7 @@ img,svg{-webkit-user-drag:none}
 .memo .memo-error{color:var(--err)}
 .memo-act{display:flex;flex-wrap:wrap;gap:.5rem}
 .memo .act-btn{margin-top:.5rem}
-.swl{display:flex;align-items:center;gap:.5rem;margin:.5rem 0;color:var(--text-2);font:400 .8125rem/1.3 var(--sans);animation:swl-in 300ms var(--ease-out) both}
+.swl{display:flex;align-items:center;gap:.5rem;margin:.5rem 0;color:var(--text-2);font:400 .8125rem/1.3 var(--sans);animation:swl-in 250ms var(--ease-out) both}
 .swl .ic{width:1rem;height:1rem;flex:none;--ic-b:1.5}.swl b{color:var(--ink);font-weight:500}.swl i{flex:1;height:1px;background:var(--sep);margin-left:.5rem}
 @keyframes swl-in{from{opacity:0;transform:translateY(4px)}}
 @media (prefers-reduced-motion:reduce){.swl{animation:none}}
@@ -711,9 +714,8 @@ img,svg{-webkit-user-drag:none}
     <button type="button" class="jump" id="jump" aria-label="Nach unten" inert><svg class="ic"><use href="#sf-arrow-down"/></svg></button>
     <div class="slash" id="slash" role="listbox" aria-label="Skills" hidden></div>
     <div class="queue" id="queue" aria-label="Warteschlange"></div>
-    <div class="above" id="dict"></div>
-    <div class="above" id="above"></div>
     <div class="cwrap">
+    <div class="hints" id="hints"><div class="above" id="dict"></div><div class="above" id="above"></div></div>
     <div class="side" id="sideL">
       <button id="tempBtn" type="button" aria-label="Inkognito-Chat" aria-pressed="false"><svg class="gh a" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 19V11a6.5 6.5 0 0 1 13 0V19a2.17 2.17 0 0 1-4.33 0a2.17 2.17 0 0 1-4.34 0a2.17 2.17 0 0 1-4.33 0Z"/></svg><svg class="gh b" viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M5.5 19V11a6.5 6.5 0 0 1 13 0V19a2.17 2.17 0 0 1-4.33 0a2.17 2.17 0 0 1-4.34 0a2.17 2.17 0 0 1-4.33 0Z"/></svg></button>
     </div>
