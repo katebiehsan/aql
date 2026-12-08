@@ -1112,10 +1112,11 @@ async function onSubmit(e, item = null) {
       ...(incog ? [] : searchTool({ chats: () => chats, current: () => here }, () => { searched = true; }))];
     await converse({ ask, tools, totals, signal: job.abort.signal,
       onRound: () => { if (out) out += "\n\n"; if (reas) reas += "\n\n"; run.set("Denkt nach"); },
-      onTool: (name) => run.set(toolLabel(name)),
+      onTool: (name) => { run.beat(); run.set(toolLabel(name)); },
       body: { ...params(cfg.choice, cfg.think, cfg.effort), messages: [{ role: "system", content: system }, ...past.messages, { role: "user", content: item && !item.redo ? `${QUEUE_NOTE}\n\n${q}` : q }],
         max_tokens: cfg.think ? LIMIT_THINK : LIMIT, ...(cfg.web ? { tools: [WEB_TOOL] } : {}) },
       onChunk: (j) => {
+      run.beat();
       for (const a of j.choices?.[0]?.delta?.annotations || j.choices?.[0]?.message?.annotations || []) {
         const c = a?.url_citation; if (c?.url && !sources.has(c.url)) sources.set(c.url, { url: c.url, title: c.title || "" });
       }

@@ -1,6 +1,6 @@
 /* Etappen-Anzeige: zeigt, was Sī gerade tut, und danach als Zeile über der Antwort, was es getan hat.
    Es zählen nur echte Ereignisse (Nachdenken, Werkzeuge, Schreiben), nichts Geplantes oder Erfundenes. */
-import { spinner } from "./think3d.js";
+import { spinner, setPhase, PHASE } from "./think3d.js";
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const BASIC = new Set(["Denkt nach", "Schreibt Antwort"]);   /* nur diese beiden: keine Zeile nach der Antwort, das wäre jedes Mal dasselbe */
@@ -24,11 +24,13 @@ export function stepsHtml(m) {
 
 /* Laufende Anzeige im Antwortfeld. Der Rest des Feldes (.rb) gehört dem Text der Antwort. */
 export function runStatus(root, first) {
-  root.innerHTML = `<details class="steps live"><summary>${spinner()}<span class="lbl"></span><span class="tm"></span></summary><div class="rows"></div></details><div class="rb"></div>`;
+  root.innerHTML = `<details class="steps live"><summary>${spinner(PHASE.send)}<span class="lbl"></span><span class="tm"></span></summary><div class="rows"></div></details><div class="rb"></div>`;
   root._rb = root.querySelector(".rb");
   const lbl = root.querySelector(".lbl"), tm = root.querySelector(".tm"), box = root.querySelector(".rows");
-  const t0 = performance.now(), list = [];
-  let cur = null;
+  const t0 = performance.now(), list = [], dot = root.querySelector("canvas.think3d");
+  let cur = null, started = false;
+  /* Feld im Zeichen: vor der ersten Antwort Senden, danach je nach Schritt */
+  const phase = () => setPhase(dot, !started ? PHASE.send : cur?.l === "Denkt nach" ? PHASE.think : cur?.l === "Schreibt Antwort" ? PHASE.write : PHASE.tool);
   const close = (now) => { if (!cur) return; const last = list[list.length - 1]; const ms = now - cur.t;
     if (last && last[0] === cur.l) last[1] += ms; else list.push([cur.l, ms]); };
   const shown = () => (cur ? [...list.filter((_, i) => !(i === list.length - 1 && list[i][0] === cur.l)), [cur.l, 0]] : list);
@@ -42,11 +44,13 @@ export function runStatus(root, first) {
     lbl.textContent = label;
     lbl.animate(calm() ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: "translateY(6px)", filter: "blur(2px)" }, { opacity: 1, transform: "none", filter: "none" }],
       { duration: 220, easing: "cubic-bezier(.23,1,.32,1)" });
-    draw();
+    draw(); phase();
   }
   set(first);
   return {
     set,
+    /* Das erste Stück Antwort ist da: Senden ist erledigt */
+    beat() { if (!started) { started = true; phase(); } },
     stop() { clearInterval(timer); },
     /* Für die fertige Antwort: nur wenn mehr als Nachdenken und Schreiben passiert ist */
     result() {
