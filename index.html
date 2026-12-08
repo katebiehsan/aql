@@ -12,8 +12,20 @@
 <title>Aql</title>
 <link rel="icon" href="icon.svg?v=95" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=95">
-<meta name="aql-build" content="98">
-<meta name="aql-version" content="1.6">
+<meta name="aql-build" content="99">
+<meta name="aql-version" content="1.7">
+<link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1206x2622.png">
+<link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1320x2868.png">
+<link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1179x2556.png">
+<link rel="apple-touch-startup-image" media="(device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1290x2796.png">
+<link rel="apple-touch-startup-image" media="(device-width:834px) and (device-height:1210px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="splash/1668x2420.png">
+<link rel="apple-touch-startup-image" media="(device-width:834px) and (device-height:1210px) and (-webkit-device-pixel-ratio:2) and (orientation:landscape)" href="splash/2420x1668.png">
+<link rel="apple-touch-startup-image" media="(device-width:1032px) and (device-height:1376px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="splash/2064x2752.png">
+<link rel="apple-touch-startup-image" media="(device-width:1032px) and (device-height:1376px) and (-webkit-device-pixel-ratio:2) and (orientation:landscape)" href="splash/2752x2064.png">
+<link rel="apple-touch-startup-image" media="(device-width:820px) and (device-height:1180px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="splash/1640x2360.png">
+<link rel="apple-touch-startup-image" media="(device-width:820px) and (device-height:1180px) and (-webkit-device-pixel-ratio:2) and (orientation:landscape)" href="splash/2360x1640.png">
+<link rel="apple-touch-startup-image" media="(device-width:744px) and (device-height:1133px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="splash/1488x2266.png">
+<link rel="apple-touch-startup-image" media="(device-width:744px) and (device-height:1133px) and (-webkit-device-pixel-ratio:2) and (orientation:landscape)" href="splash/2266x1488.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="modulepreload" href="app.js">
 <link rel="modulepreload" href="ui.js">
@@ -421,8 +433,16 @@ body.tmenu-open .tscrim{opacity:1;pointer-events:auto}
 @media (prefers-reduced-motion:reduce){.tmenu,.orb .ic{transition:opacity 150ms ease,visibility 0s 150ms}.tmenu,body.tmenu-open .orb .x,.orb .x,body.tmenu-open .orb .g{transform:none}}
 body:not(.typing) .composer{bottom:var(--nav);padding-bottom:0}
 body:not(.typing) .chat{padding-bottom:calc(var(--ch,4.5rem) + var(--nav) + 1.5rem)}
-body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
+body:not([data-tab="chat"]):not(.pushing) :is(.chat,.composer,.hp,.menu){display:none}
 .view{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:calc(env(safe-area-inset-top,0px) + 4.5rem) var(--pad) calc(var(--nav) + 5.5rem)}
+/* Seiten wie in iOS: von rechts hinein, mit Wischen vom linken Rand zurück */
+body.pushing .view{position:absolute;inset:0;z-index:8;background:var(--page);box-shadow:-.5px 0 0 rgba(255,255,255,.12),-12px 0 32px rgba(0,0,0,.45)}
+body.pushing :is(.vtitle,.vadd){z-index:9}
+#psheet{overflow-x:clip}
+#pBody{position:relative;z-index:1;background:var(--page)}
+.pghost{position:absolute;z-index:0;pointer-events:none;background:var(--page)}
+.edge{position:fixed;left:0;top:0;bottom:0;width:1rem;z-index:40;touch-action:none}
+img,svg{-webkit-user-drag:none}
 .view[hidden],.vadd[hidden],body[data-tab="chat"] .vtitle{display:none}
 .vtitle{position:absolute;top:var(--top);left:4.5rem;right:7.5rem;z-index:6;height:2.75rem;display:flex;align-items:center;justify-content:center;font-size:1.0625rem;font-weight:600;pointer-events:none}
 .vadd{position:absolute;top:var(--top);right:4.25rem;z-index:6}
@@ -506,17 +526,6 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
 .cmp-text{white-space:pre-wrap;overflow-wrap:anywhere;font:400 .8125rem/1.45 ui-monospace,Menlo,monospace;max-height:16rem;overflow-y:auto;overscroll-behavior:contain;user-select:text;-webkit-user-select:text}
 .cmp-text.bad{color:var(--err)}
 @media (prefers-reduced-motion:reduce){.msg{transition:opacity 200ms ease;transform:none}@starting-style{.msg{transform:none}}.thinking path,.thinking circle,.thinking span{animation:none}.thinking span{color:var(--text-2);-webkit-text-fill-color:currentColor;background:none}.sheet,.main{transition-duration:0ms}.chip,.thumb b{transform:none!important}}
-/* Startanimation */
-/* Die letzte Zeile ist die Notbremse: Spätestens nach 3 s ist die Fläche weg, auch wenn das Skript scheitert. */
-.start{position:fixed;inset:0;z-index:100;display:grid;place-items:center;pointer-events:none;animation:start-weg 0s 3s forwards}
-@keyframes start-weg{to{visibility:hidden}}
-.start[hidden]{display:none}
-.start-bg{position:absolute;inset:0;background:var(--page)}
-.start svg{position:relative;width:11rem;height:11rem;fill:var(--mark);overflow:visible}
-.start path{animation:ruhepuls 620ms cubic-bezier(.4,0,.3,1) both}
-.start .h{animation-delay:60ms}
-@keyframes ruhepuls{0%{transform:scale(1)}20%{transform:scale(1.11)}41%{transform:scale(.98)}61%{transform:scale(1.06)}100%{transform:scale(1)}}
-@media (prefers-reduced-motion:reduce){.start path{animation:none}}
 .pv{position:fixed;inset:0;z-index:60;background:var(--page);opacity:0;transform:scale(.98);transition:opacity 200ms var(--ease-out),transform 200ms var(--ease-out)}
 .pv.on{opacity:1;transform:none}
 .pv-scroll{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y;padding:calc(var(--top,.5rem) + 3.75rem) .75rem calc(env(safe-area-inset-bottom,0px) + 1.5rem)}
@@ -762,52 +771,7 @@ body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu){display:none}
   <div class="shead" id="pgrab"><button type="button" class="circle" id="pX" aria-label="Schließen"><svg class="ic"><use href="#sf-xmark"/></svg></button><h2 id="pTitle"></h2></div>
   <div id="pBody"></div>
 </div>
-<!-- Startanimation „Ruhepuls“: liegt nur darüber, fängt keine Tipps ab -->
-<div class="start" id="start" aria-hidden="true"><div class="start-bg"></div><svg viewBox="-75 -75 150 150"><g transform="rotate(-9)"><path class="v" d="M0 -38 C9 -12 9 12 0 38 C-9 12 -9 -12 0 -38Z"/></g><g transform="rotate(14)"><path class="h" d="M-27 0 C-9 -5.5 9 -5.5 27 0 C9 5.5 -9 5.5 -27 0Z"/></g></svg></div>
-<script>
-(() => {
-  const box = document.getElementById("start"), bg = box.firstElementChild, mark = box.lastElementChild;
-  const AWAY = 30000;                 /* Erst nach so langer Abwesenheit noch einmal */
-  let run = 0, timer = 0, hidden = 0, target = null;
-  function done() {
-    box.hidden = true;
-    for (const a of [...bg.getAnimations(), ...mark.getAnimations(), ...box.getAnimations()]) a.cancel();
-    if (target) target.style.visibility = "";
-    target = null;
-  }
-  /* Das Zeichen sinkt in den leeren Chat; sonst blendet alles aus */
-  function leave(me) {
-    if (me !== run) return;
-    const empty = document.querySelector("#empty svg"), to = empty?.getBoundingClientRect();
-    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const timing = { duration: 300, easing: "cubic-bezier(0.77,0,0.175,1)", fill: "forwards" };
-    let last;
-    /* Nur dorthin fliegen, wo der leere Chat auch wirklich zu sehen ist */
-    const seen = to && to.width && document.getElementById("chat").contains(document.elementFromPoint(to.left + to.width / 2, to.top + to.height / 2));
-    if (!calm && seen) {
-      const from = mark.getBoundingClientRect();
-      target = empty; empty.style.visibility = "hidden";
-      bg.animate([{ opacity: 1 }, { opacity: 0 }], timing);
-      last = mark.animate([{ transform: "none" }, { transform: `translate(${to.left + to.width / 2 - from.left - from.width / 2}px,${to.top + to.height / 2 - from.top - from.height / 2}px) scale(${to.width / from.width})` }], timing);
-    } else last = box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: "ease", fill: "forwards" });
-    last.finished.then(() => { if (me === run) done(); }, () => {});
-  }
-  function play(again) {
-    clearTimeout(timer); done();
-    const me = ++run;
-    void box.offsetWidth; box.hidden = false;   /* neu einblenden startet den Herzschlag von vorn */
-    if (again) box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: "ease-out" });
-    timer = setTimeout(() => leave(me), 680);
-  }
-  timer = setTimeout(() => leave(run), 680);
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) { hidden = Date.now(); clearTimeout(timer); done(); return; }
-    const away = hidden ? Date.now() - hidden : 0;
-    hidden = 0;
-    if (away >= AWAY && !window.__aql?.state().busy) play(true);
-  });
-})();
-</script>
+<div class="edge" id="edge" aria-hidden="true"></div>
 <script type="module" src="app.js"></script>
 </body>
 </html>

@@ -41,9 +41,22 @@ export function field({ value = "", placeholder = "", label, max, rows, onInput 
 }
 
 /* Seiten-Sheet: eine Ebene, deren Inhalt zur Laufzeit gesetzt wird */
-let onShut = null, onBack = null;
+let onShut = null, onBack = null, backing = null;
+export const hasBack = () => !!onBack;
+const PUSH = { duration: 350, easing: "cubic-bezier(0.32,0.72,0,1)" };
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+/* Abbild der alten Seite, das beim Wechsel zur Seite gleitet */
+function ghostOf() {
+  const s = $("psheet"), b = $("pBody"), g = b.cloneNode(true);
+  g.removeAttribute("id"); g.className = "pghost"; g.inert = true; g.setAttribute("aria-hidden", "true");
+  for (const x of g.querySelectorAll("[id]")) x.removeAttribute("id");
+  Object.assign(g.style, { top: `${b.offsetTop - s.scrollTop}px`, left: `${b.offsetLeft}px`, width: `${b.offsetWidth}px` });
+  return g;
+}
 export const pageOpen = () => document.body.classList.contains("psheet-open");
 export function openPage(title, nodes, { close, back } = {}) {
+  const dir = backing ? -1 : pageOpen() && back ? 1 : 0;
+  const ghost = dir === 1 && !calm() ? ghostOf() : backing?.ghost || null;
   const prev = onShut; onShut = null; prev?.();
   onShut = close || null;
   onBack = back || null;
@@ -51,8 +64,22 @@ export function openPage(title, nodes, { close, back } = {}) {
   $("pX").querySelector("use").setAttribute("href", back ? "#sf-chevron-left" : "#sf-xmark");
   $("pTitle").textContent = title;
   $("pBody").replaceChildren(...nodes.filter(Boolean));
-  if (!pageOpen()) $("psheet").scrollTop = 0;
+  if (!pageOpen() || dir) $("psheet").scrollTop = 0;
   document.body.classList.add("psheet-open");
+  const b = $("pBody");
+  b.getAnimations().forEach((a) => a.cancel());
+  if (!dir || calm()) return;
+  /* Weiter: neue Seite kommt von rechts, alte weicht nach links. Zurück: umgekehrt. */
+  if (ghost) {
+    ghost.style.zIndex = dir === 1 ? "0" : "2";
+    $("psheet").append(ghost);
+    b.style.minHeight = `${ghost.offsetHeight}px`;   /* neue Seite deckt die alte ganz ab */
+    ghost.animate(dir === 1 ? [{ transform: "none", opacity: 1 }, { transform: "translateX(-30%)", opacity: 0.4 }]
+      : [{ transform: "none" }, { transform: "translateX(100%)" }], { ...PUSH, fill: "forwards" }).finished.then(() => ghost.remove(), () => ghost.remove());
+  }
+  b.animate(dir === 1 ? [{ transform: "translateX(100%)" }, { transform: "none" }]
+    : [{ transform: "translateX(-30%)", opacity: 0.4 }, { transform: "none", opacity: 1 }], PUSH)
+    .finished.then(() => { b.style.minHeight = ""; }, () => { b.style.minHeight = ""; });
 }
 export function closePage() {
   if (!pageOpen()) return;
@@ -62,7 +89,12 @@ export function closePage() {
 }
 
 /* Kopfknopf: eine Ebene zurück, ohne Ziel schließen. Wischen und Abdunklung schließen ganz. */
-export function backPage() { const b = onBack; closePage(); b?.(); }
+export function backPage(swiped = false) {
+  const b = onBack;
+  backing = b && pageOpen() ? { ghost: swiped || calm() ? null : ghostOf() } : null;
+  closePage();
+  try { b?.(); } finally { backing = null; }
+}
 
 /* Löschen in zwei Tipps, damit nichts versehentlich verschwindet */
 export function confirmRow({ lead = "trash", title, again, onConfirm }) {

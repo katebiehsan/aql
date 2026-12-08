@@ -1,7 +1,7 @@
 /* Aql: Hauptablauf der App (vorher inline in index.html) */
 import { getFile, putFile, delFile, importFile, openPdf, renderPage, openPages, canRead, allPages, tokens, contextText } from "./files.js";
 import { MODELS, READERS, params, HELPER, LIMIT, LIMIT_THINK, MAX_CONTEXT, WEB_TOOL, EFFORTS, RECOMMENDED, extras, addExtra, dropExtra, lookupModel } from "./models.js";
-import { openPage, closePage, backPage, pageOpen, el, icon, row, group, heading, foot, field, confirmRow } from "./ui.js";
+import { openPage, closePage, backPage, pageOpen, hasBack, el, icon, row, group, heading, foot, field, confirmRow } from "./ui.js";
 import { createCompare, comparing, MAX_PAGES } from "./compare.js";
 import { openChats } from "./db.js";
 import { converse } from "./agent.js";
@@ -296,6 +296,72 @@ const endMd = () => {
 };
 main.addEventListener("pointerup", endMd); main.addEventListener("pointercancel", endMd);
 main.addEventListener("click", (e) => { if (isDrawer()) { e.preventDefault(); e.stopPropagation(); } }, true);
+
+/* Wischen vom linken Rand wie in iOS: im Chat öffnet es die Seitenleiste, in Projekten, Skills
+   und Artefakten geht es zurück zum Chat, auf einer Unterseite eine Ebene zurück.
+   Ein schmaler Streifen fängt nur den Rand ab; ein Tipp darauf geht an das, was darunter liegt. */
+{
+  const edge = $("edge"), body = document.body, EASE = "cubic-bezier(0.23,1,0.32,1)";
+  let g = null;
+  const blocked = () => ["sheet-open", "fsheet-open", "tmenu-open", "drawer-open"].some((c) => body.classList.contains(c))
+    || document.querySelector(".qm, .pv.on");
+  const modeNow = () => {
+    if (pageOpen()) return hasBack() ? "page" : null;
+    if (blocked()) return null;
+    return tabs?.current() !== "chat" ? "view" : "drawer";
+  };
+  const target = (m) => (m === "page" ? $("pBody") : m === "view" ? $("view") : main);
+  edge.addEventListener("pointerdown", (e) => {
+    if (g) return;                                  /* weitere Finger ignorieren */
+    g = { mode: modeNow(), x: e.clientX, y: e.clientY, t: performance.now(), dx: 0, live: false, id: e.pointerId };
+    edge.setPointerCapture(e.pointerId);
+  });
+  edge.addEventListener("pointermove", (e) => {
+    if (!g || e.pointerId !== g.id || !g.mode) return;
+    const dx = e.clientX - g.x, dy = e.clientY - g.y;
+    if (!g.live) {
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+      if (dx <= Math.abs(dy)) { g.mode = null; return; }   /* senkrecht: kein Wischen */
+      g.live = true;
+      const el = target(g.mode);
+      el.getAnimations().forEach((a) => a.cancel());
+      el.style.transition = "none";
+      if (g.mode === "view") body.classList.add("pushing");
+    }
+    const w = g.w = g.mode === "drawer" ? Math.min(innerWidth * 0.796, 20 * parseFloat(getComputedStyle(document.documentElement).fontSize)) : innerWidth;
+    g.dx = Math.max(0, Math.min(dx, w)) + (dx > w ? (dx - w) * 0.35 : 0);
+    target(g.mode).style.transform = `translateX(${g.dx}px)`;
+  });
+  const end = (e) => {
+    if (!g || e.pointerId !== g.id) return;
+    const s = g; g = null;
+    if (!s.live) {                                  /* Tipp: an das Element darunter weitergeben */
+      if (e.type !== "pointerup") return;
+      edge.style.pointerEvents = "none";
+      const under = document.elementFromPoint(e.clientX, e.clientY);
+      edge.style.pointerEvents = "";
+      under?.closest("button, a, [role=button], input, textarea, label")?.click?.();
+      return;
+    }
+    const el = target(s.mode), v = s.dx / Math.max(1, performance.now() - s.t);
+    const go = s.dx > s.w * 0.35 || (v > 0.11 && s.dx > 24);
+    if (s.mode === "drawer") {
+      main.style.transition = ""; main.style.transform = "";
+      if (go) setDrawer(true);
+      return;
+    }
+    el.style.transition = ""; el.style.transform = "";
+    if (s.mode === "view") {
+      if (go) tabs.show("chat", { from: s.dx });
+      else el.animate([{ transform: `translateX(${s.dx}px)` }, { transform: "none" }], { duration: 250, easing: EASE }).finished.then(() => body.classList.remove("pushing"), () => body.classList.remove("pushing"));
+      return;
+    }
+    if (!go) { el.animate([{ transform: `translateX(${s.dx}px)` }, { transform: "none" }], { duration: 250, easing: EASE }); return; }
+    el.animate([{ transform: `translateX(${s.dx}px)` }, { transform: "translateX(100%)" }], { duration: 200, easing: EASE, fill: "forwards" })
+      .finished.then(() => backPage(true), () => {});
+  };
+  edge.addEventListener("pointerup", end); edge.addEventListener("pointercancel", end);
+}
 
 /* Menü */
 function setMenu(on) { $("menu").classList.toggle("on", on); $("delChat").disabled = !cur; $("makeSkill").disabled = !cur || busy; $("squeeze").disabled = !cur || busy; }
