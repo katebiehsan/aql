@@ -189,12 +189,12 @@ export function createDictation(app) {
       }
       if (levels.length > 12) levels.splice(0, levels.length - 12);
       g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
-      const n = 5, BW = 5, GAP = 2.5, x0 = (w - (n * BW + (n - 1) * GAP)) / 2, base = w / 2 + 6, shape = [.5, .8, 1, .8, .5];
-      g.fillStyle = "#2e2e2d";                                                                 /* Farbe des Kreises: Striche und Kreis sind eine Form */
+      const n = 5, BW = 3, GAP = 3, x0 = (w - (n * BW + (n - 1) * GAP)) / 2, MIN = 4, MAX = h * .5, shape = [.55, .85, 1, .85, .55];
+      g.fillStyle = "#e4e3dd";                                                                 /* alles innerhalb des Kreises, mittig */
       for (let i = 0; i < n; i++) {
         const lv = levels.length ? levels[Math.max(0, levels.length - 1 - Math.abs(i - 2) * 2)].v : 0;
-        const bh = base + lv * shape[i] * (h - base), x = x0 + i * (BW + GAP);
-        g.beginPath(); if (g.roundRect) g.roundRect(x, h - bh, BW, bh, BW / 2); else g.rect(x, h - bh, BW, bh); g.fill();
+        const bh = MIN + lv * shape[i] * (MAX - MIN), x = x0 + i * (BW + GAP);
+        g.beginPath(); if (g.roundRect) g.roundRect(x, (h - bh) / 2, BW, bh, BW / 2); else g.rect(x, (h - bh) / 2, BW, bh); g.fill();
       }
     };
     raf = requestAnimationFrame(tick);
