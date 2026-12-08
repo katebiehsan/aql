@@ -282,7 +282,7 @@ const isDrawer = () => document.body.classList.contains("drawer-open");
 const themeMeta = document.querySelector('meta[name="theme-color"]'); let barT = 0;
 function paintBar(on) {
   clearTimeout(barT);
-  if (on) { document.documentElement.classList.add("dbar"); themeMeta.content = "#111111"; }
+  if (on) { document.documentElement.classList.add("dbar"); themeMeta.content = "#151515"; }
   else barT = setTimeout(() => { document.documentElement.classList.remove("dbar"); themeMeta.content = "#151515"; }, 280);
 }
 function setDrawer(on) { document.body.classList.toggle("drawer-open", on); paintBar(on); if (on) renderList(); }
@@ -495,10 +495,19 @@ $("modelChip").addEventListener("pointerdown", (e) => e.preventDefault());      
   const parts = () => [...chip.children];
   const slide = (from, to, ms = 220) => parts().forEach((c) => c.animate([{ transform: `translateX(${from}px)`, opacity: from === to ? 1 : 0.2 }, { transform: `translateX(${to}px)`, opacity: 1 }], { duration: ms, easing: EASE }));
   function effortMenu() {
-    const always = MODELS[choice]?.always, now = effortKey();
-    popMenu(chip, EFFORTS.filter((e) => !(always && e.key === "off")).map((e) => [
-      e.key === now ? "checkmark" : "", e.label + (e.key === RECOMMENDED(choice) ? " · empfohlen" : ""), () => setEffort(e.key),
-    ]));
+    const always = MODELS[choice]?.always, now = effortKey(), r = chip.getBoundingClientRect();
+    const layer = el("div.ep", { role: "presentation" }), m = el("div.ep-m", { role: "menu" });
+    m.style.bottom = `${innerHeight - r.top + 8}px`; m.style.right = `${Math.max(12, innerWidth - r.right)}px`; m.style.transformOrigin = "bottom right";
+    const shut = () => { layer.classList.remove("on"); setTimeout(() => layer.remove(), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 160); };
+    m.append(...EFFORTS.filter((e) => !(always && e.key === "off")).map((e) => {
+      const b = el("button", { type: "button", role: "menuitemradio" });
+      b.innerHTML = `${e.key === now ? icon("checkmark", "ck") : '<span class="ck"></span>'}<span></span>${e.key === RECOMMENDED(choice) ? "<small>empfohlen</small>" : ""}`;
+      b.children[1].textContent = e.label;
+      b.addEventListener("click", () => { shut(); setEffort(e.key); });
+      return b;
+    }));
+    layer.append(m); layer.addEventListener("click", (ev) => { if (ev.target === layer) shut(); });
+    document.body.append(layer); requestAnimationFrame(() => layer.classList.add("on"));
   }
   chip.addEventListener("pointerdown", (e) => {
     if (g) return;

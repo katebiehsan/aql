@@ -12,8 +12,8 @@
 <title>Sī</title>
 <link rel="icon" href="icon.svg?v=100" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=100">
-<meta name="aql-build" content="103">
-<meta name="aql-version" content="1.9">
+<meta name="aql-build" content="104">
+<meta name="aql-version" content="2.0">
 <link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1206x2622.png">
 <link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1320x2868.png">
 <link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1179x2556.png">
@@ -59,7 +59,7 @@
 :root{
   color-scheme:dark;
   /* Farben aus Screenshots der Claude-iOS-App gemessen (Display P3 nach sRGB umgerechnet) */
-  --page:#151515;--drawer:#111111;--card:#20201f;--sep:#363635;--red:#ff6467;--blue:#6da7ec;--field:#333333;--circle:#444444;--bubble:#2c2c2a;--row:#404040;--rim-in:inset 0 .5px 0 rgba(255,255,255,.14);--press:rgba(255,255,255,.06);
+  --page:#151515;--drawer:#151515;--card:#20201f;--sep:#363635;--red:#ff6467;--blue:#6da7ec;--field:#333333;--circle:#444444;--bubble:#2c2c2a;--row:#404040;--rim-in:inset 0 .5px 0 rgba(255,255,255,.14);--press:rgba(255,255,255,.06);
   --ink:#f9f9f7;--mark:#a8a69f;--label:#c2c2b7;--text-2:#969591;--hint:#96958f;--line:rgba(255,255,255,.08);--sheet:rgba(44,44,43,.3);
   /* Glas: helle Überlagerung, ergibt über --page genau #333333, auf dem Glas #454545, Blase #2c2c2a */
   --g-field:rgba(255,255,255,.128);--g-circle:rgba(255,255,255,.128);--g-btn:rgba(255,255,255,.085);--g-bubble:rgba(255,255,235,.102);
@@ -143,10 +143,10 @@ button,[role="button"]{user-select:none;-webkit-user-select:none;font:inherit;co
 
 /* Hauptfläche */
 .main{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--page);transition:transform 250ms var(--ease-out),border-radius 250ms var(--ease-out),box-shadow 250ms var(--ease-out);overflow:hidden}
-.main::after{content:"";position:absolute;inset:0;z-index:20;background:var(--page);opacity:0;pointer-events:none;transition:opacity 250ms var(--ease-out)}
+.main::after{content:"";position:absolute;inset:0;z-index:20;background:rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity 250ms var(--ease-out)}
 body.drawer-open .main{transform:translateX(var(--dw));border-radius:3.5rem 0 0 3.5rem;box-shadow:0 0 0 .5px rgba(255,255,255,.17)}
 body.drawer-open{background:var(--drawer)}
-body.drawer-open .main::after{opacity:.6;pointer-events:auto}
+body.drawer-open .main::after{opacity:1;pointer-events:auto}
 .fade{position:absolute;top:0;left:0;right:0;height:calc(env(safe-area-inset-top,0px) + 4.5rem);background:linear-gradient(var(--page),rgba(21,21,21,.8) env(safe-area-inset-top,0px),rgba(21,21,21,0));pointer-events:none;z-index:5}
 .hb{position:absolute;top:var(--top);left:1rem;z-index:6}
 .hbar{position:absolute;top:var(--top);right:1rem;z-index:7;display:flex;gap:.5rem;align-items:flex-start}
@@ -271,12 +271,20 @@ textarea::placeholder{color:var(--hint);white-space:nowrap;overflow:hidden;text-
 html.dbar{background:var(--drawer)}
 .mchip span{overflow:hidden;text-overflow:ellipsis}
 .mchip em{flex:none;font-style:normal;font-weight:400;color:var(--text-2)}
-.box.open .crow{display:grid;grid-template-columns:auto auto 1fr auto;grid-template-areas:"in in in in" "add chip . act";align-items:center;gap:.5rem}
-.box.open{padding-top:.625rem}
-.box.open #input{grid-area:in;width:100%;padding-inline:.5rem;padding-top:.1875rem;min-height:2rem}
+.box.open .crow{display:grid;grid-template-columns:1fr auto auto auto;grid-template-areas:"in in in in" ". add chip act";align-items:center;gap:.5rem}
+.box.open{padding:.5rem;border-radius:1.75rem}
+.box.open #input{grid-area:in;width:100%;padding:.5rem .75rem .25rem;min-height:2.75rem}
 .box.open #addBtn{grid-area:add}
 .box.open .mchip{display:flex;grid-area:chip}
 .box.open .act{grid-area:act;margin-inline:0}
+/* Stärke-Menü: klein, über dem Knopf */
+.ep{position:fixed;inset:0;z-index:30;-webkit-touch-callout:none}
+.ep-m{position:absolute;min-width:9.5rem;padding:.25rem;border-radius:1.25rem;background:rgba(48,48,48,.78);-webkit-backdrop-filter:blur(28px) saturate(1.8);backdrop-filter:blur(28px) saturate(1.8);box-shadow:var(--rim),0 8px 28px rgba(0,0,0,.35);transform-origin:bottom right;opacity:0;transform:scale(.94);transition:opacity 160ms var(--ease-out),transform 160ms var(--ease-out)}
+.ep.on .ep-m{opacity:1;transform:none}
+.ep-m button{display:flex;align-items:center;gap:.375rem;width:100%;min-height:2.5rem;padding:0 .75rem 0 .5rem;border-radius:1rem;font:400 .9375rem/1 var(--sans);color:var(--label);text-align:left;transition:background-color 160ms ease}
+.ep-m button:active{background:var(--press);transition-duration:0ms}
+.ep-m .ck{flex:none;width:1.25rem;height:1.25rem;--ic-b:1.5}
+.ep-m small{margin-left:auto;padding-left:1rem;font:400 .8125rem/1 var(--sans);color:var(--text-2)}
 @media (max-width:359px){.crow{gap:.125rem}#input{padding-inline:.125rem;font-size:1rem}}
 .send{position:relative;width:2.25rem;height:2.25rem;flex:none;border-radius:50%;background:var(--mark);color:#000;display:grid;place-items:center;transition:transform 160ms var(--ease-out),opacity 160ms ease,filter 160ms ease}
 .send:active{transform:scale(.97)}
