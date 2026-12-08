@@ -1,44 +1,48 @@
-/* Denk-Anzeige „Vier Felder“: die vier Felder von 思 (田) sind die Phasen einer Anfrage.
-   Senden, Werkzeug, Nachdenken, Schreiben. Das laufende Feld atmet, erledigte bleiben grau, Übersprungenes bleibt leer.
+/* Denk-Anzeige „Tinte“: das Zeichen 思 füllt sich wie ein Gefäß. Der Pegel steigt mit dem, was wirklich ankommt
+   (Zeichen aus dem Stream), die Oberfläche wellt sich stärker, wenn gerade Text eintrifft.
    Eine gemeinsame Zeichenschleife für alle sichtbaren Anzeigen; läuft nur, solange eine da ist. */
 import { SI } from "./glyph.js";
-const LINEN = [228, 227, 221];      /* fast Weiß #E4E3DD wie das Zeichen */
-const DONE = [110, 110, 104], DIM = [70, 70, 66];
-const CELLS = [[-31.5, -40, 27.1, 14.1], [3.8, -40, 26.5, 14.1], [-31.5, -18.9, 27.1, 14.2], [3.8, -18.9, 26.5, 14.2]];   /* oben links, oben rechts, unten links, unten rechts */
-export const PHASE = { send: 0, tool: 1, think: 2, write: 3 };
-const SIZE = 24;
-let shape = null, running = false;
+const LINEN = "rgb(228,227,221)";   /* fast Weiß #E4E3DD wie das Zeichen */
+const SIZE = 24, FLOOR = .07;       /* Pegel ohne Daten: ein dünner Rest am Boden */
+let shape = null, running = false, last = 0;
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+/* Pegel aus der Menge an angekommenem Text: steigt schnell, nähert sich oben nur an, voll wird er erst mit dem Ende */
+const target = (n) => FLOOR + (1 - FLOOR) * .93 * (1 - Math.exp(-n / 700));
 
 function frame(now) {
   const list = document.querySelectorAll("canvas.think3d");
-  if (!list.length) { running = false; return; }
-  const still = calm(), breath = still ? .5 : .5 + .5 * Math.sin(now / 260);
+  if (!list.length) { running = false; last = 0; return; }
+  const still = calm(), dt = Math.min(.05, (now - last) / 1000 || .016), t = now / 1000;
+  last = now;
   const ratio = Math.min(3, window.devicePixelRatio || 1), px = Math.round(SIZE * ratio);
   shape ||= new Path2D(SI);
   list.forEach((cv) => {
     if (cv.width !== px) cv.width = cv.height = px;
-    const ph = +cv.dataset.ph, seen = +cv.dataset.seen || 0, ctx = cv.getContext("2d"), k = px * .9 / 100;
+    const tg = target(+cv.dataset.n || 0);
+    cv._l = still ? tg : (cv._l ?? FLOOR) + (tg - (cv._l ?? FLOOR)) * Math.min(1, dt * 5);
+    cv._e = Math.max(0, (cv._e || 0) - dt * 2.2);
+    const ctx = cv.getContext("2d"), k = px * .9 / 100, amp = still ? 0 : 1.6 + 3.5 * cv._e;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, px, px);
     ctx.setTransform(k, 0, 0, k, px / 2, px / 2);
-    ctx.fillStyle = `rgb(${LINEN})`; ctx.fill(shape, "evenodd");
-    CELLS.forEach((c, i) => {
-      const col = i === ph ? mix(DIM, LINEN, .35 + .65 * breath) : seen >> i & 1 ? DONE : null;
-      if (col) { ctx.fillStyle = `rgb(${col})`; ctx.fillRect(c[0], c[1], c[2], c[3]); }
-    });
+    ctx.globalAlpha = .17; ctx.fillStyle = LINEN; ctx.fill(shape, "evenodd"); ctx.globalAlpha = 1;
+    ctx.save(); ctx.clip(shape, "evenodd");
+    const y0 = 52 - cv._l * 108;
+    ctx.beginPath(); ctx.moveTo(-60, 60);
+    for (let x = -60; x <= 60; x += 4) ctx.lineTo(x, y0 + Math.sin(x * .09 + t * 4.2) * amp + Math.sin(x * .17 - t * 2.6) * amp * .5);
+    ctx.lineTo(60, 60); ctx.closePath(); ctx.fill();
+    ctx.restore();
   });
-  if (still) { running = false; return; }
+  if (still) { running = false; last = 0; return; }
   requestAnimationFrame(frame);
 }
 function start() { if (!running) { running = true; requestAnimationFrame(frame); } }
 
-/* Phase eines Feldes setzen; frühere Phasen bleiben als erledigt markiert */
-export function setPhase(cv, ph) {
-  if (!cv) return;
-  cv.dataset.ph = ph; cv.dataset.seen = (+cv.dataset.seen || 0) | 1 << ph;
+/* Text ist angekommen: Pegel steigt, Oberfläche bewegt sich kurz stärker */
+export function feed(cv, chars) {
+  if (!cv || !chars) return;
+  cv.dataset.n = (+cv.dataset.n || 0) + chars; cv._e = Math.min(1, (cv._e || 0) + chars / 30);
   start();
 }
-/* ph: Startphase (Standard Nachdenken, Senden gilt dann als erledigt) */
-export const spinner = (ph = PHASE.think) => { setTimeout(start, 0); return `<canvas class="think3d" aria-hidden="true" data-ph="${ph}" data-seen="${ph === PHASE.send ? 1 : 1 | 1 << ph}"></canvas>`; };
+/* n: Startmenge (ohne Angabe schon etwas gefüllt, für „denkt nach …“ ohne Stream) */
+export const spinner = (n = 200) => { setTimeout(start, 0); return `<canvas class="think3d" aria-hidden="true" data-n="${n}"></canvas>`; };
