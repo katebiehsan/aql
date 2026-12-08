@@ -24,7 +24,7 @@ export function stepsHtml(m) {
 
 /* Laufende Anzeige im Antwortfeld. Der Rest des Feldes (.rb) gehört dem Text der Antwort. */
 export function runStatus(root, first) {
-  root.innerHTML = `<details class="steps live"><summary>${spinner(0)}<span class="lbl"></span><span class="tm"></span></summary><div class="rows"></div></details><div class="rb"></div>`;
+  root.innerHTML = `<details class="steps live"><summary>${spinner()}<span class="lbl"></span><span class="tm"></span></summary><div class="rows"></div></details><div class="rb"></div>`;
   root._rb = root.querySelector(".rb");
   const lbl = root.querySelector(".lbl"), tm = root.querySelector(".tm"), box = root.querySelector(".rows");
   const t0 = performance.now(), list = [], dot = root.querySelector("canvas.think3d");
