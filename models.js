@@ -1,10 +1,10 @@
 /* Alle Modelle an einer Stelle. Preise: OpenRouter, Stand Dez. 2026, je nach Anbieter verschieden.
    est = Dollar je Mio. Tokens rein und raus beim Hersteller selbst, nur für die Schätzung der Modell-Weiche. */
 export const MODELS = {
-  ds:   { name: "DeepSeek V4.1 Flash 1017", slug: "deepseek/deepseek-v4.1-flash-1017", short: "DeepSeek", inUsd: 0.05, est: [0.15, 0.6] },
-  max:  { name: "Qwen4 Max",                slug: "qwen/qwen4-max",                    short: "Qwen",     inUsd: 1.43, est: [1.43, 4.3] },
-  kimi: { name: "Kimi K3.1 Pro",            slug: "moonshotai/kimi-k3.1-pro",          short: "Kimi",     inUsd: 2, est: [2, 10], always: true },
-  glm:  { name: "GLM 5.4",                  slug: "z-ai/glm-5.4",                      short: "GLM",      inUsd: 1.4, est: [1.4, 4.4] },
+  ds:   { name: "DeepSeek V4.1 Flash 1017", slug: "deepseek/deepseek-v4.1-flash-1017", short: "DeepSeek", ver: "V4.1 Flash", inUsd: 0.05, est: [0.15, 0.6] },
+  max:  { name: "Qwen4 Max",                slug: "qwen/qwen4-max",                    short: "Qwen", ver: "4 Max",     inUsd: 1.43, est: [1.43, 4.3] },
+  kimi: { name: "Kimi K3.1 Pro",            slug: "moonshotai/kimi-k3.1-pro",          short: "Kimi", ver: "K3.1 Pro",     inUsd: 2, est: [2, 10], always: true },
+  glm:  { name: "GLM 5.4",                  slug: "z-ai/glm-5.4",                      short: "GLM", ver: "5.4",      inUsd: 1.4, est: [1.4, 4.4] },
 };
 /* Aufwand = wie lange das Modell nachdenkt (reasoning.effort bei OpenRouter). "off" = nicht nachdenken. */
 export const EFFORTS = [{ key: "off", label: "Aus" }, { key: "low", label: "Niedrig" }, { key: "medium", label: "Mittel" }, { key: "high", label: "Hoch" }];
@@ -50,9 +50,9 @@ export async function lookupModel(slug) {
 }
 /* Modelle, die Seiten als Bild abschreiben. pageCt = Schätzung je Seite, wird nach dem ersten Lauf ersetzt. */
 export const READERS = {
-  kimi: { name: "Kimi K3.1 Pro",            short: "Kimi",     slug: "moonshotai/kimi-k3.1-pro",          pageCt: 1.2, reasoning: { effort: "low" } },
+  kimi: { name: "Kimi K3.1 Pro",            short: "Kimi", slug: "moonshotai/kimi-k3.1-pro",          pageCt: 1.2, reasoning: { effort: "low" } },
   ds:   { name: "DeepSeek V4.1 Flash 1017", short: "DeepSeek", slug: "deepseek/deepseek-v4.1-flash-1017", pageCt: 0.1, reasoning: { enabled: false } },
-  glm:  { name: "GLM 5.3 Flash",            short: "GLM",      slug: "z-ai/glm-5.3-flash",                pageCt: 0.1, reasoning: { enabled: false } },
+  glm:  { name: "GLM 5.3 Flash",            short: "GLM", slug: "z-ai/glm-5.3-flash",                pageCt: 0.1, reasoning: { enabled: false } },
 };
 /* Günstiges Modell für Nebenaufgaben (Verdichten, Skill-Entwurf) */
 export const HELPER = "ds";

@@ -109,7 +109,7 @@ const persist = (...list) => { list = list.filter((c) => c && !c.temp); return l
 const isTemp = () => (cur ? !!cur.temp : temp);
 function markTemp() {
   const on = isTemp(), pill = $("incog");
-  document.body.classList.toggle("temp", on);
+  document.body.classList.toggle("temp", on); document.documentElement.classList.toggle("temp", on);
   if (cur) delete pill.dataset.x; else pill.dataset.x = "1";   /* nach der ersten Nachricht ist der Zustand fest: nur vor der ersten kann ein Tipp ihn beenden */
   pill.setAttribute("aria-label", cur ? "Inkognito-Chat" : "Inkognito beenden");
   document.querySelector('meta[name="theme-color"]').content = on ? "#0e0e0e" : "#151515";   /* Statusleiste passt zum Schleier */
@@ -421,7 +421,7 @@ const effortKey = () => (think ? effort : MODELS[choice]?.always ? "low" : "off"
 const effortLabel = () => EFFORTS.find((e) => e.key === effortKey())?.label || "Aus";
 function markChoice() {
   const m = MODELS[choice];
-  if (m) { $("modelSub").textContent = `${m.short} · ${effortLabel()}`; $("chipName").textContent = m.short; }
+  if (m) { $("modelSub").textContent = `${m.short} · ${effortLabel()}`; $("chipName").textContent = m.short; $("chipVer").textContent = m.ver || ""; }
 }
 function setModel(key) { choice = key; store.set("aql.model", choice); markChoice(); coach?.render(); }
 function setEffort(k) {
@@ -479,12 +479,12 @@ function morePage(note = "") {
     } }))) : null,
   ], { back: modelPage });
 }
-/* Im Chat sitzen Chats-Knopf und Bereiche-Kugel neben dem Eingabefeld, sonst oben */
+/* Im Chat sitzt die Bereiche-Kugel in der Zeile des Eingabefelds (Chats öffnet das Wischen vom Rand), sonst oben */
 {
-  const tabsEl = $("tabs"), mb = $("menuBtn"), hbar = $("hbar"), L = $("sideL"), R = $("pill"), fade = document.querySelector(".main .fade");
+  const tabsEl = $("tabs"), hbar = $("hbar"), crow = document.querySelector(".crow"), mic = $("act");
   const place = () => {
-    if (document.body.dataset.tab === "chat") { if (tabsEl.parentNode !== R) R.prepend(tabsEl); if (mb.parentNode !== L) L.prepend(mb); }
-    else { if (tabsEl.parentNode !== hbar) hbar.prepend(tabsEl); if (mb.parentNode !== fade.parentNode) fade.after(mb); }
+    if (document.body.dataset.tab === "chat") { if (tabsEl.parentNode !== crow) mic.before(tabsEl); }
+    else if (tabsEl.parentNode !== hbar) hbar.prepend(tabsEl);
   };
   new MutationObserver(place).observe(document.body, { attributes: true, attributeFilter: ["data-tab"] }); place();
 }

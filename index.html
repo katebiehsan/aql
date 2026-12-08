@@ -12,8 +12,8 @@
 <title>Sī</title>
 <link rel="icon" href="icon.svg?v=101" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=101">
-<meta name="aql-build" content="121">
-<meta name="aql-version" content="3.2">
+<meta name="aql-build" content="122">
+<meta name="aql-version" content="3.3">
 <link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1206x2622.png">
 <link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1320x2868.png">
 <link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1179x2556.png">
@@ -176,7 +176,7 @@ body.drawer-open .main::after{opacity:1;pointer-events:auto}
 .incog[data-x] .x{display:block}
 .incog:not([data-x]){pointer-events:none}
 body.temp[data-tab="chat"] .incog{display:flex}
-body.temp{--page:#0e0e0e;--drawer:#0e0e0e;--card:#181817}
+html.temp{--page:#0e0e0e;--drawer:#0e0e0e;--card:#181817}
 body.temp .empty svg{opacity:0}
 .temp-note{display:none}
 body.temp .temp-note{display:block}
@@ -255,26 +255,31 @@ textarea::placeholder{color:var(--hint);white-space:nowrap;overflow:hidden;text-
 .cwrap :is(.circle,.send,.mic,.mchip,.orb)::after{content:"";position:absolute;inset:-.25rem}
 .act{display:grid;flex:none;place-items:center}
 .act>*{grid-area:1/1}
-.crow .act{margin-inline:-.25rem 0}
 /* Sobald du tippst, klappt das Feld auf: Text oben, darunter Anhängen, Modell, Diktieren, Senden */
-.mchip{display:none;align-items:center;gap:.375rem;min-width:0;min-height:2.25rem;padding:0 .875rem;border-radius:1.125rem;background:rgba(255,255,255,.055);color:var(--text-2);font:500 .9375rem/1 var(--sans);white-space:nowrap;transition:transform 160ms var(--ease-out),opacity 160ms ease}
+.mchip{display:none;align-items:center;gap:.375rem;min-width:0;min-height:2.25rem;padding:0 .875rem;border-radius:1.125rem;background:none;color:rgba(228,227,221,.4);font:500 .9375rem/1 var(--sans);white-space:nowrap;transition:transform 160ms var(--ease-out),opacity 160ms ease}
 .mchip{touch-action:none;-webkit-touch-callout:none}
 .mchip:active{transform:scale(.97);opacity:.7}
 .mchip span{overflow:hidden;text-overflow:ellipsis}
-.box.open .crow{display:grid;grid-template-columns:1fr auto auto auto;grid-template-areas:"in in in in" ". chip add send";align-items:center;gap:.5rem}
+.mchip .ver{color:rgba(228,227,221,.24);font-weight:400}
+.mchip{padding-left:.5rem}
+.box.open .crow{display:grid;grid-template-columns:auto 1fr auto auto auto auto;grid-template-areas:"in in in in in in" "chip . orb mic add send";align-items:center;gap:.5rem}
 .box.open{padding:.5rem;border-radius:2rem}
 .box.open #input{grid-area:in;width:100%;padding:.75rem .75rem .5rem;min-height:3.75rem}
 .box.open #addBtn{grid-area:add}
+.crow .tabs{grid-area:orb;display:block}
+.crow .act{grid-area:mic;display:grid;place-items:center}
+.crow #orb,.crow .mic{width:2.25rem;height:2.25rem;border-radius:50%;background:var(--g-btn);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;display:grid;place-items:center}
+.crow .tmenu{top:auto;bottom:2.75rem;right:0;transform-origin:bottom right}
+.crow .mic[aria-pressed="true"]{background:var(--g-btn)}
+body[data-tab="chat"] #menuBtn{display:none}
 .box.open .mchip{display:flex;grid-area:chip}
 /* Vier Kreise rechtsbündig über dem Feld (Chats, Geist, Bereiche, Mikrofon); Senden sitzt im Feld */
-.cwrap{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:.5rem}
+.cwrap{position:relative}
 /* Hinweise (Diktiert, Modellwechsel, Vorschläge) sitzen leise links in der Kreisreihe: nichts springt */
-.hints{order:0;flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:.25rem;min-height:2.75rem}
-.hints:not(:has(*:not(:empty))){visibility:hidden}
+.hints{position:absolute;left:0;bottom:calc(100% + .25rem);max-width:100%;display:flex;flex-direction:column;gap:.25rem;padding:.125rem .25rem;border-radius:.75rem;background:var(--page)}
+.hints:not(:has(*:not(:empty))){display:none}
 .hints .above{padding:0;gap:.25rem}
-.cwrap .box{order:3;flex:1 0 100%;min-width:0;min-height:6.25rem}
-.side{display:flex;flex-direction:row;gap:.5rem}
-#sideL{order:1}#pill{order:2}
+.cwrap .box{min-width:0;min-height:6.25rem}
 .hints .tip{min-height:0;padding:0 .25rem;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:.5rem;font-size:.8125rem;line-height:1.3;color:var(--text-2)}
 .hints .tip span{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .hints .tip-go{min-height:1.75rem;padding:0 .625rem;border-radius:.875rem;background:var(--g-btn);color:var(--label);font-size:.8125rem}
@@ -283,18 +288,12 @@ textarea::placeholder{color:var(--hint);white-space:nowrap;overflow:hidden;text-
 .hints .tip-x{position:relative}
 .hints .tip i{display:none}
 .hints :is(.updline,.netline){margin:0;padding:0 .25rem;text-align:left}
-.side>*,.side .orb,.side .mic{width:2.75rem;height:2.75rem}
-.side #menuBtn{position:relative;top:auto;left:auto}
-.side .tabs{display:block}
-.side .tmenu{top:auto;bottom:3.25rem;right:0;transform-origin:bottom right}
-.side .act{display:grid;place-items:center}
-.side .mic{position:relative;background:var(--card);box-shadow:inset 0 .5px 0 rgba(255,255,255,.1)}
-.side .mic .ic{position:relative;z-index:1;transition:opacity 160ms ease,transform 160ms var(--ease-out)}
+.crow .mic{position:relative}
+.crow .mic .ic{position:relative;z-index:1;transition:opacity 160ms ease,transform 160ms var(--ease-out)}
 /* Aufnahme: drei dezente Striche wachsen von der Unterseite im Kreis nach oben, nichts ragt heraus */
-.side .mic{transition:background-color 200ms ease,transform 160ms var(--ease-out)}
-.side .mic[aria-pressed="true"]{background:#2e2e2d;box-shadow:none}
+.crow .mic{transition:background-color 200ms ease,transform 160ms var(--ease-out)}
 .mic canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;pointer-events:none;opacity:0;transition:opacity 200ms ease}
-.side .mic[aria-pressed="true"] .ic{opacity:0;transform:scale(.6)}
+.crow .mic[aria-pressed="true"] .ic{opacity:0;transform:scale(.6)}
 .mic[aria-pressed="true"] canvas{opacity:1}
 .crow>.send{grid-area:send;width:2.25rem;overflow:hidden;transition:width 200ms var(--ease-out),margin 200ms var(--ease-out),opacity 160ms ease,transform 160ms var(--ease-out)}
 .box:not(.has) .crow>.send,.box.rec .crow>.send{width:0;margin-left:-.5rem;opacity:0;pointer-events:none}
@@ -715,19 +714,15 @@ img,svg{-webkit-user-drag:none}
     <div class="queue" id="queue" aria-label="Warteschlange"></div>
     <div class="cwrap">
     <div class="hints" id="hints"><div class="above" id="dict"></div><div class="above" id="above"></div></div>
-    <div class="side" id="sideL">
-    </div>
     <div class="box open">
       <div class="files" id="files"></div>
       <div class="crow">
       <button type="button" class="circle" id="addBtn" aria-label="Hinzufügen"><svg class="ic"><use href="#sf-plus"/></svg></button>
       <textarea id="input" rows="1" placeholder="Frage stellen" enterkeyhint="send"></textarea>
-      <button type="button" class="mchip" id="modelChip" aria-label="Modellauswahl"><span id="chipName">DeepSeek</span></button>
+      <button type="button" class="mchip" id="modelChip" aria-label="Modellauswahl"><span id="chipName">DeepSeek</span><span class="ver" id="chipVer"></span></button>
+      <div class="act" id="act"><button type="button" class="mic" id="micBtn" aria-label="Diktieren" aria-pressed="false"><svg class="ic"><use href="#sf-microphone"/></svg><canvas id="wave" aria-hidden="true"></canvas></button></div>
       <button class="send" id="send" type="submit" aria-label="Senden"><svg class="ic up"><use href="#sf-arrow-up"/></svg><svg class="ic stop"><use href="#sf-stop-fill"/></svg></button>
       </div>
-    </div>
-    <div class="side" id="pill">
-      <div class="act" id="act"><button type="button" class="mic" id="micBtn" aria-label="Diktieren" aria-pressed="false"><svg class="ic"><use href="#sf-microphone"/></svg><canvas id="wave" aria-hidden="true"></canvas></button></div>
     </div>
     </div>
     <input type="file" id="fileIn" accept=".pdf,.zip,application/pdf,application/zip" multiple hidden>

@@ -189,7 +189,7 @@ export function createDictation(app) {
       }
       if (levels.length > 12) levels.splice(0, levels.length - 12);
       g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
-      const n = 3, BW = 3, GAP = 4, x0 = (w - (n * BW + (n - 1) * GAP)) / 2, FLOOR = h - 11, MIN = 3, MAX = h * .52, shape = [.7, 1, .7];
+      const n = 3, BW = 3, GAP = 4, x0 = (w - (n * BW + (n - 1) * GAP)) / 2, FLOOR = h * .76, MIN = 3, MAX = h * .52, shape = [.7, 1, .7];
       g.fillStyle = "rgba(228,227,221,.5)";                                                    /* dezent, nur 3 Striche, wachsen von unten im Kreis nach oben */
       for (let i = 0; i < n; i++) {
         const lv = levels.length ? levels[Math.max(0, levels.length - 1 - Math.abs(i - 1) * 2)].v : 0;
