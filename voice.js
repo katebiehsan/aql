@@ -189,12 +189,12 @@ export function createDictation(app) {
       }
       if (levels.length > 12) levels.splice(0, levels.length - 12);
       g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
-      const n = 5, BW = 3, GAP = 3, x0 = (w - (n * BW + (n - 1) * GAP)) / 2, MIN = 4, MAX = h * .5, shape = [.55, .85, 1, .85, .55];
-      g.fillStyle = "#e4e3dd";                                                                 /* alles innerhalb des Kreises, mittig */
+      const n = 3, BW = 3, GAP = 4, x0 = (w - (n * BW + (n - 1) * GAP)) / 2, FLOOR = h - 11, MIN = 3, MAX = h * .52, shape = [.7, 1, .7];
+      g.fillStyle = "rgba(228,227,221,.5)";                                                    /* dezent, nur 3 Striche, wachsen von unten im Kreis nach oben */
       for (let i = 0; i < n; i++) {
-        const lv = levels.length ? levels[Math.max(0, levels.length - 1 - Math.abs(i - 2) * 2)].v : 0;
+        const lv = levels.length ? levels[Math.max(0, levels.length - 1 - Math.abs(i - 1) * 2)].v : 0;
         const bh = MIN + lv * shape[i] * (MAX - MIN), x = x0 + i * (BW + GAP);
-        g.beginPath(); if (g.roundRect) g.roundRect(x, (h - bh) / 2, BW, bh, BW / 2); else g.rect(x, (h - bh) / 2, BW, bh); g.fill();
+        g.beginPath(); if (g.roundRect) g.roundRect(x, FLOOR - bh, BW, bh, BW / 2); else g.rect(x, FLOOR - bh, BW, bh); g.fill();
       }
     };
     raf = requestAnimationFrame(tick);
