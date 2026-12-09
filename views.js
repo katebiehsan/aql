@@ -1,9 +1,8 @@
 /* Bereiche wie in Claude: unten eine Leiste mit Chat, Projekte, Skills, Artefakte.
-   Wechsel ohne Schieben, nur kurzes Einblenden; die Pille gleitet zum aktiven Bereich. */
+   Wechsel ohne Schieben, nur kurzes Einblenden; die Pille blendet am aktiven Bereich ein. */
 import { $ } from "./ui.js";
 
 /* views: { name: { title, nodes() → Elemente, add() | undefined, addLabel } } */
-const ORDER = ["chat", "projects", "skills", "artifacts"];
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 export function createTabs(views) {
   let tab = "chat", run = 0, fade = null;
@@ -18,7 +17,6 @@ export function createTabs(views) {
     const v = views[name], next = v ? name : "chat", changed = next !== tab;
     tab = next;
     document.body.dataset.tab = tab;
-    bar.style.setProperty("--ti", ORDER.indexOf(tab));
     for (const b of bar.querySelectorAll("[data-tab]")) {
       if (b.dataset.tab === tab) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     }

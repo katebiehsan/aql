@@ -41,12 +41,12 @@ const store = {
 };
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 /* Eingabefeld an den Text anpassen */
-/* Ab der zweiten Zeile wird die Pille zum Feld: Text oben, Knöpfe darunter (bleibt so, bis das Feld leer ist) */
+/* Sobald Text drin ist, wird die Pille zum Feld: Text oben, Knöpfe darunter mit dem Modell als Pille (wie Claude) */
 const fit = () => {
   const b = input.closest(".box");
   if (!input.value) b.classList.remove("tall");
   input.style.height = "auto";
-  if (input.value && (input.value.includes("\n") || input.scrollHeight > 46)) b.classList.add("tall");
+  if (input.value) b.classList.add("tall");
   input.style.height = "auto"; input.style.height = `${input.scrollHeight}px`;
 };
 try { new ResizeObserver(() => document.documentElement.style.setProperty("--ch", $("form").offsetHeight + "px")).observe($("form"));
