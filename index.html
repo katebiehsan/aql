@@ -12,8 +12,8 @@
 <title>Sī</title>
 <link rel="icon" href="icon.svg?v=101" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=101">
-<meta name="aql-build" content="124">
-<meta name="aql-version" content="4.1">
+<meta name="aql-build" content="125">
+<meta name="aql-version" content="4.2">
 <link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1206x2622.png">
 <link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1320x2868.png">
 <link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1179x2556.png">
@@ -570,14 +570,15 @@ img,svg{-webkit-user-drag:none}
 :root{--tb:3.5rem}
 body:not(.typing) .composer{padding-bottom:0}
 .tabbar{position:absolute;left:0;right:0;bottom:var(--nav);z-index:7;display:grid;grid-template-columns:repeat(4,1fr);height:3rem;padding:0 max(1.5rem,calc((100% - 30rem)/2));transition:opacity 160ms ease,transform 250ms var(--ease-out)}
-/* Tab-Leiste wie in Claude: aktive Pille blendet am Ziel ein und wächst, Symbol wechselt von Umriss zu gefüllt und wird hell */
-.tabbar button{position:relative;display:grid;place-items:center;color:var(--text-2);transition:color 200ms ease}
-.tabbar button::before{content:"";position:absolute;inset:0 .375rem;border-radius:1.5rem;background:rgba(255,255,255,.1);opacity:0;transform:scale(.8);transition:opacity 120ms ease,transform 120ms var(--ease-out)}
-.tabbar button[aria-current]{color:var(--ink)}
-.tabbar button[aria-current]::before{opacity:1;transform:none;transition:opacity 200ms ease,transform 250ms var(--ease-out)}
-.tabbar .ic{grid-area:1/1;position:relative;width:1.375rem;height:1.375rem;--ic-b:1;transition:opacity 150ms ease,transform 160ms var(--ease-out)}
+/* Tab-Leiste, Zeiten aus dem Video gemessen (60 fps): alte Pille weg im selben Bild, neue erscheint sofort bei 88 %
+   und wächst in 450 ms auf 100 %; neues Symbol in 100 ms weiß und gefüllt, altes fällt nach 100 ms Verzögerung zurück */
+.tabbar button{position:relative;display:grid;place-items:center;color:var(--text-2);transition:color 120ms ease 100ms}
+.tabbar button::before{content:"";position:absolute;inset:0 .375rem;border-radius:1.5rem;background:rgba(255,255,255,.1);opacity:0;transform:scale(.88)}
+.tabbar button[aria-current]{color:var(--ink);transition:color 100ms ease}
+.tabbar button[aria-current]::before{opacity:1;transform:none;transition:transform 450ms cubic-bezier(.23,1,.32,1)}
+.tabbar .ic{grid-area:1/1;position:relative;width:1.375rem;height:1.375rem;--ic-b:1;transition:opacity 120ms ease 100ms,transform 160ms var(--ease-out)}
 .tabbar .f{opacity:0;--ic-b:.5}
-.tabbar [aria-current] .f{opacity:1}.tabbar [aria-current] .o{opacity:0}
+.tabbar [aria-current] .f{opacity:1;transition-delay:0s}.tabbar [aria-current] .o{opacity:0;transition-delay:0s}
 .tabbar button:active .ic{transform:scale(.88)}
 @media (prefers-reduced-motion:reduce){.tabbar button::before{transform:none}}
 body.typing .tabbar,body.drawer-open .tabbar{opacity:0;pointer-events:none}
