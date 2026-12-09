@@ -53,7 +53,6 @@ export function createSkills(app) {
     auto.append(el("i.sw"));
     return [
       group(...rows),
-      group(row({ lead: "plus", title: "Neuer Skill", cls: "act", onClick: create })),
       group(auto),
       foot("Aus einem guten Chat machst du über „…“ einen Skill."),
     ];

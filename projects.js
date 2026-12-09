@@ -67,7 +67,6 @@ export function createProjects(app) {
     await ready;
     return [
       all.length ? group(...all.map((p) => row({ lead: "folder", title: p.name, sub: `${p.files.length} ${p.files.length === 1 ? "Datei" : "Dateien"} · ${p.sums.length} ${p.sums.length === 1 ? "Eintrag" : "Einträge"}`, chevron: true, onClick: () => showProject(p.id) }))) : null,
-      group(row({ lead: "plus", title: "Neues Projekt", cls: "act", onClick: createNew })),
       all.length ? null : foot("Lege zum Beispiel je Vorlesung ein Projekt an. Zusammenfassungen und PDFs aus den Chats dort landen von selbst im Projekt."),
     ];
   }

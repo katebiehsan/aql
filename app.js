@@ -41,7 +41,14 @@ const store = {
 };
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 /* Eingabefeld an den Text anpassen */
-const fit = () => { input.style.height = "auto"; input.style.height = `${input.scrollHeight}px`; };
+/* Ab der zweiten Zeile wird die Pille zum Feld: Text oben, Knöpfe darunter (bleibt so, bis das Feld leer ist) */
+const fit = () => {
+  const b = input.closest(".box");
+  if (!input.value) b.classList.remove("tall");
+  input.style.height = "auto";
+  if (input.value && (input.value.includes("\n") || input.scrollHeight > 46)) b.classList.add("tall");
+  input.style.height = "auto"; input.style.height = `${input.scrollHeight}px`;
+};
 try { new ResizeObserver(() => document.documentElement.style.setProperty("--ch", $("form").offsetHeight + "px")).observe($("form"));
 navigator.storage?.persist?.(); } catch {}
 let choice = MODELS[store.get("aql.model")] ? store.get("aql.model") : "ds";
@@ -280,10 +287,6 @@ async function dropUnused(ids) {
 const isDrawer = () => document.body.classList.contains("drawer-open");
 function setDrawer(on) { document.body.classList.toggle("drawer-open", on); if (on) renderList(); }
 $("menuBtn").addEventListener("click", () => setDrawer(!isDrawer()));
-$("dSearchBtn").addEventListener("click", () => {
-  const s = $("dSearch"); s.classList.toggle("on");
-  if (s.classList.contains("on")) $("dQuery").focus(); else { $("dQuery").value = ""; renderList(); }
-});
 $("dQuery").addEventListener("input", renderList);
 let md = null;
 main.addEventListener("pointerdown", (e) => { if (!isDrawer()) return; md = { x: e.clientX, t: performance.now(), dx: 0 }; main.setPointerCapture(e.pointerId); main.style.transition = "none"; });
@@ -303,12 +306,12 @@ main.addEventListener("click", (e) => { if (isDrawer()) { e.preventDefault(); e.
 {
   const edge = $("edge"), body = document.body, EASE = "cubic-bezier(0.23,1,0.32,1)";
   let g = null;
-  const blocked = () => ["sheet-open", "fsheet-open", "tmenu-open", "drawer-open"].some((c) => body.classList.contains(c))
+  const blocked = () => ["sheet-open", "fsheet-open", "drawer-open"].some((c) => body.classList.contains(c))
     || document.querySelector(".qm, .pv.on");
   const modeNow = () => {
     if (pageOpen()) return hasBack() ? "page" : null;
     if (blocked()) return null;
-    return tabs?.current() !== "chat" ? "view" : "drawer";
+    return "drawer";
   };
   const target = (m) => (m === "page" ? $("pBody") : m === "view" ? $("view") : main);
   edge.addEventListener("pointerdown", (e) => {
@@ -479,15 +482,6 @@ function morePage(note = "") {
     } }))) : null,
   ], { back: modelPage });
 }
-/* Im Chat sitzt die Bereiche-Kugel in der Zeile des Eingabefelds (Chats öffnet das Wischen vom Rand), sonst oben */
-{
-  const tabsEl = $("tabs"), hbar = $("hbar"), crow = document.querySelector(".crow"), mic = $("act");
-  const place = () => {
-    if (document.body.dataset.tab === "chat") { if (tabsEl.parentNode !== crow) mic.before(tabsEl); }
-    else if (tabsEl.parentNode !== hbar) hbar.prepend(tabsEl);
-  };
-  new MutationObserver(place).observe(document.body, { attributes: true, attributeFilter: ["data-tab"] }); place();
-}
 $("modelRow").addEventListener("click", () => { setSheet(false); modelPage(); });
 $("modelChip").addEventListener("pointerdown", (e) => e.preventDefault());       /* Tastatur bleibt offen, bis die Seite aufgeht */
 /* Knopf im Eingabefeld: Wischen wechselt das Modell, lange drücken wählt den Aufwand, Tippen öffnet die Auswahl */
@@ -558,7 +552,6 @@ markChoice();
 function markThink() {
   $("webBtn").setAttribute("aria-checked", String(web));
   input.placeholder = coach && !cur && ctx().skill ? "Material anhängen" : "Frage stellen";
-  if (isTemp()) input.placeholder = `Inkognito · ${input.placeholder}`;
 }
 $("wdgBtn").setAttribute("aria-checked", String(widgetsOn()));
 $("wdgBtn").addEventListener("click", () => $("wdgBtn").setAttribute("aria-checked", String(toggleWidgets())));
@@ -1687,8 +1680,8 @@ const dictation = createDictation({
 /* Wer während der Aufnahme den Bereich wechselt, sieht sie nicht mehr: dann gleich abschreiben */
 $("tabs").addEventListener("click", (e) => { const t = e.target.closest("[data-tab]")?.dataset.tab; if (t && t !== "chat") dictation.finish(); });
 tabs = createTabs({
-  projects: { title: "Projekte", nodes: projects.listNodes, add: projects.create },
-  skills: { title: "Skills", nodes: skills.listNodes, add: skills.create },
+  projects: { title: "Projekte", nodes: projects.listNodes, add: projects.create, addLabel: "Neues Projekt" },
+  skills: { title: "Skills", nodes: skills.listNodes, add: skills.create, addLabel: "Neuer Skill" },
   artifacts: { title: "Artefakte", nodes: async () => { await ready; return artifacts.nodes(); } },
 });
 $("squeeze").addEventListener("click", async () => {

@@ -12,8 +12,8 @@
 <title>Sī</title>
 <link rel="icon" href="icon.svg?v=101" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=101">
-<meta name="aql-build" content="122">
-<meta name="aql-version" content="3.3">
+<meta name="aql-build" content="123">
+<meta name="aql-version" content="4.0">
 <link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1206x2622.png">
 <link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1320x2868.png">
 <link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1179x2556.png">
@@ -89,10 +89,6 @@ button,[role="button"]{user-select:none;-webkit-user-select:none;font:inherit;co
 .drawer{position:fixed;left:0;top:0;bottom:0;width:var(--dw);display:flex;flex-direction:column;padding:var(--top) 1rem max(.75rem,calc(env(safe-area-inset-bottom,0px) - .375rem));background:var(--drawer)}
 .d-top{display:flex;align-items:center;justify-content:flex-end;min-height:2.75rem}
 .d-top .ic{width:1.375rem;height:1.375rem;color:var(--label);--ic-b:.5}
-.d-search{display:none;padding-top:.75rem}
-.d-search.on{display:block}
-.d-search input{width:100%;font:400 1.0625rem/1.3 var(--sans);color:var(--ink);background:var(--g-field);box-shadow:var(--rim-in);-webkit-appearance:none;appearance:none;border:0;border-radius:1rem;padding:.75rem 1rem;outline:none}
-.d-search input::placeholder{color:var(--hint)}
 .d-label{font-size:.9375rem;line-height:1.3;color:var(--label);padding:1.5rem .5rem .75rem}
 .d-list{flex:1;overflow-y:auto;overscroll-behavior:contain;margin:0 -.5rem;padding:0 .5rem}
 .d-row{display:flex;align-items:center;gap:.625rem;flex:none;width:100%;min-height:3.125rem;padding:.5rem .625rem;border-radius:1rem;text-align:left;transition:background-color 160ms ease}
@@ -136,9 +132,7 @@ button,[role="button"]{user-select:none;-webkit-user-select:none;font:inherit;co
 .avatar{flex:none;width:3rem;height:3rem;border-radius:50%;background:var(--g-circle);box-shadow:var(--rim);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);display:grid;place-items:center;font-weight:500;transition:transform 160ms var(--ease-out),opacity 160ms ease}
 .avatar .ic{width:1.375rem;height:1.5rem;color:var(--ink);--ic-b:1}
 .avatar:active{transform:scale(.97);opacity:.7}
-.d-new{display:flex;align-items:center;justify-content:center;gap:.625rem;min-height:3rem;padding:0 1.25rem;white-space:nowrap;border-radius:1.5rem;background:var(--ink);color:var(--drawer);font-weight:500;transition:transform 160ms var(--ease-out)}
 .d-new:active{transform:scale(.97)}
-.d-new .ic{width:1.125rem;height:1.125rem;--ic-b:1.5}
 
 /* Hauptfläche */
 .main{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--page);transition:transform 250ms var(--ease-out),border-radius 250ms var(--ease-out),box-shadow 250ms var(--ease-out);overflow:hidden}
@@ -251,8 +245,8 @@ body.temp .temp-note{display:block}
 textarea{flex:1;min-width:0;resize:none;font:400 1.0625rem/1.3 var(--sans);color:var(--ink);background:none;border:0;padding:.4375rem .25rem;min-height:2.25rem;max-height:10rem;outline:none}
 textarea::placeholder{color:var(--hint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* Sehr schmale Geräte: enger zusammenrücken, damit der Platzhalter lesbar bleibt */
-.cwrap :is(.circle,.send,.mic,.mchip,.orb){position:relative}
-.cwrap :is(.circle,.send,.mic,.mchip,.orb)::after{content:"";position:absolute;inset:-.25rem}
+.cwrap :is(.circle,.send,.mic,.mchip){position:relative}
+.cwrap :is(.circle,.send,.mic,.mchip)::after{content:"";position:absolute;inset:-.25rem}
 .act{display:grid;flex:none;place-items:center}
 .act>*{grid-area:1/1}
 /* Sobald du tippst, klappt das Feld auf: Text oben, darunter Anhängen, Modell, Diktieren, Senden */
@@ -262,24 +256,16 @@ textarea::placeholder{color:var(--hint);white-space:nowrap;overflow:hidden;text-
 .mchip span{overflow:hidden;text-overflow:ellipsis}
 .mchip .ver{color:rgba(228,227,221,.24);font-weight:400}
 .mchip{padding-left:.5rem}
-.box.open .crow{display:grid;grid-template-columns:auto 1fr auto auto auto auto;grid-template-areas:"in in in in in in" "chip . orb mic add send";align-items:center;gap:.5rem}
-.box.open{padding:.5rem;border-radius:2rem}
-.box.open #input{grid-area:in;width:100%;padding:.75rem .75rem .5rem;min-height:3.75rem}
-.box.open #addBtn{grid-area:add}
-.crow .tabs{grid-area:orb;display:block}
 .crow .act{grid-area:mic;display:grid;place-items:center}
-.crow #orb,.crow .mic{width:2.25rem;height:2.25rem;border-radius:50%;background:var(--g-btn);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;display:grid;place-items:center}
-.crow .tmenu{top:auto;bottom:2.75rem;right:0;transform-origin:bottom right}
+.crow .mic{width:2.25rem;height:2.25rem;border-radius:50%;background:var(--g-btn);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;display:grid;place-items:center}
 .crow .mic[aria-pressed="true"]{background:var(--g-btn)}
 body[data-tab="chat"] #menuBtn{display:none}
-.box.open .mchip{display:flex;grid-area:chip}
 /* Vier Kreise rechtsbündig über dem Feld (Chats, Geist, Bereiche, Mikrofon); Senden sitzt im Feld */
 .cwrap{position:relative}
 /* Hinweise (Diktiert, Modellwechsel, Vorschläge) sitzen leise links in der Kreisreihe: nichts springt */
 .hints{position:absolute;left:0;bottom:calc(100% + .25rem);max-width:100%;display:flex;flex-direction:column;gap:.25rem;padding:.125rem .25rem;border-radius:.75rem;background:var(--page)}
 .hints:not(:has(*:not(:empty))){display:none}
 .hints .above{padding:0;gap:.25rem}
-.cwrap .box{min-width:0;min-height:6.25rem}
 .hints .tip{min-height:0;padding:0 .25rem;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:.5rem;font-size:.8125rem;line-height:1.3;color:var(--text-2)}
 .hints .tip span{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .hints .tip-go{min-height:1.75rem;padding:0 .625rem;border-radius:.875rem;background:var(--g-btn);color:var(--label);font-size:.8125rem}
@@ -438,38 +424,14 @@ a.opt span{flex:1;min-width:0}
 /* Kugel statt Tab-Leiste: rechts neben dem Eingabefeld, ein Tipp öffnet die Bereiche (Menü wächst aus der Kugel) */
 .tabs{position:relative;flex:none}
 /* Beim Tippen weicht die Kugel, das Feld wird im selben Moment breit */
-.orb{position:relative;width:2.75rem;height:2.75rem;border-radius:50%;display:grid;place-items:center;color:var(--ink);background:var(--g-field);box-shadow:var(--rim);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);transition:transform 160ms var(--ease-out)}
-.orb:active{transform:scale(.97)}
-.orb .ic{position:absolute;width:1.125rem;height:1.125rem;--ic-b:1;transition:opacity 150ms ease,transform 250ms var(--ease-out)}
-.orb .x{opacity:0;transform:rotate(-90deg) scale(.6)}
-body.tmenu-open .orb .x{opacity:1;transform:none}body.tmenu-open .orb .g{opacity:0;transform:rotate(90deg) scale(.6)}
-.tmenu{position:absolute;right:0;top:3.25rem;width:13.5rem;padding:.375rem;border-radius:1.5rem;background:rgba(40,40,40,.72);box-shadow:var(--rim);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);transform-origin:calc(100% - 1.375rem) -.5rem;transform:scale(.6);opacity:0;visibility:hidden;transition:transform 200ms var(--ease-out),opacity 150ms ease,visibility 0s 200ms}
-body.tmenu-open .tmenu{transform:none;opacity:1;visibility:visible;transition:transform 200ms var(--ease-out),opacity 150ms ease}
-.tmenu button{display:flex;align-items:center;gap:.75rem;width:100%;min-height:2.75rem;padding:0 .75rem;border-radius:1.125rem;font-size:1.0625rem;color:var(--ink);transition:background-color 160ms ease}
-.tmenu button:active{background:rgba(255,255,255,.08)}
-.tmenu .ic{width:1.1875rem;height:1.1875rem;--ic-b:1;flex:none}
-.tmenu .ck{width:1rem;height:1rem;--ic-b:3;margin-left:auto;opacity:0}.tmenu [aria-current] .ck{opacity:1}
-.tmenu hr{border:0;height:1px;background:var(--sep);margin:.25rem .75rem}
-body[data-tab="chat"] .tmenu :is([data-tab="chat"],hr){display:none}
-.tscrim{position:fixed;inset:0;z-index:6;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity 200ms ease}
-body.tmenu-open .tscrim{opacity:1;pointer-events:auto}
-body.tmenu-open .composer{z-index:7}
-@media (prefers-reduced-motion:reduce){.tmenu,.orb .ic{transition:opacity 150ms ease,visibility 0s 150ms}.tmenu,body.tmenu-open .orb .x,.orb .x,body.tmenu-open .orb .g{transform:none}}
-body:not(.typing) .composer{bottom:var(--nav);padding-bottom:0}
-body:not(.typing) .chat{padding-bottom:calc(var(--ch,4.5rem) + var(--nav) + 1.5rem)}
-body:not([data-tab="chat"]):not(.pushing) :is(.chat,.composer,.hp,.menu){display:none}
 .view{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:calc(env(safe-area-inset-top,0px) + 4.5rem) var(--pad) calc(var(--nav) + 5.5rem)}
 /* Seiten wie in iOS: von rechts hinein, mit Wischen vom linken Rand zurück */
-body.pushing .view{position:absolute;inset:0;z-index:8;background:var(--page);box-shadow:-.5px 0 0 rgba(255,255,255,.12),-12px 0 32px rgba(0,0,0,.45)}
-body.pushing :is(.vtitle,.vadd){z-index:9}
 #psheet{overflow-x:clip}
 #pBody{position:relative;z-index:1;background:var(--page)}
 .pghost{position:absolute;z-index:0;pointer-events:none;background:var(--page)}
 .edge{position:fixed;left:0;top:0;bottom:0;width:1rem;z-index:40;touch-action:none}
 img,svg{-webkit-user-drag:none}
 .view[hidden],.vadd[hidden],body[data-tab="chat"] .vtitle{display:none}
-.vtitle{position:absolute;top:var(--top);left:4.5rem;right:7.5rem;z-index:6;height:2.75rem;display:flex;align-items:center;justify-content:center;font-size:1.0625rem;font-weight:600;pointer-events:none}
-.vadd{position:absolute;top:var(--top);right:4.25rem;z-index:6}
 .view .seg+.foot,.view .foot:first-child{padding-top:.75rem}
 /* Knöpfe unter Antworten, Artefakte */
 .actions{display:flex;margin:.5rem 0 0 -.6875rem;font-family:var(--sans)}
@@ -576,10 +538,10 @@ img,svg{-webkit-user-drag:none}
 .slash b{display:block;font:500 1.0625rem/1.3 ui-monospace,Menlo,monospace;color:#6aa5f5}
 .slash small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:.125rem;font-size:.9375rem;line-height:1.35;color:var(--text-2)}
 /* Flach: Eingabefeld, Pille, Kopfknöpfe; hinter dem Feld ein dunkler Verlauf, damit nichts durch die Schrift scheint */
-:is(.box,.orb,#menuBtn,.hp){background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 .5px 0 rgba(255,255,255,.1)}
-.composer::before{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(100% + 1.5rem);z-index:-1;pointer-events:none;background:linear-gradient(to top,rgba(21,21,21,.95) 55%,rgba(21,21,21,0))}
+:is(.box,#menuBtn,.hp){background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 .5px 0 rgba(255,255,255,.1)}
+.composer::before{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(100% + 1.5rem);z-index:-1;pointer-events:none;background:linear-gradient(to top,color-mix(in srgb,var(--page) 95%,transparent) 55%,color-mix(in srgb,var(--page) 0%,transparent))}
 .send{text-shadow:none}
-@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){:is(.box,.orb,#menuBtn,.hp){background:#333333;-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){:is(.box,#menuBtn,.hp){background:#333333;-webkit-backdrop-filter:none;backdrop-filter:none}}
 /* Neu antworten nur unter der letzten Antwort */
 .msg:has(~ .msg:is(.user,.bot)) .actions .redo{display:none}
 /* Nach unten */
@@ -603,6 +565,53 @@ img,svg{-webkit-user-drag:none}
 .updline[hidden]{display:none}
 .updline:active{transform:scale(.97);color:var(--ink);transition-duration:160ms,0ms,0ms}
 @starting-style{.updline{opacity:0}}
+
+/* Version 4: Aufbau wie Claude – Tab-Leiste unten, eine Eingabe-Pille, großer Titel */
+:root{--tb:3.5rem}
+body:not(.typing) .composer{padding-bottom:0}
+.tabbar{position:absolute;left:0;right:0;bottom:var(--nav);z-index:7;display:grid;grid-template-columns:repeat(4,1fr);height:3rem;padding:0 max(1.5rem,calc((100% - 30rem)/2));transition:opacity 160ms ease,transform 250ms var(--ease-out)}
+.tabbar button{position:relative;z-index:1;display:grid;place-items:center;color:var(--text-2);transition:color 200ms ease,transform 160ms var(--ease-out)}
+.tabbar button:active{transform:scale(.94)}
+.tabbar button[aria-current]{color:var(--ink)}
+.tabbar .ic{width:1.375rem;height:1.375rem;--ic-b:1}
+.tabbar button[aria-current] .ic{--ic-b:2.6}
+.tpill{position:absolute;top:0;bottom:0;left:max(1.5rem,calc((100% - 30rem)/2));width:calc((100% - 2*max(1.5rem,calc((100% - 30rem)/2)))/4);padding:0 .5rem;pointer-events:none;transform:translateX(calc(var(--ti,0)*100%));transition:transform 300ms var(--ease-out)}
+.tpill::before{content:"";position:absolute;inset:0 .5rem;border-radius:1.5rem;background:rgba(255,255,255,.1)}
+body.typing .tabbar,body.drawer-open .tabbar{opacity:0;pointer-events:none}
+body:not(.typing) .composer{bottom:calc(var(--nav) + var(--tb))}
+body:not(.typing) .chat{padding-bottom:calc(var(--ch,4.5rem) + var(--nav) + var(--tb) + 1.5rem)}
+body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu,.incog){display:none}
+.view{padding:calc(var(--top) + 3.25rem) var(--pad) calc(var(--nav) + var(--tb) + 5rem)}
+.view[hidden],.vadd[hidden]{display:none}
+.vtitle{font-size:1.375rem;line-height:1.3;font-weight:600;letter-spacing:-.01em;padding:.5rem 0 1rem}
+.vmini{position:absolute;top:var(--top);left:4.5rem;right:4.5rem;height:2.75rem;z-index:6;display:none;align-items:center;justify-content:center;font-size:1.0625rem;font-weight:600;opacity:0;pointer-events:none;transition:opacity 160ms ease}
+body:not([data-tab="chat"]) .vmini{display:flex}
+body.vscrolled .vmini{opacity:1}
+body:not([data-tab="chat"]) .fade{opacity:1}
+.vadd{position:absolute;left:var(--pad);right:var(--pad);bottom:calc(var(--nav) + var(--tb) + .5rem);z-index:6;display:flex;align-items:center;justify-content:center;gap:.5rem;height:3rem;border-radius:1.5rem;background:var(--ink);color:#000;font-weight:500;transition:transform 160ms var(--ease-out)}
+.vadd:active{transform:scale(.97)}
+.vadd .ic{width:1rem;height:1rem;--ic-b:1.5}
+/* Eingabe: eine Pille; ab der zweiten Zeile steht der Text oben und die Knöpfe darunter */
+.box{border-radius:1.625rem;padding:.375rem}
+.crow{display:grid;grid-template-columns:auto 1fr auto auto auto;grid-template-areas:"add in chip mic send";align-items:end;gap:.25rem}
+.crow #addBtn{grid-area:add}
+#input{grid-area:in;min-width:0;padding:.5rem .375rem;min-height:2.25rem}
+.box .mchip{display:flex;grid-area:chip;min-height:2.25rem;padding:0 .375rem;font-size:.8125rem;gap:.25rem}
+.box.tall{border-radius:1.5rem}
+.box.tall .crow{grid-template-columns:auto 1fr auto auto auto;grid-template-areas:"in in in in in" "add . chip mic send"}
+.box.tall #input{padding:.5rem .625rem .25rem}
+.d-top{justify-content:flex-start;padding:0 .5rem}
+.d-name{font:500 1.5rem/1.2 var(--serif);letter-spacing:-.01em}
+.d-bottom{gap:.5rem;padding:.75rem 0 0}
+.d-bottom .avatar,.d-new{width:2.75rem;height:2.75rem}
+.d-search{flex:1;min-width:0;display:flex;align-items:center;gap:.5rem;height:2.75rem;padding:0 1rem;border-radius:1.375rem;background:var(--g-circle);box-shadow:var(--rim)}
+.d-search .ic{flex:none;width:1rem;height:1rem;color:var(--text-2);--ic-b:1}
+.d-search input{flex:1;min-width:0;height:100%;font:400 1.0625rem/1.3 var(--sans);color:var(--ink);background:none;border:0;outline:none;-webkit-appearance:none;appearance:none;padding:0}
+.d-search input::placeholder{color:var(--text-2)}
+.d-new{flex:none;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:#000;transition:transform 160ms var(--ease-out)}
+.d-new:active{transform:scale(.97)}
+.d-new .ic{width:1.125rem;height:1.125rem;--ic-b:1.5}
+@media (prefers-reduced-motion:reduce){.tpill{transition:none}}
 </style>
 </head>
 <body data-tab="chat">
@@ -665,13 +674,13 @@ img,svg{-webkit-user-drag:none}
 </defs></svg>
 
 <aside class="drawer" id="drawer" aria-label="Chats">
-  <div class="d-top"><button class="circle" id="dSearchBtn" aria-label="Suchen"><svg class="ic"><use href="#sf-magnifyingglass"/></svg></button></div>
-  <div class="d-search" id="dSearch"><input id="dQuery" type="search" placeholder="Chats durchsuchen" enterkeyhint="search"></div>
+  <div class="d-top"><p class="d-name">Sī</p></div>
   <p class="d-label" id="dLabel">Zuletzt verwendet</p>
   <div class="d-list" id="dList"></div>
   <div class="d-bottom">
     <button class="avatar" id="avatar" aria-label="Einstellungen"><svg class="ic"><use href="#sf-gearshape"/></svg></button>
-    <button class="d-new" id="dNew"><svg class="ic"><use href="#sf-plus"/></svg>Neuer Chat</button>
+    <label class="d-search"><svg class="ic" aria-hidden="true"><use href="#sf-magnifyingglass"/></svg><input id="dQuery" type="search" placeholder="Suchen" enterkeyhint="search" aria-label="Chats durchsuchen"></label>
+    <button class="d-new" id="dNew" aria-label="Neuer Chat"><svg class="ic"><use href="#sf-square-and-pencil"/></svg></button>
   </div>
 </aside>
 
@@ -679,16 +688,6 @@ img,svg{-webkit-user-drag:none}
   <div class="fade"></div>
   <button class="circle hb" id="menuBtn" aria-label="Chats"><svg class="ic"><use href="#sf-menu"/></svg></button>
   <div class="hbar" id="hbar">
-    <nav class="tabs" id="tabs" aria-label="Bereiche">
-      <div class="tmenu" id="tmenu" role="menu">
-        <button type="button" role="menuitem" data-tab="chat" aria-current="page"><svg class="ic"><use href="#sf-message"/></svg><span>Chat</span><svg class="ic ck"><use href="#sf-checkmark"/></svg></button>
-        <hr>
-        <button type="button" role="menuitem" data-tab="projects"><svg class="ic"><use href="#sf-square-stack"/></svg><span>Projekte</span><svg class="ic ck"><use href="#sf-checkmark"/></svg></button>
-        <button type="button" role="menuitem" data-tab="skills"><svg class="ic"><use href="#sf-puzzlepiece-extension"/></svg><span>Skills</span><svg class="ic ck"><use href="#sf-checkmark"/></svg></button>
-        <button type="button" role="menuitem" data-tab="artifacts"><svg class="ic"><use href="#sf-square-on-square"/></svg><span>Artefakte</span><svg class="ic ck"><use href="#sf-checkmark"/></svg></button>
-      </div>
-      <button type="button" class="orb" id="orb" aria-label="Bereiche" aria-haspopup="menu" aria-expanded="false"><svg class="ic g"><use href="#sf-square-grid-2x2"/></svg><svg class="ic x"><use href="#sf-xmark"/></svg></button>
-    </nav>
     <div class="hp">
     <button id="moreBtn" aria-label="Mehr" hidden><svg class="ic"><use href="#sf-ellipsis"/></svg></button>
   </div>
@@ -704,9 +703,9 @@ img,svg{-webkit-user-drag:none}
     </div>
   </main>
 
-  <h1 class="vtitle" id="vTitle"></h1>
-  <button type="button" class="circle vadd" id="vAdd" aria-label="Neu" hidden><svg class="ic"><use href="#sf-plus"/></svg></button>
-  <section class="view" id="view" aria-labelledby="vTitle" hidden><div id="vBody"></div></section>
+  <p class="vmini" id="vMini" aria-hidden="true"></p>
+  <section class="view" id="view" aria-labelledby="vTitle" hidden><h1 class="vtitle" id="vTitle"></h1><div id="vBody"></div></section>
+  <button type="button" class="vadd" id="vAdd" hidden><svg class="ic"><use href="#sf-plus"/></svg><span id="vAddTxt">Neu</span></button>
 
   <form class="composer" id="form">
     <button type="button" class="jump" id="jump" aria-label="Nach unten" inert><svg class="ic"><use href="#sf-arrow-down"/></svg></button>
@@ -730,7 +729,13 @@ img,svg{-webkit-user-drag:none}
     <input type="file" id="camIn" accept="image/*" capture="environment" hidden>
   </form>
 
-  <div class="tscrim" id="tscrim"></div>
+  <nav class="tabbar" id="tabs" aria-label="Bereiche">
+    <i class="tpill" aria-hidden="true"></i>
+    <button type="button" data-tab="chat" aria-label="Chat" aria-current="page"><svg class="ic"><use href="#sf-message"/></svg></button>
+    <button type="button" data-tab="projects" aria-label="Projekte"><svg class="ic"><use href="#sf-square-stack"/></svg></button>
+    <button type="button" data-tab="skills" aria-label="Skills"><svg class="ic"><use href="#sf-puzzlepiece-extension"/></svg></button>
+    <button type="button" data-tab="artifacts" aria-label="Artefakte"><svg class="ic"><use href="#sf-square-on-square"/></svg></button>
+  </nav>
 </div>
 
 <div class="scrim" id="scrim"></div>
