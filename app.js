@@ -1038,7 +1038,7 @@ function markHas() {
   const has = !!input.value.trim() || busy || ctx().files.length > 0;
   box.classList.toggle("has", has);
   const rec = box.classList.contains("rec");
-  $("send").inert = !has || rec;
+  $("send").inert = rec && box.classList.contains("sending");
 }
 function markSend() {
   markHas();
@@ -1126,7 +1126,8 @@ $("form").addEventListener("submit", (e) => onSubmit(e));
 async function onSubmit(e, item = null) {
   e?.preventDefault();
   if (!item) {
-    if (dictation.recording()) { dictation.finish(true); return; }   /* der Pfeil beendet die Aufnahme und sendet das Abgeschriebene */
+    if (dictation.recording()) { dictation.finish(true); return; }
+    if (!busy && !input.value.trim() && !ctx().files.length) { dictation.start(); return; }   /* leerer Kreis mit Wellen-Symbol: diktieren */   /* der Pfeil beendet die Aufnahme und sendet das Abgeschriebene */
     if (busy) {
       const t = input.value.trim();
       if (t) enqueue(t);
