@@ -9,7 +9,7 @@ export const MODELS = {
   sonnet: { name: "Claude Sonnet 5.5", slug: "anthropic/claude-sonnet-5.5", short: "Sonnet", use: "Starke Allrounder-Antworten und Code", ver: "5.5", inUsd: 2, est: [2, 10], noTemp: true },
 };
 /* Im Modellmenü sichtbar sind nur diese vier; die übrigen stehen unter „Weitere Modelle“. */
-export const SHOWN = ["sonnet", "haiku", "ds", "max"];
+export const SHOWN = ["ds", "sonnet", "max", "kimi"];
 /* Aufwand = wie lange das Modell nachdenkt (reasoning.effort bei OpenRouter). "off" = nicht nachdenken. */
 export const EFFORTS = [{ key: "off", label: "Aus" }, { key: "low", label: "Niedrig" }, { key: "medium", label: "Mittel" }, { key: "high", label: "Hoch" }];
 export const RECOMMENDED = (key) => (MODELS[key]?.always ? "low" : "medium");
