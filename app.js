@@ -114,6 +114,12 @@ function warn(text) { add("error", esc(text)); toBottom(true); }
 /* Inkognito-Chats (temp) werden nie gespeichert */
 const persist = (...list) => { list = list.filter((c) => c && !c.temp); return list.length ? ready.then(() => vault.save(list, chats)).catch(() => warn(SAVE_FAILED)) : Promise.resolve(); };
 const isTemp = () => (cur ? !!cur.temp : temp);
+/* Begrüßung im leeren Chat, nach Tageszeit */
+function greet() {
+  const h = new Date().getHours(), t = h < 5 ? "Noch wach" : h < 11 ? "Guten Morgen" : h < 17 ? "Hallo" : h < 22 ? "Guten Abend" : "Gute Nacht";
+  const el = $("hello"); if (el) el.textContent = `${t}, Ehsan`;
+}
+greet();
 function markTemp() {
   const on = isTemp(), pill = $("incog");
   document.body.classList.toggle("temp", on); document.documentElement.classList.toggle("temp", on);
@@ -124,7 +130,7 @@ function markTemp() {
   $("ghostBtn").hidden = !!cur;             /* der Geist gehört zum leeren Chat */
   $("ghostBtn").setAttribute("aria-label", on ? "Inkognito beenden" : "Inkognito-Chat starten");
   if (!cur) setMenu(false);
-  markThink();
+  markThink(); greet();
 }
 /* Wer einen Inkognito-Chat verlässt, nimmt seine Dateien mit: sie bleiben nur liegen, wenn sie sonst noch gebraucht werden */
 function leave(prev) {
@@ -463,7 +469,7 @@ const effortKey = () => (think ? effort : MODELS[choice]?.always ? "low" : "off"
 const effortLabel = () => EFFORTS.find((e) => e.key === effortKey())?.label || "Aus";
 function markChoice() {
   const m = MODELS[choice];
-  if (m) { $("modelSub").textContent = `${m.short} · ${effortLabel()}`; $("chipName").textContent = m.short; $("chipVer").textContent = m.ver || ""; $("modelChip").setAttribute("aria-label", `${m.short}${m.ver ? " " + m.ver : ""}, Modell wechseln`); }
+  if (m) { $("modelSub").textContent = `${m.short} · ${effortLabel()}`; $("chipName").textContent = m.short; $("chipVer").textContent = m.ver || ""; $("chipEff").textContent = effortLabel(); $("modelChip").setAttribute("aria-label", `${m.short}${m.ver ? " " + m.ver : ""}, Aufwand ${effortLabel()}, Modell wechseln`); }
 }
 function setModel(key) { choice = key; store.set("aql.model", choice); markChoice(); coach?.render(); }
 function setEffort(k) {
@@ -483,7 +489,7 @@ function modelPage() {
   aufwand.insertAdjacentHTML("beforeend", icon("chevron-right", "go"));
   const weitere = row({ title: "Weitere Modelle", sub: MODELS[choice]?.extra ? `Aktiv: ${MODELS[choice].short}` : undefined, chevron: true, onClick: morePage });
   openPage("Modellauswahl", [
-    group(...main.map((k) => row({ title: MODELS[k].name, sub: cost(k), check: true, pressed: k === choice, onClick: () => choose(k) }))),
+    group(...main.map((k) => row({ title: MODELS[k].name, sub: MODELS[k].use ? `${MODELS[k].use} · ${cost(k)}` : cost(k), check: true, pressed: k === choice, onClick: () => choose(k) }))),
     group(aufwand), group(weitere),
   ]);
 }
