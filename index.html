@@ -7,13 +7,13 @@
 <meta name="theme-color" content="#191919">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<!-- Nicht black-translucent: iOS 26 macht die Home-Bildschirm-App sonst zu kurz (untere Leiste sitzt zu hoch). Wirkt erst nach neuem Hinzufügen. Die Statusleiste bleibt #191919, im Inkognito-Modus läuft der obere Verlauf (.fade) von dieser Farbe ins Dunkle. -->
+<!-- Nicht black-translucent: iOS 26 macht die Home-Bildschirm-App sonst zu kurz (untere Leiste sitzt zu hoch). Wirkt erst nach neuem Hinzufügen. Die Statusleiste bleibt #191919. -->
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Yún">
 <title>Yún</title>
 <link rel="icon" href="icon.svg?v=101" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=102">
-<meta name="aql-build" content="141">
+<meta name="aql-build" content="142">
 <meta name="aql-version" content="5.9.1">
 <link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1206x2622.png">
 <link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1320x2868.png">
@@ -172,8 +172,6 @@ body.drawer-open .main::after{opacity:1;pointer-events:auto}
 .incog[data-x] .x{display:block}
 .incog:not([data-x]){pointer-events:none}
 body.temp[data-tab="chat"] .incog{display:flex}
-html.temp .fade{background:linear-gradient(#191919 env(safe-area-inset-top,0px),rgb(14 14 14 / .85) calc(env(safe-area-inset-top,0px) + 1.75rem),rgb(14 14 14 / 0))}
-html.temp{--page:#0e0e0e;--page-rgb:14 14 14;--drawer:#0e0e0e;--card:#181817}
 body.temp .empty svg{opacity:0}
 .temp-note{display:none}
 body.temp .temp-note{display:block}
@@ -681,9 +679,9 @@ body.temp:not(.flying) #ghostBtn .x{opacity:1}
 body.temp .empty .hello{opacity:0}
 .empty .tghost{position:absolute;left:50%;top:1.24375rem;width:2.0125rem;height:2.0125rem;margin:0 0 0 -1.00625rem;color:var(--bar-white);opacity:0}
 .empty .temp-note{position:absolute;left:0;right:0;display:block;opacity:0;visibility:hidden;transition:opacity 75ms linear 17ms,visibility 0s 100ms}
-.empty b.temp-note{top:4.375rem;font:600 1.0625rem/1.3 var(--sans);letter-spacing:0}
-.empty span.temp-note{top:6.125rem;margin:0 auto;font-size:.9375rem;line-height:1.35}
-body.temp .empty{height:9.9rem}
+.empty b.temp-note{top:4.54rem;font:600 1.0625rem/1.3 var(--sans);letter-spacing:0;color:#eee}
+.empty span.temp-note{top:6.2rem;left:50%;right:auto;width:20.5rem;max-width:none;margin:0 0 0 -10.25rem;font-size:1rem;line-height:1.2;color:#eee}
+body.temp .empty{height:11.04rem}
 body.temp .empty .logo{opacity:0;transition:opacity 100ms linear}
 body.temp .empty .tghost{opacity:1}
 body.flying .empty .tghost{visibility:hidden}

@@ -127,7 +127,7 @@ function markTemp() {
   document.body.classList.toggle("temp", on); document.documentElement.classList.toggle("temp", on);
   if (cur) delete pill.dataset.x; else pill.dataset.x = "1";   /* nach der ersten Nachricht ist der Zustand fest: nur vor der ersten kann ein Tipp ihn beenden */
   pill.setAttribute("aria-label", cur ? "Inkognito-Chat" : "Inkognito beenden");
-  document.querySelector('meta[name="theme-color"]').content = on ? "#0e0e0e" : "#191919";   /* Statusleiste passt zum Schleier */
+  document.querySelector('meta[name="theme-color"]').content = "#191919";   /* Inkognito hat denselben Hintergrund wie sonst, so bleibt auch die Statusleiste passend */
   $("moreBtn").hidden = !cur;               /* das Menü wirkt nur auf einen bestehenden Chat */
   $("ghostBtn").hidden = !!cur;             /* der Geist gehört zum leeren Chat */
   $("ghostBtn").setAttribute("aria-label", on ? "Inkognito beenden" : "Inkognito-Chat starten");
