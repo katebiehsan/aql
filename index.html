@@ -13,7 +13,7 @@
 <title>Yún</title>
 <link rel="icon" href="icon.svg?v=101" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=102">
-<meta name="aql-build" content="157">
+<meta name="aql-build" content="158">
 <meta name="aql-version" content="5.9.1">
 <link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1206x2622.png">
 <link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1320x2868.png">
@@ -778,13 +778,17 @@ body.temp .empty .temp-note{opacity:1;visibility:visible;transition:opacity 280m
 @media (prefers-reduced-motion:reduce){#form .box.rec.sending .mic::after{animation:none}}
 /* Senden-Kreis wie in Claude immer da: leer = Wellen-Symbol (startet das Diktat, der Pfeil sendet dann), sonst Pfeil */
 #form .box .crow>.send{width:2.25rem;margin-left:0;opacity:1;pointer-events:auto}
-.send .ic.wave{width:1.375rem;height:1.375rem;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
+.send .ic.wave{width:1.25rem;height:1.375rem;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
 #form .box.has .send .ic.wave,#form .box.rec .send .ic.wave{opacity:0;transform:scale(.25);filter:blur(4px)}
 #form .box:not(.has):not(.rec) .send .ic.up{opacity:0;transform:scale(.25);filter:blur(4px)}
 #form .box.rec:not(.sending) .crow>.send{animation:arrIn 300ms var(--ease-out) both}
 @keyframes arrIn{from{filter:brightness(.45)}to{filter:none}}
 @keyframes chipOut{from{opacity:1}to{opacity:0}}
 @media (prefers-reduced-motion:reduce){#form .box.rec .crow>.send,#form .box.rec .crow>.mchip{animation:none}}
+/* leer: nur der weiße Kreis mit Mikrofon; mit Text oder Aufnahme: dunkler Mikrofon-/Stopp-Kreis plus weißer Pfeil */
+#form #act{transition:opacity 160ms ease;--x:0}
+#form .crow>.mic{transition:width 200ms var(--ease-out),opacity 160ms ease,transform 160ms var(--ease-out)}
+#form .box:not(.has):not(.rec) #act{width:0!important;min-width:0!important;margin:0!important;opacity:0!important;pointer-events:none;overflow:hidden}
 </style>
 </head>
 <body data-tab="chat">
@@ -900,7 +904,7 @@ body.temp .empty .temp-note{opacity:1;visibility:visible;transition:opacity 280m
       <canvas id="wave" class="wavebar" aria-hidden="true"></canvas><span class="wavetxt" id="waveTxt" aria-live="polite">Wird transkribiert …</span><textarea id="input" rows="1" placeholder="Frage stellen" enterkeyhint="send"></textarea>
       <button type="button" class="mchip" id="modelChip" aria-label="Modellauswahl"><span id="chipName">DeepSeek</span><span class="ver" id="chipVer"></span><span class="ver" id="chipEff"></span></button>
       <div class="act" id="act"><button type="button" class="mic" id="micBtn" aria-label="Diktieren" aria-pressed="false"><svg class="ic mic-ln" viewBox="-10 -11 20 22" aria-hidden="true"><rect x="-4.1" y="-9.25" width="8.2" height="11.5" rx="4.1"/><path d="M-8.1 -1.1A8.1 8.1 0 0 0 8.1 -1.1M0 7V9.5"/></svg><svg class="ic mic-stop" aria-hidden="true"><use href="#sf-stop-fill"/></svg></button></div>
-      <button class="send" id="send" type="submit" aria-label="Senden"><svg class="ic wave" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5v3M8 8v8M12 5v14M16 8v8M20 10.5v3"/></svg><svg class="ic up"><use href="#sf-arrow-up"/></svg><svg class="ic stop"><use href="#sf-stop-fill"/></svg></button>
+      <button class="send" id="send" type="submit" aria-label="Senden"><svg class="ic wave" viewBox="-10 -11 20 22" aria-hidden="true"><rect x="-4.1" y="-9.25" width="8.2" height="11.5" rx="4.1"/><path d="M-8.1 -1.1A8.1 8.1 0 0 0 8.1 -1.1M0 7V9.5"/></svg><svg class="ic up"><use href="#sf-arrow-up"/></svg><svg class="ic stop"><use href="#sf-stop-fill"/></svg></button>
       </div>
     </div>
     </div>
