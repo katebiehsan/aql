@@ -12,8 +12,8 @@
 <title>Sī</title>
 <link rel="icon" href="icon.svg?v=101" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=101">
-<meta name="aql-build" content="127">
-<meta name="aql-version" content="5.1">
+<meta name="aql-build" content="128">
+<meta name="aql-version" content="5.2">
 <link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1206x2622.png">
 <link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1320x2868.png">
 <link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1179x2556.png">
@@ -657,22 +657,31 @@ body.temp .empty .temp-note{opacity:1;visibility:visible;transition:opacity 200m
 .flyg{position:fixed;z-index:30;pointer-events:none;transform-origin:0 0;color:var(--ink)}
 .flyg svg{display:block;width:100%;height:100%;fill:currentColor;--ic-b:0}
 
-/* Tab-Symbole wie im Video: Pille blendet über und wächst mit kleinem Überschwingen, das gefüllte Symbol hat pro Tab seine eigene Bewegung */
+/* Tab-Symbole wie im Video selbst gezeichnet: jedes aus Einzelteilen, die sich beim Antippen bewegen (Pille blendet über und wächst mit kleinem Überschwingen) */
 .tabbar button::before{transition:opacity 90ms ease,transform 90ms ease}
 .tabbar button[aria-current]::before{transition:opacity 80ms ease,transform 380ms cubic-bezier(.3,1.4,.5,1)}
 .tabbar button::before{transform:scale(.8)}
-.tabbar .ic{transition:opacity 80ms ease,transform 160ms var(--ease-out)}
-.tabbar [aria-current] .f{transition-delay:0s}
-@keyframes tab-pop{0%{transform:scale(.8)}45%{transform:scale(1.14)}75%{transform:scale(.97)}100%{transform:none}}
-@keyframes tab-tilt{0%{transform:scale(.82) rotate(-14deg)}45%{transform:scale(1.14) rotate(5deg)}75%{transform:scale(.98) rotate(-2deg)}100%{transform:none}}
-@keyframes tab-hop{0%{transform:translateY(0) scale(.88)}30%{transform:translateY(3px) scale(1.06)}65%{transform:translateY(-2px) scale(1)}100%{transform:none}}
-@keyframes tab-fan{0%{transform:scale(.84) rotate(0)}40%{transform:scale(1.14) rotate(10deg)}75%{transform:scale(1) rotate(-3deg)}100%{transform:none}}
-.tabbar.go [aria-current] .f{animation:tab-pop 400ms var(--ease-out) both}
-.tabbar.go [data-tab="chat"][aria-current] .f{animation-name:tab-tilt}
-.tabbar.go [data-tab="projects"][aria-current] .f{animation-name:tab-hop}
-.tabbar.go [data-tab="skills"][aria-current] .f{animation-name:tab-tilt}
-.tabbar.go [data-tab="artifacts"][aria-current] .f{animation-name:tab-fan}
-@media (prefers-reduced-motion:reduce){.tabbar.go [aria-current] .f{animation:none}}
+.tabbar .ti{position:relative;grid-area:1/1;width:1.625rem;height:1.625rem;overflow:visible;transition:transform 160ms var(--ease-out)}
+.tabbar button:active .ti{transform:scale(.88)}
+.ti *{transform-box:fill-box;transform-origin:center;transition:fill 90ms ease,fill-opacity 90ms ease,stroke-opacity 90ms ease,stroke 90ms ease,transform 460ms cubic-bezier(.3,1.5,.5,1)}
+.ti .p{fill:currentColor;fill-opacity:0;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;paint-order:stroke}
+.ti .l{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.ti .c{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
+
+.ti .small,.ti .front{fill:var(--page);fill-opacity:1}
+[aria-current] .ti .small,[aria-current] .ti .front{fill:currentColor}
+[aria-current] .ti .p{fill-opacity:1;stroke:var(--bar-sel);stroke-width:2.4}
+[aria-current] .ti .sq{stroke-width:0}
+[aria-current] .ti .c{stroke:var(--bar-sel)}
+[aria-current] .ti .big,[aria-current] .ti .body{stroke-width:0}
+[aria-current] .ti .back{transform:translate(.5px,-.3px) rotate(10deg)}
+[aria-current] .ti .front{transform:translate(-.4px,.4px) rotate(-8deg)}
+[aria-current] .ti .lid1{transform:translateY(2.3px)}
+[aria-current] .ti .lid2{transform:translateY(1.1px)}
+[aria-current] .ti .big{transform:translate(-.8px,-.7px) rotate(-5deg)}
+[aria-current] .ti .small{transform:translate(.9px,.9px) rotate(5deg)}
+[aria-current] .ti .slash{transform:rotate(10deg) scale(1.08)}
+@media (prefers-reduced-motion:reduce){.ti *{transition:fill-opacity 90ms ease,stroke-opacity 90ms ease}[aria-current] .ti *{transform:none}}
 </style>
 </head>
 <body data-tab="chat">
@@ -797,10 +806,10 @@ body.temp .empty .temp-note{opacity:1;visibility:visible;transition:opacity 200m
   </form>
 
   <nav class="tabbar" id="tabs" aria-label="Bereiche">
-    <button type="button" data-tab="chat" aria-label="Chat" aria-current="page"><svg class="ic o"><use href="#sf-bubble-left-and-bubble-right"/></svg><svg class="ic f"><use href="#sf-bubble-left-and-bubble-right-fill"/></svg></button>
-    <button type="button" data-tab="projects" aria-label="Projekte"><svg class="ic o"><use href="#sf-square-stack"/></svg><svg class="ic f"><use href="#sf-square-stack-fill"/></svg></button>
-    <button type="button" data-tab="skills" aria-label="Skills"><svg class="ic o"><use href="#sf-puzzlepiece-extension"/></svg><svg class="ic f"><use href="#sf-puzzlepiece-extension-fill"/></svg></button>
-    <button type="button" data-tab="artifacts" aria-label="Artefakte"><svg class="ic o"><use href="#sf-square-on-square"/></svg><svg class="ic f"><use href="#sf-square-filled-on-square"/></svg></button>
+    <button type="button" data-tab="chat" aria-label="Chat" aria-current="page"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path class="p big" d="M10 3.3A6.7 6.7 0 0 1 16.7 10 6.7 6.7 0 0 1 10 16.7c-1.1 0-2.1-.2-3-.7l-3.2 1 1-3.1A6.7 6.7 0 0 1 3.3 10 6.7 6.7 0 0 1 10 3.3z"/><path class="p small" d="M16 11.4a4.6 4.6 0 0 1 4.6 4.6c0 1.1-.3 2-.8 2.8l.6 2.2-2.4-.6c-.6.2-1.3.2-2 .2a4.6 4.6 0 0 1 0-9.2z"/></svg></button>
+    <button type="button" data-tab="projects" aria-label="Projekte"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path class="l lid1" d="M8.6 3.2h6.8"/><path class="l lid2" d="M6.4 7h11.2"/><path class="p body" d="M5.4 10.6h13.2l-1.2 8.1c-.2 1.4-1.3 2.4-2.7 2.4H9.3c-1.4 0-2.5-1-2.7-2.4z"/></svg></button>
+    <button type="button" data-tab="skills" aria-label="Skills"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect class="p sq" x="3.4" y="3.4" width="17.2" height="17.2" rx="4.8"/><path class="c slash" d="M14 7.6l-4 8.8"/></svg></button>
+    <button type="button" data-tab="artifacts" aria-label="Artefakte"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect class="p back" x="10.6" y="3" width="9.6" height="13.2" rx="2.6"/><rect class="p front" x="3.8" y="7.6" width="10.8" height="13.6" rx="2.8"/></svg></button>
   </nav>
 </div>
 
