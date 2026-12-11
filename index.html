@@ -13,7 +13,7 @@
 <title>Sī</title>
 <link rel="icon" href="icon.svg?v=101" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=101">
-<meta name="aql-build" content="134">
+<meta name="aql-build" content="135">
 <meta name="aql-version" content="5.8">
 <link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1206x2622.png">
 <link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1320x2868.png">
@@ -70,7 +70,7 @@
   --ease-out:cubic-bezier(0.23,1,0.32,1);
   --dw:min(79.6vw,20rem);
   --top:max(env(safe-area-inset-top,0px),.5rem);
-  --nav:max(.5rem,calc(env(safe-area-inset-bottom,0px) - .75rem)); /* untere Leiste: wie in Claude knapp über dem Home-Balken */
+  --nav:1rem; /* untere Leiste knapp über dem Home-Balken; fest statt env(), weil iOS-Standalone dort einen viel größeren Wert meldet */
   --pad:max(1rem,calc((100% - 48rem)/2));
   --serif:-apple-system,system-ui,sans-serif;   /* alles SF Pro, auch Antworten und Titel */
   --sans:-apple-system,system-ui,sans-serif;
@@ -137,7 +137,7 @@ button,[role="button"]{user-select:none;-webkit-user-select:none;font:inherit;co
 .d-new:active{transform:scale(.97)}
 
 /* Hauptfläche */
-.main{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--page);transition:transform 250ms var(--ease-out),border-radius 250ms var(--ease-out),box-shadow 250ms var(--ease-out);overflow:hidden}
+.main{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--page);transition:transform 250ms var(--ease-out),border-radius 250ms var(--ease-out),box-shadow 250ms var(--ease-out);overflow:hidden}
 .main::after{content:"";position:absolute;inset:0;z-index:20;background:rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity 250ms var(--ease-out)}
 body.drawer-open .main{transform:translateX(var(--dw));border-radius:3.5rem 0 0 3.5rem;box-shadow:0 0 0 .5px rgba(255,255,255,.17)}
 body.drawer-open{background:var(--drawer)}
