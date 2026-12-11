@@ -25,6 +25,7 @@ import { formTool } from "./forms.js";
 import { createChatMenu } from "./chatmenu.js";
 import { isImage, photoToJpeg } from "./photo.js";
 import { imageTool, imageCard } from "./imagegen.js";
+import { firecrawlTools, fcKey, fcSet, fcValid } from "./firecrawl.js";
 const API = "https://openrouter.ai/api/v1/chat/completions";
 /* Steht vor Nachrichten, die der Nutzer schrieb, während Yún noch antwortete (nur für das Modell, nicht im Chat sichtbar) */
 const QUEUE_NOTE = "[Hinweis: Das hat der Nutzer geschrieben, während du noch geantwortet hast. Mehrere Absätze sind getrennte Nachrichten in der Reihenfolge, in der er sie schrieb. Sie gehören zusammen oder korrigieren sich; bei Widerspruch gilt die spätere. Prüfe deine letzte Antwort darauf und korrigiere sie, wenn nötig.]";
@@ -425,7 +426,7 @@ function keyState() {
   $("keyState").textContent = k ? `Gespeichert (endet auf ${k.slice(-4)}). Bleibt nur auf diesem Gerät.` : "Noch kein Schlüssel. Er bleibt nur auf diesem Gerät.";
   $("keyDel").disabled = !k;
 }
-function setSheet(on) { if (on) { setFileSheet(false); closePage(); sheet.scrollTop = 0; } document.body.classList.toggle("sheet-open", on); if (on) { setDrawer(false); keyState(); bkState(); creditState(); counts(); } }
+function setSheet(on) { if (on) { setFileSheet(false); closePage(); sheet.scrollTop = 0; } document.body.classList.toggle("sheet-open", on); if (on) { setDrawer(false); keyState(); fcState(); bkState(); creditState(); counts(); } }
 /* Anzahl rechts in den Zeilen, wie in den Einstellungen der Claude-App */
 function counts() {
   const n = (id, k) => { $(id).textContent = k ? String(k) : ""; };
@@ -594,6 +595,19 @@ $("keyForm").addEventListener("submit", (e) => {
   input.focus();
 });
 $("keyDel").addEventListener("click", () => { store.del("aql.key"); keyState(); creditState(); });
+function fcState() {
+  const k = fcKey();
+  $("fcState").textContent = k ? `Aktiv (endet auf ${k.slice(-4)}). Modelle können Seiten lesen und recherchieren. Bleibt nur auf diesem Gerät.` : "Damit können Modelle Webseiten lesen und recherchieren. Die Seiten gehen dann an Firecrawl.";
+  $("fcDel").disabled = !k;
+}
+$("fcForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const v = $("fcIn").value.trim();
+  if (!v) return;
+  if (!fcValid(v)) { $("fcState").textContent = "Das sieht nicht wie ein Firecrawl-Schlüssel aus (fc-…)."; return; }
+  fcSet(v); $("fcIn").value = ""; fcState();
+});
+$("fcDel").addEventListener("click", () => { fcSet(""); fcState(); });
 markChoice();
 function markThink() {
   $("webBtn").setAttribute("aria-checked", String(web));
@@ -1161,11 +1175,16 @@ async function onSubmit(e, item = null) {
       if (here.skill) (here.loaded ||= []).push(s.id); else here.skill = s.id;
       loadedNow.push(s.name); coach.render();
     });
+    /* Bilder, die in ein PDF dürfen: früher erzeugte, hochgeladene Fotos, in diesem Zug erzeugte */
+    const bytesUrl = (d) => { let s = ""; for (let i = 0; i < d.length; i += 8192) s += String.fromCharCode(...d.subarray(i, i + 8192)); return `data:image/jpeg;base64,${btoa(s)}`; };
+    const earlier = [...here.messages.flatMap((m) => m.images || []).map((im) => ({ title: im.title, url: async () => im.url })),
+      ...used.filter((r) => r.kind === "foto" && r.docs[0]?.data).map((r) => ({ title: r.name, url: async () => bytesUrl(r.docs[0].data) }))];
+    const pool = () => [...earlier, ...images.map((im) => ({ title: im.title, url: async () => im.url }))];
     const system = [SYSTEM, cfg.web || active.length ? `Heute ist der ${new Date().toLocaleDateString("de-DE")}.` : "", incog || here.noMem ? "" : memory.prompt({ project: projects.memApi(here.project) }),
       ...active.map((s) => `Aktiver Skill „${s.name}“. Seine Anleitung gilt in diesem Chat und geht der allgemeinen Kürze vor:\n\n${s.body}`),
-      project?.prompt, onDemand.prompt, widgetsOn() ? WIDGET_PROMPT : "", material, past.note].filter(Boolean).join("\n\n");
+      project?.prompt, onDemand.prompt, widgetsOn() ? WIDGET_PROMPT : "", earlier.length ? `Bilder in diesem Chat (für pdf_erstellen mit ![Beschriftung](bild:N) einbaubar): ${earlier.map((x, i) => `${i + 1} = ${x.title}`).join("; ")}.` : "", material, past.note].filter(Boolean).join("\n\n");
     coach.touch();
-    const tools = [...onDemand.tools, ...(project?.tools || []), ...widgetTool(), pdfTool((p) => pdfs.push(p)), formTool((p) => pdfs.push(p)), imageTool((im) => images.push(im), (c) => { totals.cost = (totals.cost || 0) + c; }, job.abort.signal), ...(incog || here.noMem ? [] : memory.tools((m) => memos.push(m), proposed(), { project: projects.memApi(here.project) })),
+    const tools = [...onDemand.tools, ...(project?.tools || []), ...widgetTool(), pdfTool((p) => pdfs.push(p), pool), formTool((p) => pdfs.push(p)), imageTool((im) => { images.push(im); return earlier.length + images.length; }, (c) => { totals.cost = (totals.cost || 0) + c; }, job.abort.signal), ...firecrawlTools(job.abort.signal), ...(incog || here.noMem ? [] : memory.tools((m) => memos.push(m), proposed(), { project: projects.memApi(here.project) })),
       ...(incog ? [] : searchTool({ chats: () => chats, current: () => here }, () => { searched = true; }))];
     await converse({ ask, tools, totals, signal: job.abort.signal,
       onRound: () => { if (out) out += "\n\n"; if (reas) reas += "\n\n"; run.set("Denkt nach"); },

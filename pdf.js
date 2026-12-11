@@ -61,14 +61,19 @@ function svgNode(src) {
 }
 
 /* Markdown → pdfmake-Inhalt. Unterstützt Überschriften, Absätze, Listen, Tabellen, Zitate, Code, Trennlinien. */
-function toContent(md) {
+function toContent(md, imgs = {}) {
   const lines = clean(md).replace(/\r/g, "").split("\n"), out = [];
-  const special = (l) => /^\s*(#{1,6}\s|```|>|[-*+]\s|\d+[.)]\s|\||(-{3,}|\*{3,}|_{3,})\s*$)/.test(l);
+  const special = (l) => /^\s*(#{1,6}\s|```|>|[-*+]\s|\d+[.)]\s|\||!\[[^\]]*\]\(bild:\d+\)|(-{3,}|\*{3,}|_{3,})\s*$)/.test(l);
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     if (!line.trim()) continue;
     let m;
-    if (/^\s*```/.test(line)) {
+    if ((m = line.match(/^\s*!\[([^\]]*)\]\(bild:(\d+)\)\s*$/))) {
+      if (imgs[m[2]]) {
+        out.push({ image: `bild${m[2]}`, fit: [481, 420], alignment: "center", margin: [0, 6, 0, m[1].trim() ? 3 : 12], ...(m[1].trim() ? { keepWithNext: true } : {}) });
+        if (m[1].trim()) out.push({ text: runs(m[1].trim(), { fontSize: 9, color: GREY }), alignment: "center", margin: [0, 0, 0, 12] });
+      }
+    } else if (/^\s*```/.test(line)) {
       const lang = line.replace(/^\s*```\s*/, "").trim().toLowerCase(), code = [];
       for (i++; i < lines.length && !/^\s*```/.test(lines[i]); i++) code.push(lines[i]);
       const svg = lang === "svg" || /^\s*<svg[\s>]/.test(code[0] || "") ? svgNode(code.join("\n")) : null;
@@ -114,9 +119,9 @@ const today = () => new Date().toLocaleDateString("de-DE", { day: "2-digit", mon
 const pdfName = (title) => `${String(title).normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "Yún"}.pdf`;
 
 /* A4, 20 mm Rand, Inter 11 pt, Kopfzeile ab Seite 2, Fußzeile mit Datum und Seitenzahl */
-async function buildPdf(title, text) {
+async function buildPdf(title, text, imgs = {}) {
   const pdfMake = await load();
-  let body = toContent(text);
+  let body = toContent(text, imgs);
   const first = body[0]?.headlineLevel && body[0].text?.map?.((r) => r.text).join("").trim().toLowerCase();
   if (first && first === String(title).trim().toLowerCase()) body = body.slice(1);
   const doc = {
@@ -125,6 +130,7 @@ async function buildPdf(title, text) {
     defaultStyle: { font: "Inter", fontSize: 11, lineHeight: 1.4, color: INK },
     header: (page) => (page === 1 ? null : { text: title, fontSize: 8, color: GREY, margin: [MARGIN, 28, MARGIN, 0], noWrap: true }),
     footer: (page, pages) => ({ columns: [{ text: `Stand: ${today()}` }, { text: `Seite ${page} von ${pages}`, alignment: "right" }], fontSize: 8, color: HINT, margin: [MARGIN, 24, MARGIN, 0] }),
+    images: Object.fromEntries(Object.entries(imgs).map(([n, u]) => [`bild${n}`, u])),
     content: [{ text: title, fontSize: 22, bold: true, lineHeight: 1.15, margin: [0, 0, 0, 4] }, { text: today(), fontSize: 10, color: GREY, margin: [0, 0, 0, 16] }, ...body],
   };
   return new Promise((ok, fail) => { try { pdfMake.createPdf(doc, null, fonts()).getBlob(ok); } catch (e) { fail(e); } });
@@ -151,7 +157,7 @@ export function pdfJob(get) {
     if (running) return;
     running = true;
     try {
-      if (!made) { const { title, text, form } = get(); ui.busy(true); made = { blob: form ? await buildForm(form) : await buildPdf(title, text), name: pdfName(title), title }; ui.busy(false); }
+      if (!made) { const { title, text, form, imgs } = get(); ui.busy(true); made = { blob: form ? await buildForm(form) : await buildPdf(title, text, imgs), name: pdfName(title), title }; ui.busy(false); }
       const { showPdf } = await import("./pdfview.js");  /* Vorschau; Teilen und Speichern über den Knopf darin */
       showPdf(made.blob, made.name, made.title); ui.ready(false);
     } catch (e) { ui.busy(false); ui.error(e?.message || String(e)); }
@@ -160,7 +166,8 @@ export function pdfJob(get) {
 }
 
 /* Werkzeug für das Modell: Es schreibt den Text, Yún macht das PDF. */
-export function pdfTool(onMade) {
+/* pool: () => [{ title, url: async () => Bild als Data-URL }], Nummer = Platz in der Liste + 1 */
+export function pdfTool(onMade, pool = () => []) {
   return {
     quiet: true,
     def: { type: "function", function: {
@@ -168,13 +175,18 @@ export function pdfTool(onMade) {
       description: "Erstellt ein PDF-Dokument für den Nutzer. Nur aufrufen, wenn er ein PDF (oder eine Datei zum Abgeben, Ausdrucken, Weitergeben) haben will. Das PDF erscheint unter deiner Antwort zum Speichern; sag das in einem Satz und wiederhole den Inhalt nicht. Für ausfüllbare Formulare formular_erstellen nehmen.",
       parameters: { type: "object", properties: {
         titel: { type: "string", description: "Titel des Dokuments, kurz" },
-        inhalt: { type: "string", description: "Vollständiger Inhalt in Markdown: # Überschriften, Absätze, Listen, Tabellen mit |, **fett**, `code`. Zeichnungen und Diagramme als ```svg-Block (vollständiges <svg> mit viewBox, nur Formen und Text, keine Bilder). Keine LaTeX-Formeln, keine Emojis, sonst kein HTML." },
+        inhalt: { type: "string", description: "Vollständiger Inhalt in Markdown: # Überschriften, Absätze, Listen, Tabellen mit |, **fett**, `code`. Zeichnungen und Diagramme als ```svg-Block (vollständiges <svg> mit viewBox, nur Formen und Text, keine Bilder). Bilder aus diesem Chat (erzeugte Bilder und hochgeladene Fotos, siehe Liste in den Hinweisen) in einer eigenen Zeile als ![Beschriftung](bild:N), N = Nummer aus der Liste. Keine LaTeX-Formeln, keine Emojis, sonst kein HTML." },
       }, required: ["titel", "inhalt"] },
     } },
-    run: ({ titel, inhalt }) => {
+    run: async ({ titel, inhalt }) => {
       const title = String(titel || "").trim().slice(0, 90), text = String(inhalt || "").trim();
       if (!title || text.length < 20) throw new Error("Titel und Inhalt fehlen.");
-      onMade({ title, text });
+      const imgs = {}, list = pool();
+      for (const n of new Set([...text.matchAll(/\]\(bild:(\d+)\)/g)].map((x) => x[1]))) {
+        if (!list[n - 1]) throw new Error(`Bild ${n} gibt es in diesem Chat nicht. Verfügbar: ${list.length ? `1 bis ${list.length}` : "keine Bilder"}.`);
+        imgs[n] = await list[n - 1].url();
+      }
+      onMade({ title, text, ...(Object.keys(imgs).length ? { imgs } : {}) });
       return `PDF „${title}“ ist erstellt und liegt unter der Antwort bereit.`;
     },
   };

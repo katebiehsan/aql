@@ -66,6 +66,8 @@ export function toolLabel(name) {
     skill_laden: "Lädt einen Skill",
     pdf_erstellen: "Erstellt PDF",
     bild_erstellen: "Erstellt Bild",
+    seite_lesen: "Liest eine Webseite",
+    web_recherche: "Recherchiert im Web",
     formular_erstellen: "Erstellt Formular",
     chats_durchsuchen: "Durchsucht alte Chats",
     merken: "Merkt sich etwas", widget_regeln: "Liest die Widget-Regeln", gedaechtnis_lesen: "Liest im Gedächtnis nach",

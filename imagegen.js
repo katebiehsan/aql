@@ -36,8 +36,8 @@ export function imageTool(onMade, onCost, signal) {
       const src = j.choices?.[0]?.message?.images?.[0]?.image_url?.url;
       if (!src) throw new Error("Das Bildmodell hat kein Bild geliefert, vielleicht wegen der Inhaltsregeln. Anders beschreiben.");
       const { url, w, h } = await shrink(src);
-      onMade({ url, w, h, title: String(titel || "").trim().slice(0, 60) || "Bild", prompt });
-      return "Bild ist erstellt und liegt unter der Antwort.";
+      const n = onMade({ url, w, h, title: String(titel || "").trim().slice(0, 60) || "Bild", prompt });
+      return `Bild ist erstellt und liegt unter der Antwort${n ? ` (Bild ${n}, für ein PDF mit ![Beschriftung](bild:${n}) einbaubar)` : ""}.`;
     },
   };
 }

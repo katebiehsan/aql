@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https://openrouter.ai data: blob:; worker-src 'self' blob:; frame-src 'self' data: blob: about:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https://openrouter.ai https://api.firecrawl.dev data: blob:; worker-src 'self' blob:; frame-src 'self' data: blob: about:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#151515">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -13,8 +13,8 @@
 <title>Yún</title>
 <link rel="icon" href="icon.svg?v=101" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=102">
-<meta name="aql-build" content="137">
-<meta name="aql-version" content="5.9">
+<meta name="aql-build" content="138">
+<meta name="aql-version" content="5.9.1">
 <link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1206x2622.png">
 <link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1320x2868.png">
 <link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1179x2556.png">
@@ -901,6 +901,13 @@ body.temp .empty .temp-note{opacity:1;visibility:visible;transition:opacity 280m
     <button class="opt danger" id="keyDel" type="button"><svg class="ic lead"><use href="#sf-trash"/></svg><span><strong>Von diesem Gerät entfernen</strong></span></button>
   </form>
   <p class="foot" id="keyState">Noch kein Schlüssel.</p>
+  <h2 class="h2k">Firecrawl-Schlüssel (optional)</h2>
+  <form class="seg" id="fcForm">
+    <label class="opt field"><svg class="ic lead"><use href="#sf-key"/></svg><input id="fcIn" type="password" placeholder="fc-…" aria-label="Firecrawl-Schlüssel" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>
+    <button class="opt act" type="submit"><svg class="ic lead"><use href="#sf-plus"/></svg><span><strong>Schlüssel speichern</strong></span></button>
+    <button class="opt danger" id="fcDel" type="button"><svg class="ic lead"><use href="#sf-trash"/></svg><span><strong>Von diesem Gerät entfernen</strong></span></button>
+  </form>
+  <p class="foot" id="fcState">Damit können Modelle Webseiten lesen und recherchieren. Die Seiten gehen dann an Firecrawl.</p>
   <h2 class="h2k">Daten</h2>
   <div class="seg">
     <button class="opt" id="bkSave"><svg class="ic lead"><use href="#sf-square-and-arrow-up"/></svg><span><strong>Backup sichern</strong><small id="bkState">Noch nie gesichert</small></span></button>

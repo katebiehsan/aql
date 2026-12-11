@@ -15,6 +15,10 @@ FAKE = r"""
   window.__calls = [];
   window.__plan = [];           // je Aufruf: {status, chunks:[delta...], finish, gap}
   window.fetch = async (url, opt) => {
+    if (String(url).includes("api.firecrawl.dev")) {
+      window.__fc = (window.__fc || []).concat([[String(url), JSON.parse(opt.body)]]);
+      return new Response(JSON.stringify(String(url).endsWith("/scrape") ? { success: true, data: { markdown: "# Beispielseite\n\nInhalt der Seite." } } : { success: true, data: { web: [{ url: "https://a.de", title: "Treffer A", description: "Kurztext" }] } }), { headers: { "content-type": "application/json" } });
+    }
     if (!String(url).includes("chat/completions")) {
       if (String(url).includes("openrouter")) return new Response('{"data":{}}', { headers: { "content-type": "application/json" } });
       return real(url, opt);
@@ -224,6 +228,46 @@ async def main():
             t.ok(await pg.evaluate("!document.querySelector('.iv')"), "Schließen entfernt sie")
             meta = await pg.evaluate("document.querySelector('.msg.bot:last-of-type .meta')?.innerText || ''")
             t.ok("3,4" in meta or "3.4" in meta, f"Kosten des Bildes stehen im Meta ({meta[-60:]!r})")
+
+            print("PDF mit Bild")
+            await pg.evaluate("document.getElementById('dNew').click()"); await pg.wait_for_timeout(500)
+            await pg.evaluate("p => window.__plan.push(...p)", [
+                {"chunks": [{"tool_calls": [{"index": 0, "id": "b2", "function": {"name": "bild_erstellen", "arguments": json.dumps({"beschreibung": "a red cat on a sofa", "titel": "Rote Katze"})}}]}], "finish": "tool_calls"},
+                {"json": {"choices": [{"message": {"images": [{"type": "image_url", "image_url": {"url": png}}]}}], "usage": {"cost": 0.034}}},
+                {"chunks": words("Hier ist dein Bild.")}])
+            await send(pg, "Mal mir eine rote Katze"); await idle(pg)
+            await pg.wait_for_timeout(2500)
+            await pg.evaluate("p => window.__plan.push(...p)", [
+                {"chunks": [{"tool_calls": [{"index": 0, "id": "p1", "function": {"name": "pdf_erstellen", "arguments": json.dumps({"titel": "Katzenbericht", "inhalt": "# Katzenbericht\n\nDie Katze sitzt auf dem Sofa und schaut aus dem Fenster.\n\n![Die rote Katze](bild:1)\n\nEnde des Berichts."})}}]}], "finish": "tool_calls"},
+                {"chunks": words("Das PDF ist fertig.")}])
+            await send(pg, "Mach daraus ein PDF mit dem Bild"); await idle(pg)
+            sysmsg = await pg.evaluate("window.__calls.slice(-2)[0].messages[0].content")
+            t.ok("1 = Rote Katze" in sysmsg, "Bildliste steht in den Hinweisen")
+            pdfmsg = await pg.evaluate("(()=>{const c=window.__calls.slice(-1)[0].messages;return c[c.length-1].content})()")
+            t.ok("ist erstellt" in pdfmsg, f"PDF-Werkzeug meldet Erfolg ({pdfmsg[:80]!r})")
+            await pg.click(".msg.bot:last-of-type .act-btn"); await pg.wait_for_selector(".pv.on canvas", timeout=15000)
+            await pg.wait_for_timeout(1200)
+            red = await pg.evaluate("(()=>{const c=document.querySelector('.pv-page');const g=c.getContext('2d');const d=g.getImageData(0,0,c.width,c.height).data;let n=0;for(let i=0;i<d.length;i+=4)if(d[i]>170&&d[i+1]<90&&d[i+2]<90)n++;return n})()")
+            t.ok(red > 5000, f"Das Bild steht im PDF (rote Pixel: {red})")
+            await pg.click(".pv-x"); await pg.wait_for_timeout(400)
+
+            print("Firecrawl")
+            await pg.wait_for_timeout(2500)
+            await pg.evaluate("localStorage.setItem('aql.fc','fc-test1234567890abcdef')")
+            await pg.evaluate("p => window.__plan.push(...p)", [
+                {"chunks": [{"tool_calls": [{"index": 0, "id": "w1", "function": {"name": "seite_lesen", "arguments": json.dumps({"url": "https://example.org/artikel"})}}]}], "finish": "tool_calls"},
+                {"chunks": words("Die Seite handelt von einem Beispiel.")}])
+            await send(pg, "Lies https://example.org/artikel"); await idle(pg)
+            names = await pg.evaluate("window.__calls.slice(-2)[0].tools.map(x=>x.function?.name).filter(Boolean)")
+            t.ok("seite_lesen" in names and "web_recherche" in names, f"Werkzeuge mit Schlüssel da ({names})")
+            fc = await pg.evaluate("window.__fc")
+            t.ok(fc and fc[0][0].endswith("/v2/scrape") and fc[0][1]["url"] == "https://example.org/artikel", f"Firecrawl-Aufruf {fc}")
+            tm = await pg.evaluate("(()=>{const c=window.__calls.slice(-1)[0].messages;return c[c.length-1].content})()")
+            t.ok("Inhalt der Seite" in tm and tm.startswith("Quelle:"), f"Ergebnis geht zurück ans Modell ({tm[:50]!r})")
+            await pg.evaluate("localStorage.removeItem('aql.fc'); window.__plan.push({chunks:[{content:'ok'}]})")
+            await send(pg, "Nur eine Frage"); await idle(pg)
+            names = await pg.evaluate("(window.__calls.slice(-1)[0].tools||[]).map(x=>x.function?.name)")
+            t.ok("seite_lesen" not in names, "ohne Schlüssel keine Firecrawl-Werkzeuge")
 
             errs = [x for x in errs if "example.com" not in x]   # gewollt: Widget-Test prüft, dass Netz gesperrt ist
             t.ok(not errs, f"keine Konsolenfehler {errs}")
