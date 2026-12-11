@@ -46,10 +46,15 @@ const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 /* Sobald Text drin ist, wird die Pille zum Feld: Text oben, Knöpfe darunter mit dem Modell als Pille (wie Claude) */
 const fit = () => {
   const b = input.closest(".box"), open = !!input.value || document.body.classList.contains("typing");   /* wie Claude: schon beim Antippen klappt die Pille zweizeilig auf */
-  if (!open) b.classList.remove("tall");
-  input.style.height = "auto";
-  if (open) b.classList.add("tall");
-  input.style.height = "auto"; input.style.height = `${input.scrollHeight}px`;
+  const toggled = open !== b.classList.contains("tall");
+  b.classList.toggle("tall", open);
+  /* wie Claude: die Zeile wächst beim Schreiben weich nach oben statt zu springen (alte Höhe halten, neue messen, dann animieren) */
+  const prev = input.offsetHeight;
+  input.style.transition = "none"; input.style.height = "auto";
+  const h = input.scrollHeight;
+  if (toggled || !prev) { input.style.height = `${h}px`; requestAnimationFrame(() => { input.style.transition = ""; }); return; }
+  input.style.height = `${prev}px`; void input.offsetHeight;
+  input.style.transition = ""; input.style.height = `${h}px`;
 };
 { let was = false; new MutationObserver(() => { const t = document.body.classList.contains("typing"); if (t !== was) { was = t; fit(); } }).observe(document.body, { attributes: true, attributeFilter: ["class"] }); }
 /* Tastatur: iOS verkleinert die Seite nicht, sondern schiebt sie hoch (Geist-Knopf und Logo verschwinden oben, das Feld sitzt weit über der Tastatur).
