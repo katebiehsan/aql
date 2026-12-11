@@ -102,7 +102,7 @@ function cloudSpeak(job, parts) {
   const fetchPart = async (input) => {
     const r = await fetch(TTS_URL, {
       method: "POST", signal: abort.signal,
-      headers: { Authorization: `Bearer ${speech.key()}`, "Content-Type": "application/json", "X-Title": "Si" },
+      headers: { Authorization: `Bearer ${speech.key()}`, "Content-Type": "application/json", "X-Title": "Yun" },
       body: JSON.stringify({ model: TTS_MODEL, voice: TTS_VOICE, input, response_format: "mp3" }),
     });
     if (!r.ok) {
@@ -326,7 +326,7 @@ export function createDictation(app) {
       try {
         r = await fetch(STT_URL, {
           method: "POST", signal: mine.signal,
-          headers: { Authorization: `Bearer ${app.key()}`, "Content-Type": "application/json", "X-Title": "Si" },
+          headers: { Authorization: `Bearer ${app.key()}`, "Content-Type": "application/json", "X-Title": "Yun" },
           body: JSON.stringify({ model: STT_MODEL, input_audio: { data, format }, language: "de" }),
         });
       } catch (e) {
