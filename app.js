@@ -1836,3 +1836,5 @@ $("makeSkill").addEventListener("click", () => {
   skills.fromChat(cur);
 });
 renderList(); renderFiles();
+
+setTimeout(() => document.documentElement.classList.remove("boot"), 2000);
