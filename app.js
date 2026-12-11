@@ -151,31 +151,55 @@ const GH_REV = [[100,602,610,1,0,0,1,0,1],[101,602,618,0.95,0,0,1.28,0,1],[102,6
 /* Kreuz: Plus dreht in 5 Bildern auf 45 Grad und blendet nach der Aufnahme ein */
 const GH_X_ROT = [[26,0],[30,0],[31,10],[32,22],[33,34],[34,43],[35,45],[70,45]];
 const GH_X_OP = [[26,0],[28,0],[29,.12],[30,.2],[31,.31],[32,.42],[33,.56],[34,.7],[35,.74],[36,.78],[37,.81],[38,.84],[39,.86],[40,.88],[41,.9],[42,.92],[43,.93],[44,.95],[45,.97],[46,.98],[47,1],[70,1]];
+/* Der Nachschwung nach der Landung (Bild 46 bis 70) war in der Aufnahme sehr lang und wirkte wie Hängen: auf ein Drittel gestaucht */
+const sq = f => f > 46 ? 46 + (f - 46) * .33 : f, FWD_END = sq(70);
+GH_FWD.forEach(r => { r[0] = sq(r[0]); });
+GH_X_ROT.forEach(v => { v[0] = sq(v[0]); }); GH_X_OP.forEach(v => { v[0] = sq(v[0]); });
+let flight = null;   /* der gerade laufende Flug; ein neuer Tipp bricht ihn ab und fliegt von der aktuellen Stelle weiter */
+function endFlight(f) { f.dead = true; f.anims.forEach(a => a.cancel()); f.kx.forEach(a => a.cancel()); f.fly.remove(); if (flight === f) flight = null; }
 function flyGhost(on) {
   const from = $("ghostBtn").querySelector(".g")?.getBoundingClientRect(), to = emptyEl.querySelector(".tghost")?.getBoundingClientRect();
-  if (calmMotion() || !from?.width || !to?.width) return;
-  const rows = on ? GH_FWD : GH_REV, f0 = rows[0][0], f1 = rows[rows.length - 1][0], dur = (f1 - f0) / 60 * 1000;
-  const dx = from.left + from.width / 2 - (to.left + to.width / 2), dy = from.top + from.height / 2 - (to.top + to.height / 2);
-  const off = f => (f - f0) / (f1 - f0);
+  const prev = flight, at = prev ? prev.fly.getBoundingClientRect() : null;
+  if (prev) endFlight(prev);
+  if (calmMotion() || !from?.width || !to?.width) { document.body.classList.remove("flying"); return; }
   const fly = document.createElement("div");
   fly.className = "flyg";
   fly.innerHTML = '<svg class="ol" viewBox="0 0 96.62 96.75" aria-hidden="true"><use href="#sf-ghost"/></svg><svg class="fl" viewBox="0 0 96.62 96.75" aria-hidden="true"><use href="#sf-ghostf"/></svg>';
-  Object.assign(fly.style, { left: to.left + "px", top: to.top + "px", width: to.width + "px", height: to.height + "px" });
   document.body.appendChild(fly);
   document.body.classList.add("flying");
-  const opt = { duration: dur, easing: "linear", fill: "forwards" };
-  const anims = [
-    fly.animate(rows.map(r => ({ offset: off(r[0]), transform: `translate(${(r[1] - 602) / 489 * dx}px,${(r[2] - 610) / -356 * dy}px) matrix(${r[3]},${r[5]},${r[4]},${r[6]},0,0)` })), opt),
-    fly.querySelector(".ol").animate(rows.map(r => ({ offset: off(r[0]), opacity: r[7] })), opt),
-    fly.querySelector(".fl").animate(rows.map(r => ({ offset: off(r[0]), opacity: r[8] })), opt)
-  ];
-  const x = $("ghostBtn").querySelector(".x"), kx = [];
-  if (on && x) {
-    const xo = (r, i) => r.map(v => ({ offset: (v[0] - 26) / 44, [i]: v[1] }));
-    kx.push(x.animate(GH_X_OP.map(v => ({ offset: (v[0] - 26) / 44, opacity: v[1] })), opt), x.animate(GH_X_ROT.map(v => ({ offset: (v[0] - 26) / 44, transform: `rotate(${v[1]}deg)` })), opt));
+  const me = { fly, anims: [], kx: [], dead: false };
+  flight = me;
+  const x = $("ghostBtn").querySelector(".x");
+  if (at?.width) {
+    /* Zwischen den Zuständen hin und her getippt: weich von der aktuellen Stelle zum Ziel */
+    const goal = on ? to : from, ctr = r => [r.left + r.width / 2, r.top + r.height / 2];
+    const [ax, ay] = ctr(at), [bx, by] = ctr(goal), sc = goal.width / at.width;
+    Object.assign(fly.style, { left: at.left + "px", top: at.top + "px", width: at.width + "px", height: at.height + "px" });
+    const opt = { duration: 260, easing: "cubic-bezier(0.23,1,0.32,1)", fill: "forwards" };
+    me.anims = [
+      fly.animate([{ transform: "none" }, { transform: `translate(${bx - ax}px,${by - ay}px) scale(${sc})` }], opt),
+      fly.querySelector(".ol").animate([{ opacity: on ? 1 : 0 }, { opacity: on ? 0 : 1 }], opt),
+      fly.querySelector(".fl").animate([{ opacity: on ? 0 : 1 }, { opacity: on ? 1 : 0 }], opt)
+    ];
+    if (x && on) me.kx.push(x.animate([{ opacity: 0, transform: "rotate(45deg)" }, { opacity: 1, transform: "rotate(45deg)" }], opt));
+  } else {
+    const rows = on ? GH_FWD : GH_REV, f0 = rows[0][0], f1 = rows[rows.length - 1][0], dur = (f1 - f0) / 60 * 1000;
+    const dx = from.left + from.width / 2 - (to.left + to.width / 2), dy = from.top + from.height / 2 - (to.top + to.height / 2);
+    const off = f => (f - f0) / (f1 - f0);
+    Object.assign(fly.style, { left: to.left + "px", top: to.top + "px", width: to.width + "px", height: to.height + "px" });
+    const opt = { duration: dur, easing: "linear", fill: "forwards" };
+    me.anims = [
+      fly.animate(rows.map(r => ({ offset: off(r[0]), transform: `translate(${(r[1] - 602) / 489 * dx}px,${(r[2] - 610) / -356 * dy}px) matrix(${r[3]},${r[5]},${r[4]},${r[6]},0,0)` })), opt),
+      fly.querySelector(".ol").animate(rows.map(r => ({ offset: off(r[0]), opacity: r[7] })), opt),
+      fly.querySelector(".fl").animate(rows.map(r => ({ offset: off(r[0]), opacity: r[8] })), opt)
+    ];
+    if (on && x) {
+      const xo = { duration: (FWD_END - 26) / 60 * 1000, easing: "linear", fill: "forwards" }, k = v => (v[0] - 26) / (FWD_END - 26);
+      me.kx.push(x.animate(GH_X_OP.map(v => ({ offset: k(v), opacity: v[1] })), xo), x.animate(GH_X_ROT.map(v => ({ offset: k(v), transform: `rotate(${v[1]}deg)` })), xo));
+    }
   }
-  const done = () => { document.body.classList.remove("flying"); fly.remove(); kx.forEach(a => a.cancel()); };
-  Promise.all(anims.map(a => a.finished)).then(done, done);
+  const done = () => { if (me.dead) return; document.body.classList.remove("flying"); endFlight(me); };
+  Promise.all(me.anims.map(a => a.finished)).then(done, done);
 }
 $("ghostBtn").addEventListener("click", () => { if (cur) return; temp = !temp; markTemp(); flyGhost(temp); });
 

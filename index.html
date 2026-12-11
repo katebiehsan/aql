@@ -13,7 +13,7 @@
 <title>Yún</title>
 <link rel="icon" href="icon.svg?v=101" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=102">
-<meta name="aql-build" content="142">
+<meta name="aql-build" content="144">
 <meta name="aql-version" content="5.9.1">
 <link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1206x2622.png">
 <link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1320x2868.png">
@@ -644,14 +644,18 @@ body:not([data-tab="chat"]) .fade{opacity:1}
 .box.tall .mchip .ver{color:rgba(228,227,221,.36)}
 
 /* Version 5: Untere Leiste aus einem Guss. Maße aus dem Claude-Video (1 pt = 1 px): Feld 56, Kreise 36, Knopf 48, Tab-Pille 67 × 43, Tab-Abstand 80 */
-:root{--tb:3.625rem;--bar-fill:#191919;--bar-ctl:#2b2b2b;--bar-sel:#262626;--bar-white:#ebebeb;--bar-ink:#101010}
+:root{--tb:3.625rem;--bar-fill:#1b1b1b;--bar-ctl:#2e2e2e;--bar-sel:#262626;--bar-white:#efefef;--bar-ink:#101010}
 .composer{padding-left:max(1rem,calc((100% - 48rem)/2));padding-right:max(1rem,calc((100% - 48rem)/2))}
-#form .box{background:var(--bar-fill);border-radius:1.75rem;padding:.625rem;box-shadow:var(--rim)}
+#form .box{border:1px solid transparent;border-radius:1.75rem;padding:calc(.625rem - 1px);box-shadow:0 4px 14px rgba(0,0,0,.18);
+  background:linear-gradient(180deg,#1b1b1b,#1c1c1c) padding-box,linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.06) 30%,rgba(255,255,255,.06) 68%,rgba(255,255,255,.3)) border-box}
 #form .crow{gap:.5rem}
 #form .box .circle,#form .crow .mic{width:2.25rem;height:2.25rem;background:var(--bar-ctl)}
 #form .crow>.send{background:var(--bar-white);color:var(--bar-ink)}
 #form .box.rec .crow>.send{width:0;margin-left:-.5rem;opacity:0;pointer-events:none}
 #form .box:not(.tall) .mchip .ver{display:none}
+/* Modell links, direkt rechts neben dem Plus (auch bei leerem Feld), Mikrofon und Senden rechts */
+#form .box:not(.tall) .crow{grid-template-columns:auto auto 1fr auto auto;grid-template-areas:"add chip in mic send"}
+#form .box .mchip{background:var(--bar-ctl);padding:0 .75rem;border-radius:1.125rem;color:rgba(228,227,221,.6)}
 /* Sobald Text im Feld steht: Modell mit Version und Stärke links neben dem Plus, wie in Claude */
 .box.tall .crow{grid-template-columns:auto auto 1fr auto auto;grid-template-areas:"in in in in in" "add chip . mic send"}
 #form .box.tall .mchip{min-width:0;overflow:hidden}
