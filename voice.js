@@ -155,7 +155,7 @@ const markAppleBroken = () => { try { localStorage.setItem(APPLE_FLAG, "off"); }
 export function createDictation(app) {
   const { button, host, canvas } = app;
   let state = "idle", recorder = null, stream = null, parts = [], started = 0, ticker = 0, hide = 0, abort = null, kept = null;
-  let audio = null, analyser = null, raf = 0, levels = [], goAfter = false, shown = false;
+  let audio = null, analyser = null, raf = 0, levels = [], goAfter = false, shown = "";
   let sr = null, srText = "", srErr = "", srTimer = 0;
 
   const release = () => {
@@ -164,11 +164,13 @@ export function createDictation(app) {
     try { audio?.close(); } catch {}
     audio = null; analyser = null;
   };
-  /* Aufnahme: fünf Striche wachsen aus dem Mikrofon-Kreis nach oben, die Mitte am stärksten */
+  /* Aufnahme wie in Claude: breite Wellenform in der Mitte der Pille, links die Vergangenheit, rechts das Neueste.
+     Stille = kleine Punkte, Sprache = weiße Striche; 15 Messungen pro Sekunde, dazwischen gleitet alles nach links */
   function showWave() {
     if (!canvas) return;
     levels = [];
-    const g = canvas.getContext("2d"), EVERY = 1000 / 15, buf = analyser ? new Uint8Array(analyser.fftSize) : null;
+    const g = canvas.getContext("2d"), EVERY = 1000 / 15, PITCH = 7, BW = 3, buf = analyser ? new Uint8Array(analyser.fftSize) : null;
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let last = 0, smooth = 0;
     const tick = (now) => {
       raf = requestAnimationFrame(tick);
@@ -176,6 +178,7 @@ export function createDictation(app) {
       if (!w || !h) return;
       if (!last) last = now - EVERY;
       if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+      const slots = Math.ceil(w / PITCH) + 2;
       if (now - last >= EVERY) {
         last = now - last > 4 * EVERY ? now : last + EVERY;
         let v = 0;
@@ -184,17 +187,20 @@ export function createDictation(app) {
           let sum = 0; for (const b of buf) { const d = (b - 128) / 128; sum += d * d; }
           v = Math.max(0, Math.min(1, (Math.sqrt(sum / buf.length) - 0.012) / 0.14)) ** 0.7;   /* Rauschen bleibt ein Punkt */
         }
-        smooth = v > smooth ? v : smooth * 0.8 + v * 0.2;                                       /* schnell hoch, langsam runter */
-        levels.push({ t: now, v: smooth });
+        smooth = v > smooth ? v : smooth * 0.6 + v * 0.4;
+        levels.push(smooth);
       }
-      if (levels.length > 12) levels.splice(0, levels.length - 12);
+      while (levels.length < slots) levels.unshift(0);
+      if (levels.length > slots) levels.splice(0, levels.length - slots);
+      const frac = calm ? 0 : Math.min(1, (now - last) / EVERY);
       g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
-      const n = 3, BW = 3, GAP = 4, x0 = (w - (n * BW + (n - 1) * GAP)) / 2, FLOOR = h * .76, MIN = 3, MAX = h * .52, shape = [.7, 1, .7];
-      g.fillStyle = "rgba(228,227,221,.5)";                                                    /* dezent, nur 3 Striche, wachsen von unten im Kreis nach oben */
-      for (let i = 0; i < n; i++) {
-        const lv = levels.length ? levels[Math.max(0, levels.length - 1 - Math.abs(i - 1) * 2)].v : 0;
-        const bh = MIN + lv * shape[i] * (MAX - MIN), x = x0 + i * (BW + GAP);
-        g.beginPath(); if (g.roundRect) g.roundRect(x, FLOOR - bh, BW, bh, BW / 2); else g.rect(x, FLOOR - bh, BW, bh); g.fill();
+      const mid = h / 2, MAXH = h * 0.78;
+      for (let i = 0; i < levels.length; i++) {
+        const v = levels[i], x = w - (levels.length - i - 1 + (1 - frac)) * PITCH - BW;
+        if (x < -PITCH || x > w) continue;
+        const bh = Math.max(BW, BW + v * (MAXH - BW));
+        g.fillStyle = v < 0.06 ? "rgba(239,239,239,.38)" : "rgba(239,239,239,.95)";
+        g.beginPath(); if (g.roundRect) g.roundRect(x, mid - bh / 2, BW, bh, BW / 2); else g.rect(x, mid - bh / 2, BW, bh); g.fill();
       }
     };
     raf = requestAnimationFrame(tick);
@@ -203,9 +209,9 @@ export function createDictation(app) {
     const rec = state === "recording";
     button.setAttribute("aria-pressed", String(rec));
     button.setAttribute("aria-label", rec ? "Aufnahme beenden" : "Diktieren");
-    button.querySelector("use")?.setAttribute("href", rec ? "#sf-stop-fill" : "#sf-microphone");
     button.disabled = state === "starting" || state === "sending";
-    if (shown !== rec) { shown = rec; app.onRec?.(rec); }
+    const key = rec ? "r" : state === "sending" ? "s" : "";
+    if (shown !== key) { shown = key; app.onRec?.(!!key, key === "s"); }
   }
   function tip(text, { go, onGo, onX, long } = {}) {
     clearTimeout(hide);
@@ -288,6 +294,7 @@ export function createDictation(app) {
     ticker = setInterval(() => { if ((Date.now() - started) / 1000 >= MAX_SECONDS) finish(); }, 500);
   }
   function cancel() {
+    try { abort?.abort(); } catch {} abort = null;
     if (sr) { const r = sr; sr = null; clearTimeout(srTimer); try { r.abort(); } catch {} release(); idle(); return; }
     if (recorder && recorder.state !== "inactive") { recorder.onstop = null; recorder.stop(); }
     release(); idle();
@@ -355,5 +362,5 @@ export function createDictation(app) {
   /* Wechselt die App in den Hintergrund, kappt iOS das Mikrofon: dann gleich abschreiben */
   document.addEventListener("visibilitychange", () => { if (document.hidden) finish(); });
   mark();
-  return { start, finish, cancel, recording: () => state === "recording" };
+  return { start, finish, cancel, recording: () => state === "recording", busy: () => state === "sending" };
 }

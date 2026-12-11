@@ -1474,7 +1474,7 @@ function projectPicker() {
     ),
   ], { back: plusMenu });
 }
-$("addBtn").addEventListener("click", () => { if (dictation.recording()) { dictation.cancel(); return; } plusMenu(); });
+$("addBtn").addEventListener("click", () => { if (dictation.recording() || dictation.busy()) { dictation.cancel(); return; } plusMenu(); });
 let importQueue = Promise.resolve(), jobNo = 0;
 const AUTO_PAGES = 4;                /* bis dahin liest Yún von selbst (höchstens ca. 5 ct) */
 const takeFiles = (e) => {
@@ -1791,11 +1791,12 @@ createChatMenu({
 const dictation = createDictation({
   button: $("micBtn"), host: $("dict"), canvas: $("wave"), key: getKey, cents,
   submit: () => { if (!busy) $("form").requestSubmit(); },
-  onRec: (on) => {
+  onRec: (on, sending) => {
     box.classList.toggle("rec", on);
-    $("addBtn").querySelector("use").setAttribute("href", on ? "#sf-xmark" : "#sf-plus");
+    box.classList.toggle("sending", !!sending);
+    $("addBtn").classList.toggle("is-x", on);
     $("addBtn").setAttribute("aria-label", on ? "Aufnahme verwerfen" : "Hinzufügen");
-    if (on) send.disabled = false; else syncSend();
+    if (on) send.disabled = !!sending; else syncSend();
     markHas();
   },
   needKey: () => { setSheet(true); $("keyIn").focus(); },
