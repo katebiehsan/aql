@@ -7,13 +7,13 @@
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <!-- Nicht black-translucent: iOS 26 macht die Home-Bildschirm-App sonst um die Statusleiste zu kurz und verwischt die Kopfzeile. Wirkt erst nach neuem Hinzufügen. -->
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Sī">
 <title>Sī</title>
 <link rel="icon" href="icon.svg?v=101" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=101">
-<meta name="aql-build" content="131">
-<meta name="aql-version" content="5.5">
+<meta name="aql-build" content="132">
+<meta name="aql-version" content="5.6">
 <link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1206x2622.png">
 <link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1320x2868.png">
 <link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1179x2556.png">
@@ -75,6 +75,7 @@
   --sans:-apple-system,system-ui,sans-serif;
 }
 *{box-sizing:border-box;margin:0}
+html{--page-rgb:21 21 21}
 html,body{height:100%;overflow:hidden;color-scheme:dark;background:var(--page);-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;overscroll-behavior:none}
 body{font:400 1.0625rem/1.3 var(--sans);color:var(--ink)}
 *{touch-action:pan-x pan-y}   /* kein Zoomen mit zwei Fingern, kein Doppeltipp-Zoom */
@@ -140,7 +141,7 @@ button,[role="button"]{user-select:none;-webkit-user-select:none;font:inherit;co
 body.drawer-open .main{transform:translateX(var(--dw));border-radius:3.5rem 0 0 3.5rem;box-shadow:0 0 0 .5px rgba(255,255,255,.17)}
 body.drawer-open{background:var(--drawer)}
 body.drawer-open .main::after{opacity:1;pointer-events:auto}
-.fade{position:absolute;top:0;left:0;right:0;height:calc(env(safe-area-inset-top,0px) + 4.5rem);background:linear-gradient(var(--page),rgba(21,21,21,.8) env(safe-area-inset-top,0px),rgba(21,21,21,0));pointer-events:none;z-index:5}
+.fade{position:absolute;top:0;left:0;right:0;height:calc(env(safe-area-inset-top,0px) + 4.5rem);background:linear-gradient(var(--page),rgb(var(--page-rgb) / .8) env(safe-area-inset-top,0px),rgb(var(--page-rgb) / 0));pointer-events:none;z-index:5}
 .hb{position:absolute;top:var(--top);left:1rem;z-index:6}
 .hbar{position:absolute;top:var(--top);right:1rem;z-index:7;display:flex;gap:.5rem;align-items:flex-start}
 .hp{position:relative;display:flex;height:2.75rem;border-radius:1.375rem;background:var(--g-circle);box-shadow:var(--rim);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
@@ -170,7 +171,7 @@ body.drawer-open .main::after{opacity:1;pointer-events:auto}
 .incog[data-x] .x{display:block}
 .incog:not([data-x]){pointer-events:none}
 body.temp[data-tab="chat"] .incog{display:flex}
-html.temp{--page:#0e0e0e;--drawer:#0e0e0e;--card:#181817}
+html.temp{--page:#0e0e0e;--page-rgb:14 14 14;--drawer:#0e0e0e;--card:#181817}
 body.temp .empty svg{opacity:0}
 .temp-note{display:none}
 body.temp .temp-note{display:block}
