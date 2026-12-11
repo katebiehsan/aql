@@ -12,8 +12,8 @@
 <title>Sī</title>
 <link rel="icon" href="icon.svg?v=101" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=101">
-<meta name="aql-build" content="128">
-<meta name="aql-version" content="5.2">
+<meta name="aql-build" content="129">
+<meta name="aql-version" content="5.3">
 <link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1206x2622.png">
 <link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1320x2868.png">
 <link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1179x2556.png">
@@ -663,24 +663,33 @@ body.temp .empty .temp-note{opacity:1;visibility:visible;transition:opacity 200m
 .tabbar button::before{transform:scale(.8)}
 .tabbar .ti{position:relative;grid-area:1/1;width:1.625rem;height:1.625rem;overflow:visible;transition:transform 160ms var(--ease-out)}
 .tabbar button:active .ti{transform:scale(.88)}
-.ti *{transform-box:fill-box;transform-origin:center;transition:fill 90ms ease,fill-opacity 90ms ease,stroke-opacity 90ms ease,stroke 90ms ease,transform 460ms cubic-bezier(.3,1.5,.5,1)}
-.ti .p{fill:currentColor;fill-opacity:0;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;paint-order:stroke}
-.ti .l{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
-.ti .c{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
-
-.ti .small,.ti .front{fill:var(--page);fill-opacity:1}
-[aria-current] .ti .small,[aria-current] .ti .front{fill:currentColor}
-[aria-current] .ti .p{fill-opacity:1;stroke:var(--bar-sel);stroke-width:2.4}
-[aria-current] .ti .sq{stroke-width:0}
-[aria-current] .ti .c{stroke:var(--bar-sel)}
-[aria-current] .ti .big,[aria-current] .ti .body{stroke-width:0}
-[aria-current] .ti .back{transform:translate(.5px,-.3px) rotate(10deg)}
-[aria-current] .ti .front{transform:translate(-.4px,.4px) rotate(-8deg)}
-[aria-current] .ti .lid1{transform:translateY(2.3px)}
-[aria-current] .ti .lid2{transform:translateY(1.1px)}
-[aria-current] .ti .big{transform:translate(-.8px,-.7px) rotate(-5deg)}
-[aria-current] .ti .small{transform:translate(.9px,.9px) rotate(5deg)}
-[aria-current] .ti .slash{transform:rotate(10deg) scale(1.08)}
+.ti *{transform-box:fill-box;transform-origin:center}
+.ti rect[transform]{transform-box:view-box;transform-origin:0 0}
+.ti{--sw:1.7;--e:cubic-bezier(.34,1.7,.5,1)}
+.ti .s,.ti .o,.ti .f{stroke:currentColor;stroke-width:var(--sw);stroke-linejoin:round;stroke-linecap:round;transition:fill-opacity 80ms ease,stroke-opacity 80ms ease}
+.ti .o,.ti .s{fill:none}
+.ti .f{fill:currentColor;fill-opacity:0;stroke-opacity:0}
+.ti .cut{fill:var(--bar-sel);stroke:var(--bar-sel);stroke-width:3.6;stroke-linejoin:round;opacity:0;transition:opacity 80ms ease}
+.ti .bg{fill:var(--bar-fill);stroke:none;transition:opacity 80ms ease}
+.ti .l{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;transition:transform 520ms var(--e)}
+.ti .big,.ti .small,.ti .back,.ti .front,.ti .sq,.ti .slash{transition:transform 520ms var(--e)}
+.ti .sqf{fill:currentColor;fill-opacity:0;stroke:currentColor;stroke-opacity:0;stroke-width:var(--sw);stroke-linejoin:round;transition:fill-opacity 80ms ease,stroke-opacity 80ms ease}
+.ti .slash{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;transition:stroke 80ms ease,transform 520ms var(--e)}
+.ti .bodyo{fill:var(--bar-fill);stroke:currentColor;stroke-width:var(--sw);stroke-linejoin:round;transition:fill 80ms ease,stroke 80ms ease}
+[aria-current] .ti .o{stroke-opacity:0}
+[aria-current] .ti .f,[aria-current] .ti .sqf{fill-opacity:1;stroke-opacity:1}
+[aria-current] .ti .s{fill:currentColor}
+[aria-current] .ti .cut{opacity:1}
+[aria-current] .ti .bg{opacity:0}
+[aria-current] .ti .bodyo{fill:currentColor}
+[aria-current] .ti .slash{stroke:var(--bar-sel)}
+[aria-current] .ti .big{transform:translate(-.5px,-.4px) rotate(-4deg)}
+[aria-current] .ti .small{transform:translate(.7px,.6px) rotate(5deg)}
+[aria-current] .ti .back{transform:translate(.3px,-.2px) rotate(4deg)}
+[aria-current] .ti .front{transform:translate(-.2px,.2px) rotate(-3deg)}
+[aria-current] .ti .lid1{transform:translateY(2.4px)}
+[aria-current] .ti .lid2{transform:translateY(1.3px)}
+[aria-current] .ti .slash{transform:translateX(.3px) rotate(8deg)}
 @media (prefers-reduced-motion:reduce){.ti *{transition:fill-opacity 90ms ease,stroke-opacity 90ms ease}[aria-current] .ti *{transform:none}}
 </style>
 </head>
@@ -806,10 +815,10 @@ body.temp .empty .temp-note{opacity:1;visibility:visible;transition:opacity 200m
   </form>
 
   <nav class="tabbar" id="tabs" aria-label="Bereiche">
-    <button type="button" data-tab="chat" aria-label="Chat" aria-current="page"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path class="p big" d="M10 3.3A6.7 6.7 0 0 1 16.7 10 6.7 6.7 0 0 1 10 16.7c-1.1 0-2.1-.2-3-.7l-3.2 1 1-3.1A6.7 6.7 0 0 1 3.3 10 6.7 6.7 0 0 1 10 3.3z"/><path class="p small" d="M16 11.4a4.6 4.6 0 0 1 4.6 4.6c0 1.1-.3 2-.8 2.8l.6 2.2-2.4-.6c-.6.2-1.3.2-2 .2a4.6 4.6 0 0 1 0-9.2z"/></svg></button>
-    <button type="button" data-tab="projects" aria-label="Projekte"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path class="l lid1" d="M8.6 3.2h6.8"/><path class="l lid2" d="M6.4 7h11.2"/><path class="p body" d="M5.4 10.6h13.2l-1.2 8.1c-.2 1.4-1.3 2.4-2.7 2.4H9.3c-1.4 0-2.5-1-2.7-2.4z"/></svg></button>
-    <button type="button" data-tab="skills" aria-label="Skills"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect class="p sq" x="3.4" y="3.4" width="17.2" height="17.2" rx="4.8"/><path class="c slash" d="M14 7.6l-4 8.8"/></svg></button>
-    <button type="button" data-tab="artifacts" aria-label="Artefakte"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect class="p back" x="10.6" y="3" width="9.6" height="13.2" rx="2.6"/><rect class="p front" x="3.8" y="7.6" width="10.8" height="13.6" rx="2.8"/></svg></button>
+    <button type="button" data-tab="chat" aria-label="Chat" aria-current="page"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><g class="big"><path class="o" d="M16.6 7.5A7.2 7.2 0 1 0 3.8 13.9L2.7 17.4H7.5A7.2 7.2 0 0 0 11.9 17.2"/><path class="f" d="M2.7 17.4L3.8 13.9A7.2 7.2 0 1 1 7.5 17.1Z"/></g><g class="small"><path class="cut" d="M21.4 20.6L20.6 18.05A4.7 4.7 0 1 0 18.1 20.1Z"/><path class="s" d="M21.4 20.6L20.6 18.05A4.7 4.7 0 1 0 18.1 20.1Z"/></g></svg></button>
+    <button type="button" data-tab="projects" aria-label="Projekte"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path class="l lid1" d="M7.9 3H16.1"/><path class="l lid2" d="M5.6 6.9H18.4"/><path class="bodyo" d="M5.4 11.2H18.6A1.5 1.5 0 0 1 20.1 12.8L19.2 19A2.4 2.4 0 0 1 16.8 21.2H7.2A2.4 2.4 0 0 1 4.8 19L3.9 12.8A1.5 1.5 0 0 1 5.4 11.2Z"/></svg></button>
+    <button type="button" data-tab="skills" aria-label="Skills"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><g class="sq"><rect class="o" x="3.9" y="3.9" width="16.2" height="16.2" rx="4.2"/><rect class="sqf" x="3.9" y="3.9" width="16.2" height="16.2" rx="4.2"/></g><path class="slash" d="M14.1 8.2L9.9 15.8"/></svg></button>
+    <button type="button" data-tab="artifacts" aria-label="Artefakte"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><g class="back"><rect class="s" x="11" y="3.8" width="9.2" height="12.2" rx="2.4" transform="rotate(8 15.6 9.9)"/></g><g class="front"><rect class="cut" x="4" y="8.8" width="9.6" height="11.4" rx="2.4" transform="rotate(-8 8.8 14.5)"/><rect class="bg" x="4" y="8.8" width="9.6" height="11.4" rx="2.4" transform="rotate(-8 8.8 14.5)"/><rect class="s" x="4" y="8.8" width="9.6" height="11.4" rx="2.4" transform="rotate(-8 8.8 14.5)"/></g></svg></button>
   </nav>
 </div>
 
