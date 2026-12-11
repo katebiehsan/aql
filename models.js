@@ -8,6 +8,8 @@ export const MODELS = {
   haiku:  { name: "Claude Haiku 5.5",  slug: "anthropic/claude-haiku-5.5",  short: "Haiku",  use: "Sehr schnell, kurze Fragen und Alltag", ver: "5.5", inUsd: 0.1, est: [0.1, 0.5], noTemp: true },
   sonnet: { name: "Claude Sonnet 5.5", slug: "anthropic/claude-sonnet-5.5", short: "Sonnet", use: "Starke Allrounder-Antworten und Code", ver: "5.5", inUsd: 2, est: [2, 10], noTemp: true },
 };
+/* Im Modellmenü sichtbar sind nur diese vier; die übrigen stehen unter „Weitere Modelle“. */
+export const SHOWN = ["sonnet", "haiku", "ds", "kimi"];
 /* Aufwand = wie lange das Modell nachdenkt (reasoning.effort bei OpenRouter). "off" = nicht nachdenken. */
 export const EFFORTS = [{ key: "off", label: "Aus" }, { key: "low", label: "Niedrig" }, { key: "medium", label: "Mittel" }, { key: "high", label: "Hoch" }];
 export const RECOMMENDED = (key) => (MODELS[key]?.always ? "low" : "medium");

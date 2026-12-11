@@ -13,7 +13,7 @@
 <title>Yún</title>
 <link rel="icon" href="icon.svg?v=101" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=102">
-<meta name="aql-build" content="149">
+<meta name="aql-build" content="150">
 <meta name="aql-version" content="5.9.1">
 <link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1206x2622.png">
 <link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1320x2868.png">
@@ -668,8 +668,14 @@ body:not([data-tab="chat"]) .fade{opacity:1}
 #form .box.tall .mchip #chipEff{color:rgba(228,227,221,.45)}
 #form .box.tall .mchip span{overflow:visible;text-overflow:clip;flex:none}
 #form .box.tall .mchip{max-width:none;width:max-content}
-#form .crow>.send .ic:not(.stop){width:1.25rem;height:1.25rem}
-#form .crow .mic .ic{width:1.625rem;height:1.8125rem}
+#form .crow>.send .ic:not(.stop){width:1.4375rem;height:1.4375rem;--ic-b:1.1}
+#form .crow .mic .ic.mic-ln{width:1.25rem;height:1.375rem;color:var(--bar-white)}
+.mic-ln rect,.mic-ln path{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round}
+/* wie Claude: Sendeknopf taucht ab (Größe 75 %, Helligkeit 50 %) und kommt weiß zurück, ca. 280 ms */
+#form .box.has .crow>.send{animation:sendPop 280ms cubic-bezier(.23,1,.32,1)}
+@keyframes sendPop{from{transform:scale(.75);filter:brightness(.5)}to{transform:none;filter:none}}
+@media (prefers-reduced-motion:reduce){#form .box.has .crow>.send{animation:none}}
+#form 
 #form .box.tall .mchip{animation:chipIn 260ms cubic-bezier(.23,1,.32,1) both}
 @keyframes chipIn{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){#form .box.tall .mchip{animation:none}}
@@ -851,7 +857,7 @@ body.temp .empty .temp-note{opacity:1;visibility:visible;transition:opacity 280m
       <button type="button" class="circle" id="addBtn" aria-label="Hinzufügen"><svg class="ic"><use href="#sf-plus"/></svg></button>
       <textarea id="input" rows="1" placeholder="Frage stellen" enterkeyhint="send"></textarea>
       <button type="button" class="mchip" id="modelChip" aria-label="Modellauswahl"><span id="chipName">DeepSeek</span><span class="ver" id="chipVer"></span><span class="ver" id="chipEff"></span></button>
-      <div class="act" id="act"><button type="button" class="mic" id="micBtn" aria-label="Diktieren" aria-pressed="false"><svg class="ic"><use href="#sf-microphone"/></svg><canvas id="wave" aria-hidden="true"></canvas></button></div>
+      <div class="act" id="act"><button type="button" class="mic" id="micBtn" aria-label="Diktieren" aria-pressed="false"><svg class="ic mic-ln" viewBox="-10 -11 20 22" aria-hidden="true"><rect x="-4.1" y="-9.25" width="8.2" height="11.5" rx="4.1"/><path d="M-8.1 -1.1A8.1 8.1 0 0 0 8.1 -1.1M0 7V9.5"/></svg><canvas id="wave" aria-hidden="true"></canvas></button></div>
       <button class="send" id="send" type="submit" aria-label="Senden"><svg class="ic up"><use href="#sf-arrow-up"/></svg><svg class="ic stop"><use href="#sf-stop-fill"/></svg></button>
       </div>
     </div>

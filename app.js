@@ -1,6 +1,6 @@
 /* Yún: Hauptablauf der App (vorher inline in index.html) */
 import { getFile, putFile, delFile, importFile, openPdf, renderPage, openPages, canRead, allPages, tokens, contextText } from "./files.js";
-import { MODELS, READERS, params, HELPER, LIMIT, LIMIT_THINK, MAX_CONTEXT, WEB_TOOL, EFFORTS, RECOMMENDED, extras, addExtra, dropExtra, lookupModel } from "./models.js";
+import { MODELS, SHOWN, READERS, params, HELPER, LIMIT, LIMIT_THINK, MAX_CONTEXT, WEB_TOOL, EFFORTS, RECOMMENDED, extras, addExtra, dropExtra, lookupModel } from "./models.js";
 import { openPage, closePage, backPage, pageOpen, hasBack, el, icon, row, group, heading, foot, field, confirmRow } from "./ui.js";
 import { createCompare, comparing, MAX_PAGES } from "./compare.js";
 import { openChats } from "./db.js";
@@ -526,12 +526,12 @@ const choose = (key) => { setModel(key); closePage(); };
 /* Preis je Million Tokens (rein), mehr nicht */
 const cost = (k) => `${MODELS[k].inUsd.toLocaleString("de-DE")} $ je Mio. Tokens`;
 function modelPage() {
-  const main = Object.keys(MODELS).filter((k) => !MODELS[k].extra), more = extras();
+  const main = SHOWN.filter((k) => MODELS[k]), more = extras(), hidden = Object.keys(MODELS).filter((k) => !MODELS[k].extra && !SHOWN.includes(k));
   const val = el("em.vr", {}, el("b.pill", { text: "Empfohlen" }), el("span", { text: effortLabel() }));
   val.firstChild.hidden = effortKey() !== RECOMMENDED(choice);
   const aufwand = el("button.opt", { type: "button", onclick: effortPage }, el("span", {}, el("strong", { text: "Aufwand" })), val);
   aufwand.insertAdjacentHTML("beforeend", icon("chevron-right", "go"));
-  const weitere = row({ title: "Weitere Modelle", sub: MODELS[choice]?.extra ? `Aktiv: ${MODELS[choice].short}` : undefined, chevron: true, onClick: morePage });
+  const weitere = row({ title: "Weitere Modelle", sub: choice && !main.includes(choice) && MODELS[choice] ? `Aktiv: ${MODELS[choice].short}` : undefined, chevron: true, onClick: morePage });
   openPage("Modellauswahl", [
     group(...main.map((k) => row({ title: MODELS[k].name, sub: MODELS[k].use ? `${MODELS[k].use} · ${cost(k)}` : cost(k), check: true, pressed: k === choice, onClick: () => choose(k) }))),
     group(aufwand), group(weitere),
@@ -548,7 +548,7 @@ function effortPage() {
   ], { back: modelPage });
 }
 function morePage(note = "") {
-  const keys = extras();
+  const keys = extras(), rest = Object.keys(MODELS).filter((k) => !MODELS[k].extra && !SHOWN.includes(k));
   const box = field({ placeholder: "z. B. z-ai/glm-5.3-flash", label: "OpenRouter-Modellname", max: 120 });
   box.input.setAttribute("autocapitalize", "off"); box.input.setAttribute("autocorrect", "off"); box.input.setAttribute("spellcheck", "false");
   const status = foot(typeof note === "string" && note ? note : "Gib den Namen so ein, wie er bei OpenRouter steht. Der Preis wird dort nachgeschlagen.");
@@ -564,7 +564,7 @@ function morePage(note = "") {
   };
   box.input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); add(); } });
   openPage("Weitere Modelle", [
-    keys.length ? group(...keys.map((k) => row({ title: MODELS[k].name, sub: cost(k), check: true, pressed: k === choice, onClick: () => choose(k) }))) : null,
+    [...rest, ...keys].length ? group(...[...rest, ...keys].map((k) => row({ title: MODELS[k].name, sub: MODELS[k].use ? `${MODELS[k].use} · ${cost(k)}` : cost(k), check: true, pressed: k === choice, onClick: () => choose(k) }))) : null,
     group(box, row({ lead: "plus", title: "Hinzufügen", cls: "act", onClick: add })), status,
     keys.length ? group(...keys.map((k) => confirmRow({ lead: "trash", title: `${MODELS[k].short} entfernen`, again: "Nochmal tippen zum Entfernen", onConfirm: () => {
       const was = choice === k; dropExtra(k); if (was) setModel("ds"); morePage();
@@ -1008,7 +1008,7 @@ function popMenu(anchor, entries) {
 function redoMenu(c, anchor) {
   const pair = lastPair(c); if (!pair || c !== cur || jobs.has(c)) return;
   const used = modelOf(pair[1]) || choice;
-  const keys = [...new Set([used, ...Object.keys(MODELS).filter((k) => !MODELS[k].extra), choice])].filter((k) => MODELS[k]);
+  const keys = [...new Set([used, ...SHOWN, choice])].filter((k) => MODELS[k]);
   popMenu(anchor, keys.map((k) => ["arrow-clockwise", k === used ? `Nochmal mit ${MODELS[k].short}` : `Mit ${MODELS[k].short}`,
     () => onSubmit(null, { q: pair[0].content, cfg: { choice: k, think, effort, web }, redo: c })]));
 }

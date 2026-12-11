@@ -203,7 +203,7 @@ export function createDictation(app) {
     const rec = state === "recording";
     button.setAttribute("aria-pressed", String(rec));
     button.setAttribute("aria-label", rec ? "Aufnahme beenden" : "Diktieren");
-    button.querySelector("use").setAttribute("href", rec ? "#sf-stop-fill" : "#sf-microphone");
+    button.querySelector("use")?.setAttribute("href", rec ? "#sf-stop-fill" : "#sf-microphone");
     button.disabled = state === "starting" || state === "sending";
     if (shown !== rec) { shown = rec; app.onRec?.(rec); }
   }
