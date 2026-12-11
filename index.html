@@ -13,7 +13,7 @@
 <title>Yún</title>
 <link rel="icon" href="icon.svg?v=101" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=102">
-<meta name="aql-build" content="147">
+<meta name="aql-build" content="148">
 <meta name="aql-version" content="5.9.1">
 <link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1206x2622.png">
 <link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1320x2868.png">
@@ -663,9 +663,13 @@ body:not([data-tab="chat"]) .fade{opacity:1}
 /* Sobald Text im Feld steht: Modell mit Version und Stärke links neben dem Plus, wie in Claude */
 .box.tall .crow{grid-template-columns:auto auto 1fr auto auto;grid-template-areas:"in in in in in" "add chip . mic send"}
 #form .box.tall .mchip{min-width:0;overflow:hidden}
-#form .box.tall .mchip{font-size:.9375rem;gap:.3em;padding:0 1rem;color:rgba(228,227,221,.9)}
+#form .box.tall .mchip{font-size:.875rem;gap:.3em;padding:0 .75rem;color:rgba(228,227,221,.9)}
 #form .box.tall .mchip .ver{color:inherit;font-weight:inherit}
 #form .box.tall .mchip #chipEff{color:rgba(228,227,221,.45)}
+#form .box.tall .mchip span{overflow:visible;text-overflow:clip;flex:none}
+#form .box.tall .mchip{max-width:none;width:max-content}
+#form .crow>.send .ic:not(.stop){width:1.25rem;height:1.25rem}
+#form .crow .mic .ic{width:1.625rem;height:1.8125rem}
 #form .box.tall .mchip{animation:chipIn 260ms cubic-bezier(.23,1,.32,1) both}
 @keyframes chipIn{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){#form .box.tall .mchip{animation:none}}
