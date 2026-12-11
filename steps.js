@@ -1,4 +1,4 @@
-/* Etappen-Anzeige: zeigt, was Sī gerade tut, und danach als Zeile über der Antwort, was es getan hat.
+/* Etappen-Anzeige: zeigt, was Yún gerade tut, und danach als Zeile über der Antwort, was es getan hat.
    Es zählen nur echte Ereignisse (Nachdenken, Werkzeuge, Schreiben), nichts Geplantes oder Erfundenes. */
 import { spinner, feed } from "./think3d.js";
 
@@ -65,6 +65,7 @@ export function toolLabel(name) {
     projekt_lesen: "Liest im Projekt nach",
     skill_laden: "Lädt einen Skill",
     pdf_erstellen: "Erstellt PDF",
+    bild_erstellen: "Erstellt Bild",
     formular_erstellen: "Erstellt Formular",
     chats_durchsuchen: "Durchsucht alte Chats",
     merken: "Merkt sich etwas", widget_regeln: "Liest die Widget-Regeln", gedaechtnis_lesen: "Liest im Gedächtnis nach",

@@ -1,4 +1,4 @@
-"""Abläufe von Sī im Headless-Browser prüfen (ohne echte KI, ohne Kosten).
+"""Abläufe von Yún im Headless-Browser prüfen (ohne echte KI, ohne Kosten).
 Start: python3 tests/run.py  (startet selbst einen Server auf Port 8125)
 Die Antworten des Modells werden im Browser vorgespielt (fetch auf chat/completions)."""
 import asyncio, json, re, subprocess, sys, os, time
@@ -21,6 +21,7 @@ FAKE = r"""
     }
     const body = JSON.parse(opt.body); window.__calls.push(body);
     const step = window.__plan.shift() || { chunks: [{ content: "Leer." }] };
+    if (step.json) return new Response(JSON.stringify(step.json), { headers: { "content-type": "application/json" } });
     if (step.status && step.status !== 200) return new Response(JSON.stringify({ error: { message: "Testfehler" } }), { status: step.status });
     const enc = new TextEncoder(), gap = step.gap ?? 5;
     const stream = new ReadableStream({ async start(c) {
@@ -151,7 +152,7 @@ async def main():
             await fr.click("#b"); await fr.click("#b")
             t.ok(await fr.evaluate("o.textContent") == "2", "Knopf im Widget funktioniert")
             t.ok(await fr.evaluate("document.body.dataset.net") == "zu", "kein Netz im Widget")
-            t.ok(await fr.evaluate("document.body.dataset.aql") == "zu", "kein Zugriff auf Sī")
+            t.ok(await fr.evaluate("document.body.dataset.aql") == "zu", "kein Zugriff auf Yún")
             sysmsg = await pg.evaluate("window.__calls[window.__calls.length-1].messages[0].content")
             t.ok("widget_regeln" in sysmsg and "Regeln für Widgets" not in sysmsg, "Regeln nur bei Bedarf, nicht im System-Prompt")
 
@@ -201,6 +202,28 @@ async def main():
               const rec=await F.importFile(f,undefined,()=>{});const d=await F.openPdf(rec.docs[0].data);const url=await F.renderPage(d.pdf,1,100);d.task.destroy();
               return [f.name,f.type,rec.kind,rec.docs[0].pages[0].flag,url.startsWith('data:image/jpeg')]}""")
             t.ok(foto[1] == "image/jpeg" and foto[0].startswith("Foto ") and foto[2] == "foto" and foto[3] == "leer" and foto[4], f"Foto bleibt Foto: JPEG, Seite ungelesen, wieder als Bild renderbar ({foto})")
+
+            print("Bild erzeugen")
+            if await pg.evaluate("document.querySelector('#psheet')?.classList.contains('open') || !!document.querySelector('#pBody')?.children.length"):
+                await pg.click("#pX"); await pg.wait_for_timeout(500)
+            png = await pg.evaluate("(()=>{const c=document.createElement('canvas');c.width=640;c.height=360;const g=c.getContext('2d');g.fillStyle='#c33';g.fillRect(0,0,640,360);return c.toDataURL('image/png')})()")
+            await pg.evaluate("p => window.__plan.push(...p)", [
+                {"chunks": [{"tool_calls": [{"index": 0, "id": "b1", "function": {"name": "bild_erstellen", "arguments": json.dumps({"beschreibung": "a red cat on a sofa", "format": "16:9", "titel": "Rote Katze"})}}]}], "finish": "tool_calls"},
+                {"json": {"choices": [{"message": {"images": [{"type": "image_url", "image_url": {"url": png}}]}}], "usage": {"cost": 0.034}}},
+                {"chunks": words("Hier ist dein Bild.")}])
+            n0 = await pg.evaluate("window.__calls.length")
+            await send(pg, "Mal mir eine rote Katze"); await idle(pg)
+            gen = await pg.evaluate("window.__calls.slice(%d)" % n0)
+            t.ok(len(gen) == 3 and gen[1].get("model") == "google/gemini-nano-banana-3" and gen[1].get("modalities") == ["image", "text"] and gen[1].get("stream") is False and gen[1]["image_config"]["aspect_ratio"] == "16:9", f"Bildanfrage: Modell, Modalitäten, ohne Stream, 16:9 ({[c.get('model') for c in gen]})")
+            card = await pg.evaluate("(()=>{const i=document.querySelector('.msg.bot:last-of-type .gen-img img');return i?[i.src.startsWith('data:image/jpeg'),i.alt]:null})()")
+            t.ok(card and card[0] and card[1] == "Rote Katze", f"Bild liegt unter der Antwort ({card})")
+            await pg.click(".msg.bot:last-of-type .gen-img"); await pg.wait_for_timeout(400)
+            iv = await pg.evaluate("!!document.querySelector('.iv.on .iv-img')")
+            t.ok(iv, "Tippen öffnet die Vollansicht")
+            await pg.click(".iv .pv-x"); await pg.wait_for_timeout(400)
+            t.ok(await pg.evaluate("!document.querySelector('.iv')"), "Schließen entfernt sie")
+            meta = await pg.evaluate("document.querySelector('.msg.bot:last-of-type .meta')?.innerText || ''")
+            t.ok("3,4" in meta or "3.4" in meta, f"Kosten des Bildes stehen im Meta ({meta[-60:]!r})")
 
             errs = [x for x in errs if "example.com" not in x]   # gewollt: Widget-Test prüft, dass Netz gesperrt ist
             t.ok(not errs, f"keine Konsolenfehler {errs}")

@@ -29,7 +29,7 @@ export async function copyText(text) {
   return ok;
 }
 
-/* Vorschau in einem abgeschotteten Rahmen: kein Zugriff auf Sī, keine Abrufe und nachgeladenen Dateien.
+/* Vorschau in einem abgeschotteten Rahmen: kein Zugriff auf Yún, keine Abrufe und nachgeladenen Dateien.
    Die Regel steht ganz vorn, damit kein Skript vor ihr läuft. */
 function previewDoc(code) {
   const csp = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; form-action 'none'">`;
@@ -85,7 +85,7 @@ export function createArtifacts(app) {
   function preview(item) {
     const frame = el("iframe.art-frame", { sandbox: "allow-scripts", title: item.title });
     frame.srcdoc = previewDoc(item.text);
-    openPage("Vorschau", [frame, foot("Läuft abgeschottet: kein Zugriff auf Sī, deine Daten oder deinen Schlüssel.")], { back: () => show(item) });
+    openPage("Vorschau", [frame, foot("Läuft abgeschottet: kein Zugriff auf Yún, deine Daten oder deinen Schlüssel.")], { back: () => show(item) });
   }
 
   async function nodes() {

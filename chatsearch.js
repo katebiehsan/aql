@@ -23,7 +23,7 @@ function searchChats(chats, query, current) {
       const score = found.length * 10 + words.filter((w) => title.includes(w)).length * 3;
       const at = Math.max(0, Math.min(...found.map((w) => flat.indexOf(w))) - BEFORE);
       const part = text.slice(at, at + LENGTH).replace(/\s+/g, " ").trim();
-      hits.push({ id: c.id, title: c.title, ts: c.ts || 0, who: m.role === "user" ? "Nutzer" : "Sī", score,
+      hits.push({ id: c.id, title: c.title, ts: c.ts || 0, who: m.role === "user" ? "Nutzer" : "Yún", score,
         text: `${at ? "… " : ""}${part}${at + LENGTH < text.length ? " …" : ""}` });
     }
   }

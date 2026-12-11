@@ -1,6 +1,6 @@
 /* Denk-Anzeige „Wandern“: die vier Fenster von 思 (田) glimmen der Reihe nach im Uhrzeigersinn.
    Kommt Text an, läuft das Licht schneller. Eine gemeinsame Zeichenschleife für alle sichtbaren Anzeigen; läuft nur, solange eine da ist. */
-import { SI } from "./glyph.js";
+import { YUN } from "./glyph.js";
 const L = [228, 227, 221], BG = [21, 21, 21];     /* Zeichen #E4E3DD, Seite #151515 */
 const CELLS = [[-31.5, -40, 27.1, 14.1], [3.8, -40, 26.5, 14.1], [3.8, -18.9, 26.5, 14.2], [-31.5, -18.9, 27.1, 14.2]];   /* im Uhrzeigersinn */
 const SIZE = 24, GLOW = .45;
@@ -15,7 +15,7 @@ function frame(now) {
   const still = calm(), dt = Math.min(.05, (now - last) / 1000 || .016);
   last = now;
   const ratio = Math.min(3, window.devicePixelRatio || 1), px = Math.round(SIZE * ratio);
-  shape ||= new Path2D(SI);
+  shape ||= new Path2D(YUN);
   list.forEach((cv) => {
     if (cv.width !== px) cv.width = cv.height = px;
     cv._e = Math.max(0, (cv._e || 0) - dt * 2.2);

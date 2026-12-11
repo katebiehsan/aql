@@ -143,7 +143,7 @@ const base64 = (blob) => new Promise((ok, fail) => {
   r.onerror = () => fail(r.error);
   r.readAsDataURL(blob);
 });
-/* Apples Spracherkennung: nur im Safari-Tab ohne Schlüssel, sie ist dort unzuverlässig. Scheitert sie einmal, merkt sich Sī das und nimmt danach mit Whisper auf. */
+/* Apples Spracherkennung: nur im Safari-Tab ohne Schlüssel, sie ist dort unzuverlässig. Scheitert sie einmal, merkt sich Yún das und nimmt danach mit Whisper auf. */
 const APPLE_FLAG = "aql.dictApple";
 const SR = () => window.SpeechRecognition || window.webkitSpeechRecognition;
 /* Als Home-Bildschirm-App liefert Apples Erkennung auf dem iPhone keinen Text: dort gleich Whisper */
@@ -224,7 +224,7 @@ export function createDictation(app) {
   /* ---------- Apples Spracherkennung (kostenlos) ---------- */
   function appleFail() {
     markAppleBroken();
-    fail("Apples Diktat geht in dieser App nicht. Tippe nochmal, dann nimmt Sī mit Whisper auf.");
+    fail("Apples Diktat geht in dieser App nicht. Tippe nochmal, dann nimmt Yún mit Whisper auf.");
   }
   function startApple() {
     stopSpeaking();

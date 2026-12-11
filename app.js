@@ -1,4 +1,4 @@
-/* Sī: Hauptablauf der App (vorher inline in index.html) */
+/* Yún: Hauptablauf der App (vorher inline in index.html) */
 import { getFile, putFile, delFile, importFile, openPdf, renderPage, openPages, canRead, allPages, tokens, contextText } from "./files.js";
 import { MODELS, READERS, params, HELPER, LIMIT, LIMIT_THINK, MAX_CONTEXT, WEB_TOOL, EFFORTS, RECOMMENDED, extras, addExtra, dropExtra, lookupModel } from "./models.js";
 import { openPage, closePage, backPage, pageOpen, hasBack, el, icon, row, group, heading, foot, field, confirmRow } from "./ui.js";
@@ -24,10 +24,11 @@ import { pdfJob, pdfTool } from "./pdf.js";
 import { formTool } from "./forms.js";
 import { createChatMenu } from "./chatmenu.js";
 import { isImage, photoToJpeg } from "./photo.js";
+import { imageTool, imageCard } from "./imagegen.js";
 const API = "https://openrouter.ai/api/v1/chat/completions";
-/* Steht vor Nachrichten, die der Nutzer schrieb, während Sī noch antwortete (nur für das Modell, nicht im Chat sichtbar) */
+/* Steht vor Nachrichten, die der Nutzer schrieb, während Yún noch antwortete (nur für das Modell, nicht im Chat sichtbar) */
 const QUEUE_NOTE = "[Hinweis: Das hat der Nutzer geschrieben, während du noch geantwortet hast. Mehrere Absätze sind getrennte Nachrichten in der Reihenfolge, in der er sie schrieb. Sie gehören zusammen oder korrigieren sich; bei Widerspruch gilt die spätere. Prüfe deine letzte Antwort darauf und korrigiere sie, wenn nötig.]";
-const SYSTEM = "Du bist Sī, ein persönlicher Assistent. Du duzt den Nutzer und antwortest auf Deutsch, kurz, klar und sachlich. Erst die Antwort, dann eine kurze Begründung. Wenn du etwas nicht sicher weißt, sag das. Code steht in Markdown-Codeblöcken.";
+const SYSTEM = "Du bist Yún, ein persönlicher Assistent. Du duzt den Nutzer und antwortest auf Deutsch, kurz, klar und sachlich. Erst die Antwort, dann eine kurze Begründung. Wenn du etwas nicht sicher weißt, sag das. Code steht in Markdown-Codeblöcken.";
 
 const $ = (id) => document.getElementById(id);
 const chat = $("chat"), input = $("input"), send = $("send"), sheet = $("sheet"), main = $("main");
@@ -90,7 +91,7 @@ let chats = [], vault = null;
 /* Alles, was Chats liest oder schreibt, wartet auf "ready" */
 const ready = openChats().then((v) => {
   vault = v; chats = v.chats; fixPending(); renderList(); tabs?.refresh(); setTimeout(purgeArchive, 1500);
-  if (!v.safe && v.moved) warn("Der Chat-Speicher antwortet nicht. Neuere Chats fehlen gerade, sie sind nicht gelöscht. Öffne Sī neu.");
+  if (!v.safe && v.moved) warn("Der Chat-Speicher antwortet nicht. Neuere Chats fehlen gerade, sie sind nicht gelöscht. Öffne Yún neu.");
 });
 /* Antworten, die beim Beenden der App noch liefen: Teilantwort behalten, sonst die Frage zurück ins Eingabefeld */
 function fixPending() {
@@ -651,7 +652,7 @@ $("bkFile").addEventListener("change", async (e) => {
     const many = (k, one, more) => `${k} ${k === 1 ? one : more}`, old = list.length - n;
     $("bkState").textContent = `${many(n, "Chat", "Chats")} ergänzt, ${old} ${old === 1 ? "war" : "waren"} schon da.${s ? ` ${many(s, "Skill", "Skills")} ergänzt.` : ""}${p ? ` ${many(p, "Projekt", "Projekte")} ergänzt.` : ""}${a ? ` ${many(a, "Artefakt", "Artefakte")} ergänzt.` : ""}${g.added ? ` Gedächtnis um ${many(g.added, "Zeile", "Zeilen")} ergänzt.` : ""}${g.skipped ? ` ${many(g.skipped, "Zeile passte", "Zeilen passten")} nicht mehr ins Gedächtnis.` : ""}`;
   } catch (err) {
-    $("bkState").textContent = err === 0 || err instanceof SyntaxError ? "Die Datei ist kein Sī-Backup." : `Laden fehlgeschlagen: ${err?.message || "Speicher voll?"}`;
+    $("bkState").textContent = err === 0 || err instanceof SyntaxError ? "Die Datei ist kein Yún-Backup." : `Laden fehlgeschlagen: ${err?.message || "Speicher voll?"}`;
   }
 });
 
@@ -755,6 +756,7 @@ function decorate(node, m, chatObj) {
   node.insertBefore(row, meta);
   if (/^\s*#{1,3}\s*Zusammenfassung\b/i.test(m.content)) node.insertBefore(summaryButton(m, chatObj), row);
   for (const memo of m.memo || []) node.insertBefore(memoCard(memo, { memory, changed: () => persist(chatObj), project: () => projects.memApi(chatObj.project) }), row);
+  for (const im of m.images || []) node.insertBefore(imageCard(im), row);
   for (const p of m.pdf || []) node.insertBefore(pdfCard(p), row);
   return node;
 }
@@ -829,7 +831,7 @@ const TEXTS = "aql.drafts";
 let texts = {}; try { texts = JSON.parse(store.get(TEXTS) || "{}") || {}; } catch {}
 const textKey = () => (cur ? cur.id : "new");
 function keepTexts() { const k = Object.keys(texts); for (const x of k.slice(0, Math.max(0, k.length - 40))) delete texts[x]; store.set(TEXTS, JSON.stringify(texts)); }
-/* Warteschlange: Was du schreibst, während Sī antwortet, wartet über dem Eingabefeld und geht danach von selbst los.
+/* Warteschlange: Was du schreibst, während Yún antwortet, wartet über dem Eingabefeld und geht danach von selbst los.
    Jede Nachricht behält Modell und Aufwand von dem Moment, in dem du sie abgeschickt hast. Stopp oder Fehler halten die Schlange an. */
 const queues = new Map(Object.entries((() => { try { return JSON.parse(store.get("aql.queue") || "{}"); } catch { return {}; } })()));
 const keepQueue = () => { for (const [k, l] of queues) if (!l.items?.length) queues.delete(k); store.set("aql.queue", JSON.stringify(Object.fromEntries(queues))); };
@@ -1131,10 +1133,10 @@ async function onSubmit(e, item = null) {
   jobs.set(here, job); setBusy();
   persist(here);
   let out = "", reas = "", tThink = 0, cut = false, compacted = null, saved = performance.now(), clean = false;
-  const sources = new Map(), totals = {}, loadedNow = [], memos = [], pdfs = [];
+  const sources = new Map(), totals = {}, loadedNow = [], memos = [], pdfs = [], images = [];
   let searched = false;
   const t0 = performance.now(); let first = 0;
-  const extra = () => ({ sources: [...sources.values()], searches: totals.searches, skills: loadedNow, compacted, memos, pdfs, searched });
+  const extra = () => ({ sources: [...sources.values()], searches: totals.searches, skills: loadedNow, compacted, memos, pdfs, images, searched });
   const done = (more) => finish({ job, answer, q, out, t0, first, usage: totals, reas, tThink, cut, extra: extra(), cfg, ...more });
   try {
     const material = contextText(used);
@@ -1163,7 +1165,7 @@ async function onSubmit(e, item = null) {
       ...active.map((s) => `Aktiver Skill „${s.name}“. Seine Anleitung gilt in diesem Chat und geht der allgemeinen Kürze vor:\n\n${s.body}`),
       project?.prompt, onDemand.prompt, widgetsOn() ? WIDGET_PROMPT : "", material, past.note].filter(Boolean).join("\n\n");
     coach.touch();
-    const tools = [...onDemand.tools, ...(project?.tools || []), ...widgetTool(), pdfTool((p) => pdfs.push(p)), formTool((p) => pdfs.push(p)), ...(incog || here.noMem ? [] : memory.tools((m) => memos.push(m), proposed(), { project: projects.memApi(here.project) })),
+    const tools = [...onDemand.tools, ...(project?.tools || []), ...widgetTool(), pdfTool((p) => pdfs.push(p)), formTool((p) => pdfs.push(p)), imageTool((im) => images.push(im), (c) => { totals.cost = (totals.cost || 0) + c; }, job.abort.signal), ...(incog || here.noMem ? [] : memory.tools((m) => memos.push(m), proposed(), { project: projects.memApi(here.project) })),
       ...(incog ? [] : searchTool({ chats: () => chats, current: () => here }, () => { searched = true; }))];
     await converse({ ask, tools, totals, signal: job.abort.signal,
       onRound: () => { if (out) out += "\n\n"; if (reas) reas += "\n\n"; run.set("Denkt nach"); },
@@ -1188,6 +1190,7 @@ async function onSubmit(e, item = null) {
         if (performance.now() - saved > 2000) { saved = performance.now(); persist(here); }   /* Teilantwort sichern, falls die App endet */
       }
     } });
+    if (!out.trim() && images.length) out = "Das Bild liegt bereit.";
     if (!out.trim() && pdfs.length) out = "Das PDF liegt bereit.";
     if (!out.trim() && memos.length) out = "Dazu habe ich einen Vorschlag:";
     if (!out.trim()) throw new Error("Das Modell hat nichts geantwortet. Anderes Modell versuchen.");
@@ -1233,7 +1236,7 @@ function fail(job, answer, q, err) {
   if (job.dead) return;
   const c = job.chat, msg = String(err?.message || err);
   const text = job.hidden && /load failed|network|fetch|connection|offline/i.test(msg)
-    ? "Die Verbindung ist abgerissen, als Sī im Hintergrund war. Deine Frage steht wieder im Eingabefeld."
+    ? "Die Verbindung ist abgerissen, als Yún im Hintergrund war. Deine Frage steht wieder im Eingabefeld."
     : `Fehler: ${msg}`;
   const visible = cur === c;
   giveUp(job, answer, q);
@@ -1244,7 +1247,7 @@ function fail(job, answer, q, err) {
   } else { c.error = text; persist(c); }
 }
 
-/* Was schon vorgeschlagen wurde, fragt Sī nicht noch einmal */
+/* Was schon vorgeschlagen wurde, fragt Yún nicht noch einmal */
 const memosIn = () => chats.flatMap((c) => c.messages.flatMap((m) => m.memo || []));
 const proposed = () => memosIn().filter((m) => m.state !== "gemerkt").map((m) => m.text);
 function finish({ job, answer, q, out, t0, first, usage, stopped = false, reas = "", tThink = 0, cut = false, extra = {}, cfg, broken = "" }) {
@@ -1260,7 +1263,7 @@ function finish({ job, answer, q, out, t0, first, usage, stopped = false, reas =
   if (extra.searches) parts.push(`${extra.searches} ${extra.searches === 1 ? "Websuche" : "Websuchen"}`);
   if (typeof usage?.cost === "number") parts.push(cents(usage.cost * 100));
   if (cut) parts.push("am Längenlimit abgebrochen, schreib „weiter“");
-  if (broken) parts.push(job.hidden ? "unterbrochen, als Sī im Hintergrund war · schreib „weiter“" : "unterbrochen · schreib „weiter“");
+  if (broken) parts.push(job.hidden ? "unterbrochen, als Yún im Hintergrund war · schreib „weiter“" : "unterbrochen · schreib „weiter“");
   if (stopped) parts.push("gestoppt");
   if (extra.skills?.length) parts.push(`Skill geladen: ${extra.skills.join(", ")}`);
   if (typeof extra.compacted === "number") parts.push(`Verlauf verdichtet (${cents(extra.compacted)})`);
@@ -1270,7 +1273,7 @@ function finish({ job, answer, q, out, t0, first, usage, stopped = false, reas =
   const st = job.run?.result(), stepInfo = st ? { steps: st.list, stepsSec: st.sec } : {};
   const sec = reas && tThink ? Math.max(1, Math.round(((first || end) - tThink) / 1000)) : 0;
   delete answer.pending;
-  Object.assign(answer, { content: out, model: cfg.choice, meta, ...stepInfo, ...(reas ? { think: reas, thinkSec: sec } : {}), ...(extra.sources?.length ? { sources: extra.sources } : {}), ...(extra.memos?.length ? { memo: extra.memos } : {}), ...(extra.pdfs?.length ? { pdf: extra.pdfs } : {}) });
+  Object.assign(answer, { content: out, model: cfg.choice, meta, ...stepInfo, ...(reas ? { think: reas, thinkSec: sec } : {}), ...(extra.sources?.length ? { sources: extra.sources } : {}), ...(extra.memos?.length ? { memo: extra.memos } : {}), ...(extra.pdfs?.length ? { pdf: extra.pdfs } : {}), ...(extra.images?.length ? { images: extra.images } : {}) });
   c.ts = Date.now();
   const visible = cur === c;
   if (!visible) c.unread = true;                       /* fertig, während du woanders warst: blauer Punkt */
@@ -1412,7 +1415,7 @@ function projectPicker() {
 }
 $("addBtn").addEventListener("click", () => { if (dictation.recording()) { dictation.cancel(); return; } plusMenu(); });
 let importQueue = Promise.resolve(), jobNo = 0;
-const AUTO_PAGES = 4;                /* bis dahin liest Sī von selbst (höchstens ca. 5 ct) */
+const AUTO_PAGES = 4;                /* bis dahin liest Yún von selbst (höchstens ca. 5 ct) */
 const takeFiles = (e) => {
   const picked = [...e.target.files]; e.target.value = "";
   const files = ctx().files;

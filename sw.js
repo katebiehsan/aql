@@ -1,9 +1,9 @@
-/* Sī startet aus dem Speicher des Geräts. Eine Version ist ein Block: index.html und alle Skripte
+/* Yún startet aus dem Speicher des Geräts. Eine Version ist ein Block: index.html und alle Skripte
    kommen aus derselben Fassung (Cache "aql-<Build>"), nie gemischt. Gibt es online eine neuere Fassung,
    lädt der Hintergrund sie komplett vor, meldet "aql-update" und schaltet erst beim nächsten Öffnen um.
    Bibliotheken ändern sich nie und liegen in einem eigenen, dauerhaften Speicher. */
 const META = "aql-meta", VENDOR = "aql-vendor";
-const FILES = ["agent.js", "api.js", "app.js", "artifacts.js", "chatmenu.js", "chatsearch.js", "coach.js", "compact.js", "compare.js", "credit.js", "db.js", "files.js", "forms.js", "glyph.js", "markdown.js", "memory.js", "models.js", "pdf.js", "pdfview.js", "photo.js", "projects.js", "skill-nachbereitung.js", "skills.js", "steps.js", "think3d.js", "ui.js", "views.js", "voice.js", "weiche.js", "widgets.js"];
+const FILES = ["agent.js", "api.js", "app.js", "artifacts.js", "chatmenu.js", "chatsearch.js", "coach.js", "compact.js", "compare.js", "credit.js", "db.js", "files.js", "forms.js", "glyph.js", "imagegen.js", "markdown.js", "memory.js", "models.js", "pdf.js", "pdfview.js", "photo.js", "projects.js", "skill-nachbereitung.js", "skills.js", "steps.js", "think3d.js", "ui.js", "views.js", "voice.js", "weiche.js", "widgets.js"];
 let active = null;
 
 const scope = (p) => new URL(p, self.registration.scope).href;

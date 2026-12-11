@@ -1,5 +1,5 @@
 /* Gedächtnis und Präferenzen. Beides liegt auf dem Gerät und geht als Text mit deinen Fragen mit.
-   Standard: Sī merkt sich Bleibendes selbst und zeigt es unter der Antwort mit "Rückgängig".
+   Standard: Yún merkt sich Bleibendes selbst und zeigt es unter der Antwort mit "Rückgängig".
    Mit "Vorher fragen" bleibt es beim Vorschlag, gespeichert wird erst nach einem Tipp.
    In Projekten gibt es ein eigenes Projekt-Gedächtnis (project: { name, account, get(), set(text) }). */
 import { el, row, group, heading, foot, field, openPage, pageOpen, confirmRow } from "./ui.js";
@@ -33,7 +33,7 @@ export function createMemory() {
     data.files = Array.isArray(f) ? f.filter((x) => x && x.name).map((x) => ({ name: String(x.name), desc: String(x.desc || ""), text: String(x.text || ""), ts: x.ts || Date.now() })) : [];
     loaded = true;
     if (!Array.isArray(f) && data.notizen.trim()) {
-      data.files = [{ name: "Allgemein", desc: "Was Sī sich sonst gemerkt hat", text: data.notizen, ts: Date.now() }];
+      data.files = [{ name: "Allgemein", desc: "Was Yún sich sonst gemerkt hat", text: data.notizen, ts: Date.now() }];
       await setKv("memfiles", data.files);
     }
   }).catch(() => {});
@@ -122,7 +122,7 @@ export function createMemory() {
       f.name = n; f.ts = Date.now(); note.textContent = ""; save();
     } });
     const desc = field({ value: f.desc, placeholder: "Eine Zeile: was darin steht", label: "Beschreibung", max: 140, onInput: (v) => { f.desc = v; f.ts = Date.now(); save(); } });
-    const body = field({ value: f.text, placeholder: "Was Sī zu diesem Thema weiß.", label: "Inhalt", max: LIMITS.datei, rows: 10, onInput: (v) => { f.text = v; f.ts = Date.now(); tell(); save(); } });
+    const body = field({ value: f.text, placeholder: "Was Yún zu diesem Thema weiß.", label: "Inhalt", max: LIMITS.datei, rows: 10, onInput: (v) => { f.text = v; f.ts = Date.now(); tell(); save(); } });
     tell();
     const del = confirmRow({ title: "Thema löschen", again: "Wirklich löschen?", onConfirm: async () => {
       data.files = data.files.filter((x) => x !== f); clearTimeout(t); await saveFiles().catch(() => {}); showPage();
@@ -141,7 +141,7 @@ export function createMemory() {
   async function showPage(from) {
     if (from !== undefined) pageBack = from;
     await ready;
-    status = foot(loaded ? "" : "Speicher nicht erreichbar. Bitte Sī neu öffnen.");
+    status = foot(loaded ? "" : "Speicher nicht erreichbar. Bitte Yún neu öffnen.");
     status.setAttribute("aria-live", "polite");
     const using = row({ lead: "person-text-rectangle", title: "Gedächtnis in Antworten nutzen", sub: "Präferenzen und Profil gehen mit jeder Frage mit, Themen bei Bedarf", onClick: () => {
       try { localStorage.setItem(USE, use() ? "0" : "1"); } catch {}
@@ -149,7 +149,7 @@ export function createMemory() {
     } });
     using.setAttribute("role", "switch"); using.setAttribute("aria-checked", String(use()));
     using.append(el("i.sw"));
-    const auto = row({ lead: "bookmark", title: "Aus Chats merken", sub: "Sī merkt sich Bleibendes aus deinen Chats und zeigt es unter der Antwort", onClick: () => {
+    const auto = row({ lead: "bookmark", title: "Aus Chats merken", sub: "Yún merkt sich Bleibendes aus deinen Chats und zeigt es unter der Antwort", onClick: () => {
       try { localStorage.setItem(REMEMBER, on() ? "0" : "1"); } catch {}
       auto.setAttribute("aria-checked", String(on()));
     } });
@@ -161,17 +161,17 @@ export function createMemory() {
     } });
     asking.setAttribute("role", "switch"); asking.setAttribute("aria-checked", String(ask()));
     asking.append(el("i.sw"));
-    const search = row({ lead: "magnifyingglass", title: "Alte Chats durchsuchen", sub: "Sī darf in früheren Chats nachsehen. Gefundene Auszüge gehen mit an das Modell", onClick: () => search.setAttribute("aria-checked", String(toggleSearch())) });
+    const search = row({ lead: "magnifyingglass", title: "Alte Chats durchsuchen", sub: "Yún darf in früheren Chats nachsehen. Gefundene Auszüge gehen mit an das Modell", onClick: () => search.setAttribute("aria-checked", String(toggleSearch())) });
     search.setAttribute("role", "switch"); search.setAttribute("aria-checked", String(searchOn()));
     search.append(el("i.sw"));
     openPage("Gedächtnis", [
       heading("Präferenzen", true),
-      ...editor("wuensche", "Wie soll Sī antworten? Zum Beispiel: kurz, mit Beispiel in Java.", 4),
+      ...editor("wuensche", "Wie soll Yún antworten? Zum Beispiel: kurz, mit Beispiel in Java.", 4),
       heading("Profil"),
       ...editor("profil", "Wer du bist: Studium, Arbeit, Wissensstand.", 6),
       heading("Themen"),
       fileList(),
-      foot("Mit jeder Frage gehen nur Name und Beschreibung mit. Den Inhalt liest Sī nur, wenn die Frage zum Thema passt."),
+      foot("Mit jeder Frage gehen nur Name und Beschreibung mit. Den Inhalt liest Yún nur, wenn die Frage zum Thema passt."),
       status,
       group(using, auto, asking, search),
       foot("Alles bleibt auf diesem Gerät und geht als Text mit deinen Fragen an OpenRouter. Je voller, desto teurer jede Frage."),
@@ -292,7 +292,7 @@ export function createMemory() {
     if (keys.size) await write(keys);
     /* Gedächtnisdateien: fehlende Themen anlegen, bei vorhandenen nur neue Zeilen ergänzen */
     let filesChanged = false;
-    const incoming = Array.isArray(memory?.files) ? memory.files : (!Array.isArray(memory?.files) && typeof memory?.notizen === "string" && memory.notizen.trim() ? [{ name: "Allgemein", desc: "Was Sī sich sonst gemerkt hat", text: memory.notizen }] : []);
+    const incoming = Array.isArray(memory?.files) ? memory.files : (!Array.isArray(memory?.files) && typeof memory?.notizen === "string" && memory.notizen.trim() ? [{ name: "Allgemein", desc: "Was Yún sich sonst gemerkt hat", text: memory.notizen }] : []);
     for (const x of incoming) {
       if (!x?.name || typeof x.text !== "string") continue;
       let f = fileOf(x.name);
