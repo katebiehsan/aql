@@ -121,6 +121,8 @@ function markTemp() {
   pill.setAttribute("aria-label", cur ? "Inkognito-Chat" : "Inkognito beenden");
   document.querySelector('meta[name="theme-color"]').content = on ? "#0e0e0e" : "#151515";   /* Statusleiste passt zum Schleier */
   $("moreBtn").hidden = !cur;               /* das Menü wirkt nur auf einen bestehenden Chat */
+  $("ghostBtn").hidden = !!cur;             /* der Geist gehört zum leeren Chat */
+  $("ghostBtn").setAttribute("aria-label", on ? "Inkognito beenden" : "Inkognito-Chat starten");
   if (!cur) setMenu(false);
   markThink();
 }
@@ -131,6 +133,21 @@ function leave(prev) {
   dropUnused(prev.files || []);
 }
 $("incog").addEventListener("click", () => { if (cur || !temp) return; temp = false; markTemp(); });
+/* Geist-Knopf: der Geist fliegt vom Knopf in die Mitte (und zurück); der Rest blendet über */
+const calmMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+function flyGhost(on) {
+  const from = $("ghostBtn").querySelector(".g")?.getBoundingClientRect(), to = emptyEl.querySelector(".tghost")?.getBoundingClientRect();
+  if (calmMotion() || !from?.width || !to?.width) return;
+  const fly = document.createElement("div");
+  fly.className = "flyg"; fly.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#sf-ghost"/></svg>';
+  Object.assign(fly.style, { left: to.left + "px", top: to.top + "px", width: to.width + "px", height: to.height + "px" });
+  document.body.appendChild(fly);
+  const away = `translate(${from.left - to.left}px,${from.top - to.top}px) scale(${from.width / to.width})`;
+  document.body.classList.add("flying");
+  const done = () => { document.body.classList.remove("flying"); fly.remove(); };
+  fly.animate([{ transform: on ? away : "none" }, { transform: on ? "none" : away }], { duration: 320, easing: "cubic-bezier(.23,1,.32,1)", fill: "forwards" }).finished.then(done, done);
+}
+$("ghostBtn").addEventListener("click", () => { if (cur) return; temp = !temp; markTemp(); flyGhost(temp); });
 
 /* esc kommt aus markdown.js */
 function renderList() {
@@ -1682,7 +1699,7 @@ $("tabs").addEventListener("click", (e) => { const t = e.target.closest("[data-t
 tabs = createTabs({
   projects: { title: "Projekte", nodes: projects.listNodes, add: projects.create, addLabel: "Neues Projekt" },
   skills: { title: "Skills", nodes: skills.listNodes, add: skills.create, addLabel: "Neuer Skill" },
-  artifacts: { title: "Artefakte", nodes: async () => { await ready; return artifacts.nodes(); } },
+  artifacts: { title: "Artefakte", nodes: async () => { await ready; return artifacts.nodes(); }, add: () => { tabs.show("chat"); setInput("Erstelle ein Artefakt: "); input.focus(); }, addLabel: "Artefakt erstellen" },
 });
 $("squeeze").addEventListener("click", async () => {
   setMenu(false); if (!cur || busy) return;

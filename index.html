@@ -12,8 +12,8 @@
 <title>Sī</title>
 <link rel="icon" href="icon.svg?v=101" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=101">
-<meta name="aql-build" content="125">
-<meta name="aql-version" content="4.2">
+<meta name="aql-build" content="126">
+<meta name="aql-version" content="5">
 <link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1206x2622.png">
 <link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1320x2868.png">
 <link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1179x2556.png">
@@ -618,6 +618,45 @@ body:not([data-tab="chat"]) .fade{opacity:1}
 /* Sobald man schreibt: Text oben, darunter Plus, Modell als Pille, Mikrofon, Senden (wie Claude) */
 .box.tall .mchip{background:var(--g-btn);padding:0 .75rem;border-radius:1.125rem;color:rgba(228,227,221,.6)}
 .box.tall .mchip .ver{color:rgba(228,227,221,.36)}
+
+/* Version 5: Untere Leiste aus einem Guss. Maße aus dem Claude-Video (1 pt = 1 px): Feld 56, Kreise 36, Knopf 48, Tab-Pille 67 × 43, Tab-Abstand 80 */
+:root{--tb:3.625rem;--bar-fill:#191919;--bar-ctl:#2b2b2b;--bar-sel:#262626;--bar-white:#ebebeb;--bar-ink:#101010}
+.composer{padding-left:max(1rem,calc((100% - 48rem)/2));padding-right:max(1rem,calc((100% - 48rem)/2))}
+#form .box{background:var(--bar-fill);border-radius:1.75rem;padding:.625rem;box-shadow:var(--rim)}
+#form .crow{gap:.5rem}
+#form .box .circle,#form .crow .mic{width:2.25rem;height:2.25rem;background:var(--bar-ctl)}
+#form .crow>.send{background:var(--bar-white);color:var(--bar-ink)}
+#form .box:not(.has) .crow>.send{width:2.25rem;margin-left:0;opacity:.38;pointer-events:none}
+#form .box.rec .crow>.send{width:0;margin-left:-.5rem;opacity:0;pointer-events:none}
+#form .mchip .ver{display:none}
+#form #input{font-size:1.0625rem;line-height:1.3}
+.tabbar{padding:0 max(1rem,calc((100% - 20rem)/2))}
+.tabbar button::before{inset:50% auto auto 50%;width:4.1875rem;height:2.6875rem;margin:-1.34375rem 0 0 -2.09375rem;border-radius:1.34375rem;background:var(--bar-sel)}
+.tabbar button[aria-current]{color:var(--bar-white)}
+.vadd{left:1.5rem;right:1.5rem;bottom:calc(var(--nav) + var(--tb) + .25rem);height:3rem;border-radius:1.5rem;background:var(--bar-white);color:var(--bar-ink);font:600 1.0625rem/1 var(--sans);transition:transform 160ms var(--ease-out),opacity 160ms ease}
+.vadd .ic{width:1.0625rem;height:1.0625rem;--ic-b:1.5}
+@starting-style{.vadd{opacity:0;transform:scale(.97)}.composer{opacity:0}}
+
+/* Inkognito wie in Claude: Geist-Knopf oben rechts, der Geist fliegt in die Mitte, der Knopf wird zum Kreuz */
+.incog{display:none!important}
+#ghostBtn{position:relative}
+#ghostBtn .ic{grid-area:1/1;width:1.5rem;height:1.5rem;--ic-b:0;transition:opacity 100ms ease,transform 160ms var(--ease-out)}
+#ghostBtn .x{opacity:0;transform:scale(.7);--ic-b:2;width:1.25rem;height:1.25rem}
+body.temp #ghostBtn .g{opacity:0;transform:scale(.7)}
+body.temp #ghostBtn .x{opacity:1;transform:none;transition-delay:60ms}
+body:not(.temp) #ghostBtn .g{transition-delay:.18s}
+.empty{position:relative;width:18rem;max-width:100%;height:4.5rem;margin:auto;padding:0;display:block;text-align:center}
+.empty .logo{position:absolute;left:50%;top:0;margin:0 0 0 -2.25rem;transition:opacity 150ms ease}
+.empty .tghost{position:absolute;left:50%;top:.75rem;width:3rem;height:3rem;margin:0 0 0 -1.5rem;color:var(--ink);fill:currentColor;--ic-b:0;opacity:0}
+.empty .temp-note{position:absolute;left:0;right:0;display:block;opacity:0;visibility:hidden;transition:opacity 120ms ease,visibility 0s 120ms}
+.empty b.temp-note{top:5.25rem;font:600 1.0625rem/1.3 var(--sans);letter-spacing:0}
+.empty span.temp-note{top:7rem;margin:0 auto;font-size:.9375rem;line-height:1.35}
+body.temp .empty .logo{opacity:0}
+body.temp .empty .tghost{opacity:1}
+body.flying .empty .tghost{visibility:hidden}
+body.temp .empty .temp-note{opacity:1;visibility:visible;transition:opacity 200ms ease .1s,visibility 0s}
+.flyg{position:fixed;z-index:30;pointer-events:none;transform-origin:0 0;color:var(--ink)}
+.flyg svg{display:block;width:100%;height:100%;fill:currentColor;--ic-b:0}
 </style>
 </head>
 <body data-tab="chat">
@@ -699,6 +738,7 @@ body:not([data-tab="chat"]) .fade{opacity:1}
   <button class="circle hb" id="menuBtn" aria-label="Chats"><svg class="ic"><use href="#sf-menu"/></svg></button>
   <div class="hbar" id="hbar">
     <div class="hp">
+    <button id="ghostBtn" aria-label="Inkognito-Chat starten"><svg class="ic g" aria-hidden="true"><use href="#sf-ghost"/></svg><svg class="ic x" aria-hidden="true"><use href="#sf-xmark"/></svg></button>
     <button id="moreBtn" aria-label="Mehr" hidden><svg class="ic"><use href="#sf-ellipsis"/></svg></button>
   </div>
   </div>
@@ -708,7 +748,8 @@ body:not([data-tab="chat"]) .fade{opacity:1}
 
   <main class="chat" id="chat">
     <div class="empty" id="empty">
-      <svg viewBox="-90 -90 180 180" aria-hidden="true"><path d="M-23.5 14.1V36.1C-23.5 45 -20.4 47.4 -8.4 47.4C-6 47.4 11.4 47.4 14.1 47.4C24.3 47.4 26.9 43.7 28 28.5C25.7 28.1 22.3 26.8 20.4 25.3C19.7 38 18.8 39.7 13.4 39.7C9.5 39.7 -5 39.7 -7.8 39.7C-14.1 39.7 -15.2 39.2 -15.2 36.1V14.1ZM-13.3 9.8C-4.9 14.4 5.1 21.3 9.9 26.2L15.7 20.5C10.6 15.6 0.6 8.9 -7.8 4.7ZM26.8 15.4C33.1 24 39.6 35.6 41.9 43.1L50 39.6C47.5 32 40.7 20.7 34.1 12.3ZM-37.9 13.5C-40.2 22.2 -44.6 33.2 -50 40.1L-42.7 44.1C-37.1 36.8 -33 25.2 -30.5 16.1ZM-39.4 -47.4V2.7H38.5V-47.4ZM-31.5 -18.9H-4.4V-4.7H-31.5ZM3.8 -18.9H30.3V-4.7H3.8ZM-31.5 -40H-4.4V-25.9H-31.5ZM3.8 -40H30.3V-25.9H3.8Z"/></svg>
+      <svg class="logo" viewBox="-90 -90 180 180" aria-hidden="true"><path d="M-23.5 14.1V36.1C-23.5 45 -20.4 47.4 -8.4 47.4C-6 47.4 11.4 47.4 14.1 47.4C24.3 47.4 26.9 43.7 28 28.5C25.7 28.1 22.3 26.8 20.4 25.3C19.7 38 18.8 39.7 13.4 39.7C9.5 39.7 -5 39.7 -7.8 39.7C-14.1 39.7 -15.2 39.2 -15.2 36.1V14.1ZM-13.3 9.8C-4.9 14.4 5.1 21.3 9.9 26.2L15.7 20.5C10.6 15.6 0.6 8.9 -7.8 4.7ZM26.8 15.4C33.1 24 39.6 35.6 41.9 43.1L50 39.6C47.5 32 40.7 20.7 34.1 12.3ZM-37.9 13.5C-40.2 22.2 -44.6 33.2 -50 40.1L-42.7 44.1C-37.1 36.8 -33 25.2 -30.5 16.1ZM-39.4 -47.4V2.7H38.5V-47.4ZM-31.5 -18.9H-4.4V-4.7H-31.5ZM3.8 -18.9H30.3V-4.7H3.8ZM-31.5 -40H-4.4V-25.9H-31.5ZM3.8 -40H30.3V-25.9H3.8Z"/></svg>
+      <svg class="ic tghost" aria-hidden="true"><use href="#sf-ghost"/></svg>
       <b class="temp-note">Inkognito</b><span class="temp-note">Dieser Chat wird nicht gespeichert und nicht ins Gedächtnis übernommen. Er ist weg, sobald du ihn verlässt.</span>
     </div>
   </main>
