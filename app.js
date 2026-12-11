@@ -45,12 +45,25 @@ const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 /* Eingabefeld an den Text anpassen */
 /* Sobald Text drin ist, wird die Pille zum Feld: Text oben, Knöpfe darunter mit dem Modell als Pille (wie Claude) */
 const fit = () => {
-  const b = input.closest(".box");
-  if (!input.value) b.classList.remove("tall");
+  const b = input.closest(".box"), open = !!input.value || document.body.classList.contains("typing");   /* wie Claude: schon beim Antippen klappt die Pille zweizeilig auf */
+  if (!open) b.classList.remove("tall");
   input.style.height = "auto";
-  if (input.value) b.classList.add("tall");
+  if (open) b.classList.add("tall");
   input.style.height = "auto"; input.style.height = `${input.scrollHeight}px`;
 };
+{ let was = false; new MutationObserver(() => { const t = document.body.classList.contains("typing"); if (t !== was) { was = t; fit(); } }).observe(document.body, { attributes: true, attributeFilter: ["class"] }); }
+/* Tastatur: iOS verkleinert die Seite nicht, sondern schiebt sie hoch (Geist-Knopf und Logo verschwinden oben, das Feld sitzt weit über der Tastatur).
+   Darum füllt die App genau das sichtbare Fenster der Tastaturhöhe; Werte bleiben leer, solange keine Tastatur da ist. */
+try {
+  const vv = window.visualViewport, root = document.documentElement;
+  const sync = () => {
+    const open = vv.height < innerHeight - 120;
+    root.classList.toggle("kb", open);
+    if (open) { root.style.setProperty("--vvh", vv.height + "px"); root.style.setProperty("--vvt", Math.max(0, vv.offsetTop) + "px"); }
+    else { root.style.removeProperty("--vvh"); root.style.removeProperty("--vvt"); }
+  };
+  vv.addEventListener("resize", sync); vv.addEventListener("scroll", sync); sync();
+} catch {}
 try { new ResizeObserver(() => document.documentElement.style.setProperty("--ch", $("form").offsetHeight + "px")).observe($("form"));
 navigator.storage?.persist?.(); } catch {}
 let choice = MODELS[store.get("aql.model")] ? store.get("aql.model") : "ds";

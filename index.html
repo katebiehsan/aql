@@ -13,7 +13,7 @@
 <title>Yún</title>
 <link rel="icon" href="icon.svg?v=101" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=102">
-<meta name="aql-build" content="145">
+<meta name="aql-build" content="146">
 <meta name="aql-version" content="5.9.1">
 <link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1206x2622.png">
 <link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1320x2868.png">
@@ -137,7 +137,7 @@ button,[role="button"]{user-select:none;-webkit-user-select:none;font:inherit;co
 .d-new:active{transform:scale(.97)}
 
 /* Hauptfläche */
-.main{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--page);transition:transform 250ms var(--ease-out),border-radius 250ms var(--ease-out),box-shadow 250ms var(--ease-out);overflow:hidden}
+.main{position:absolute;inset:0;bottom:auto;top:var(--vvt,0px);height:var(--vvh,100%);display:flex;flex-direction:column;background:var(--page);transition:transform 250ms var(--ease-out),border-radius 250ms var(--ease-out),box-shadow 250ms var(--ease-out),height 380ms cubic-bezier(.32,.72,0,1),top 380ms cubic-bezier(.32,.72,0,1);overflow:hidden}
 .main::after{content:"";position:absolute;inset:0;z-index:20;background:rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity 250ms var(--ease-out)}
 body.drawer-open .main{transform:translateX(var(--dw));border-radius:3.5rem 0 0 3.5rem;box-shadow:0 0 0 .5px rgba(255,255,255,.17)}
 body.drawer-open{background:var(--drawer)}
@@ -608,6 +608,9 @@ body:not(.typing) .composer{padding-bottom:0}
 body.typing .tabbar,body.drawer-open .tabbar{opacity:0;pointer-events:none}
 body:not(.typing) .composer{bottom:calc(var(--nav) + var(--tb))}
 body:not(.typing) .chat{padding-bottom:calc(var(--ch,4.5rem) + var(--nav) + var(--tb) + 1.5rem)}
+/* Tastatur offen: Feld direkt über der Tastatur (Claude: 8 pt), Begrüßung mittig im freien Bereich */
+html.kb .composer{padding-bottom:0}
+html.kb .chat{padding-bottom:calc(var(--ch,4.5rem) + 1.5rem)}
 body:not([data-tab="chat"]) :is(.chat,.composer,.hp,.menu,.incog){display:none}
 .view{padding:calc(var(--top) + 3.25rem) var(--pad) calc(var(--nav) + var(--tb) + 5rem)}
 .view[hidden],.vadd[hidden]{display:none}
