@@ -13,7 +13,7 @@
 <title>Yún</title>
 <link rel="icon" href="icon.svg?v=101" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=102">
-<meta name="aql-build" content="158">
+<meta name="aql-build" content="159">
 <meta name="aql-version" content="5.9.1">
 <link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1206x2622.png">
 <link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1320x2868.png">
@@ -789,6 +789,9 @@ body.temp .empty .temp-note{opacity:1;visibility:visible;transition:opacity 280m
 #form #act{transition:opacity 160ms ease;--x:0}
 #form .crow>.mic{transition:width 200ms var(--ease-out),opacity 160ms ease,transform 160ms var(--ease-out)}
 #form .box:not(.has):not(.rec) #act{width:0!important;min-width:0!important;margin:0!important;opacity:0!important;pointer-events:none;overflow:hidden}
+/* leer: Mikrofon-Kreis grau wie die anderen Knöpfe; mit Text oder Aufnahme weiß */
+#form .crow>.send{transition:width 200ms var(--ease-out),margin 200ms var(--ease-out),opacity 160ms ease,transform 160ms var(--ease-out),background-color 200ms ease,color 200ms ease}
+#form .box:not(.has):not(.rec) .crow>.send{background:var(--bar-ctl);color:var(--bar-white)}
 </style>
 </head>
 <body data-tab="chat">
