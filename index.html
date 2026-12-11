@@ -13,7 +13,7 @@
 <title>Sī</title>
 <link rel="icon" href="icon.svg?v=101" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=101">
-<meta name="aql-build" content="135">
+<meta name="aql-build" content="136">
 <meta name="aql-version" content="5.8">
 <link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1206x2622.png">
 <link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1320x2868.png">
@@ -532,7 +532,18 @@ img,svg{-webkit-user-drag:none}
 .pv-title{flex:1;min-width:0;text-align:center;font-weight:600;font-size:1.0625rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (prefers-reduced-motion:reduce){.pv{transform:none;transition:opacity 120ms linear}}
 .queue{display:flex;flex-direction:column;align-items:flex-end;gap:.375rem;padding-bottom:.5rem}
-.queue:empty{display:none}
+.queue:not(:has(.qpill)){display:none}
+.qstack{position:relative;align-self:stretch;height:calc(2.75rem + var(--e,0)*.5rem);transition:height 280ms var(--ease-out)}
+.qstack:empty{display:none}
+.qstack .qpill{position:absolute;right:0;bottom:0;background:var(--card);display:flex;align-items:center;gap:.5rem;width:85%;max-width:85%;transform-origin:100% 100%;transform:translateY(calc(var(--i,0)*-.5rem)) scale(calc(1 - var(--i,0)*.05));opacity:calc(1 - var(--i,0)*.2);transition:transform 280ms var(--ease-out),opacity 250ms ease-out}
+.qstack .qpill[data-i="0"]:active{transform:scale(.97);opacity:.7;transition-duration:160ms}
+.qstack .qpill:not([data-i="0"]) .t{color:transparent}
+.qstack .qpill[data-i="3"],.qstack .qpill:nth-child(n+4){opacity:0}
+.qstack .qpill.new{opacity:0;transform:translateY(.75rem) scale(.92)}
+.qstack .qpill.gone{opacity:0;transform:translateY(-1.5rem) scale(1.03);pointer-events:none}
+.qpill .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qpill .n{flex:none;font-size:.8125rem;color:var(--text-2)}
+@media (prefers-reduced-motion:reduce){.qstack,.qstack .qpill{transition-duration:1ms}}
 .qpill{max-width:85%;padding:.625rem 1rem;border-radius:1.25rem;background:var(--g-bubble);color:var(--text-2);font-size:1rem;line-height:1.35;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:transform 160ms var(--ease-out),opacity 160ms ease}
 .qpill:active{transform:scale(.97);opacity:.7}
 .qpill.full{white-space:pre-wrap;overflow-wrap:anywhere;max-height:12rem;overflow-y:auto}

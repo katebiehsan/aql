@@ -835,14 +835,32 @@ const queues = new Map(Object.entries((() => { try { return JSON.parse(store.get
 const keepQueue = () => { for (const [k, l] of queues) if (!l.items?.length) queues.delete(k); store.set("aql.queue", JSON.stringify(Object.fromEntries(queues))); };
 const qOf = (c) => (c && queues.get(c.id)) || null;
 function renderQueue() {
-  const box = $("queue"), list = qOf(cur);
+  const box = $("queue"), items = qOf(cur)?.items || [];
   if (editing && editing.chat !== cur) editing = null;
-  const note = editing ? el("button.qpill", { type: "button", text: "Frage wird bearbeitet · Abbrechen", onclick: () => stopEdit(true) }) : null;
-  box.replaceChildren(...[note].filter(Boolean), ...(list?.items || []).map((it) => {
-    const b = el("button.qpill", { type: "button", "aria-label": `Wartet: ${it.q}`, text: it.q });
-    b.addEventListener("click", () => queueMenu(it, b));
-    return b;
-  }));
+  let note = box.querySelector(".qnote");
+  if (editing && !note) { note = el("button.qpill.qnote", { type: "button", text: "Frage wird bearbeitet · Abbrechen", onclick: () => stopEdit(true) }); box.prepend(note); }
+  else if (!editing && note) note.remove();
+  let st = box.querySelector(".qstack");
+  if (!st) { st = el("div.qstack"); box.append(st); }
+  /* Stapel: die erste Nachricht liegt vorn, die weiteren schauen dahinter hervor */
+  const have = new Map([...st.children].filter((e) => !e.classList.contains("gone")).map((e) => [e.dataset.id, e]));
+  const ids = new Set(items.map((x) => x.id));
+  for (const [id, e] of have) if (!ids.has(id)) { e.classList.add("gone"); e.style.zIndex = 20; e.inert = true; setTimeout(() => e.remove(), calm() ? 0 : 280); }
+  items.forEach((it, i) => {
+    let e = have.get(it.id);
+    if (!e) {
+      e = el("button.qpill", { type: "button", "aria-label": `Wartet: ${it.q}` });
+      e.dataset.id = it.id;
+      e.append(el("span.t", { text: it.q }), el("span.n"));
+      e.addEventListener("click", () => queueMenu(it, e));
+      e.classList.add("new"); st.append(e); void e.offsetHeight;
+      requestAnimationFrame(() => e.classList.remove("new"));
+    }
+    e.dataset.i = i; e.style.setProperty("--i", Math.min(i, 3)); e.style.zIndex = 10 - Math.min(i, 9);
+    e.inert = i > 0;
+    e.querySelector(".n").textContent = i === 0 && items.length > 1 ? `+${items.length - 1}` : "";
+  });
+  st.style.setProperty("--e", Math.min(Math.max(items.length - 1, 0), 2));
 }
 function enqueue(q) {
   if (!cur) return;

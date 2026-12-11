@@ -5,6 +5,8 @@ export const MODELS = {
   max:  { name: "Qwen4 Max",                slug: "qwen/qwen4-max",                    short: "Qwen", use: "Lange Texte und genaue Struktur", ver: "4 Max",     inUsd: 1.43, est: [1.43, 4.3] },
   kimi: { name: "Kimi K3.1 Pro",            slug: "moonshotai/kimi-k3.1-pro",          short: "Kimi", use: "Nachbereitung und tiefes Nachdenken", ver: "K3.1 Pro",     inUsd: 2, est: [2, 10], always: true },
   glm:  { name: "GLM 5.4",                  slug: "z-ai/glm-5.4",                      short: "GLM", use: "Code und Aufgaben in Schritten", ver: "5.4",      inUsd: 1.4, est: [1.4, 4.4] },
+  haiku:  { name: "Claude Haiku 5.5",  slug: "anthropic/claude-haiku-5.5",  short: "Haiku",  use: "Sehr schnell, kurze Fragen und Alltag", ver: "5.5", inUsd: 0.1, est: [0.1, 0.5], noTemp: true },
+  sonnet: { name: "Claude Sonnet 5.5", slug: "anthropic/claude-sonnet-5.5", short: "Sonnet", use: "Starke Allrounder-Antworten und Code", ver: "5.5", inUsd: 2, est: [2, 10], noTemp: true },
 };
 /* Aufwand = wie lange das Modell nachdenkt (reasoning.effort bei OpenRouter). "off" = nicht nachdenken. */
 export const EFFORTS = [{ key: "off", label: "Aus" }, { key: "low", label: "Niedrig" }, { key: "medium", label: "Mittel" }, { key: "high", label: "Hoch" }];
@@ -14,7 +16,7 @@ export function params(key, think, level = "high") {
   const m = MODELS[key];
   return {
     model: m.slug,
-    ...(m.always ? {} : { temperature: 0.4 }),
+    ...(m.always || m.noTemp ? {} : { temperature: 0.4 }),
     reasoning: think ? { effort: level } : m.always ? { effort: "low" } : { enabled: false },
   };
 }
