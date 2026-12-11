@@ -164,12 +164,12 @@ export function createDictation(app) {
     try { audio?.close(); } catch {}
     audio = null; analyser = null;
   };
-  /* Aufnahme wie in Claude: breite Wellenform in der Mitte der Pille, links die Vergangenheit, rechts das Neueste.
-     Stille = kleine Punkte, Sprache = weiße Striche; 15 Messungen pro Sekunde, dazwischen gleitet alles nach links */
+  /* Aufnahme wie in Claude (aus dem Video gemessen): Striche 2,5 pt breit im Raster von 6 pt, rechts das Neueste, links wächst die Vergangenheit.
+     Leise = kleine graue Punkte, Sprache = weiße Striche zwischen 6 und 26 pt; 15 Messungen pro Sekunde, dazwischen gleitet alles nach links */
   function showWave() {
     if (!canvas) return;
     levels = [];
-    const g = canvas.getContext("2d"), EVERY = 1000 / 15, PITCH = 7, BW = 3, buf = analyser ? new Uint8Array(analyser.fftSize) : null;
+    const g = canvas.getContext("2d"), EVERY = 1000 / 15, PITCH = 6, BW = 2.5, buf = analyser ? new Uint8Array(analyser.fftSize) : null;
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let last = 0, smooth = 0;
     const tick = (now) => {
@@ -185,21 +185,21 @@ export function createDictation(app) {
         if (analyser) {
           analyser.getByteTimeDomainData(buf);
           let sum = 0; for (const b of buf) { const d = (b - 128) / 128; sum += d * d; }
-          v = Math.max(0, Math.min(1, (Math.sqrt(sum / buf.length) - 0.012) / 0.14)) ** 0.7;   /* Rauschen bleibt ein Punkt */
+          v = Math.max(0, Math.min(1, (Math.sqrt(sum / buf.length) - 0.008) / 0.09)) ** 0.6;   /* Rauschen bleibt ein Punkt */
         }
-        smooth = v > smooth ? v : smooth * 0.6 + v * 0.4;
+        smooth = v > smooth ? smooth * 0.25 + v * 0.75 : smooth * 0.65 + v * 0.35;            /* Hüllkurve: Striche folgen einander weich */
         levels.push(smooth);
       }
-      while (levels.length < slots) levels.unshift(0);
       if (levels.length > slots) levels.splice(0, levels.length - slots);
       const frac = calm ? 0 : Math.min(1, (now - last) / EVERY);
       g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
-      const mid = h / 2, MAXH = h * 0.78;
+      const mid = h / 2, MIN = 6, MAXH = Math.min(26, h * .74);
       for (let i = 0; i < levels.length; i++) {
         const v = levels[i], x = w - (levels.length - i - 1 + (1 - frac)) * PITCH - BW;
         if (x < -PITCH || x > w) continue;
-        const bh = Math.max(BW, BW + v * (MAXH - BW));
-        g.fillStyle = v < 0.06 ? "rgba(239,239,239,.38)" : "rgba(239,239,239,.95)";
+        if (v < 0.08) { g.fillStyle = "rgba(239,239,239,.5)"; g.beginPath(); g.arc(x + BW / 2, mid, BW / 2 + .25, 0, 7); g.fill(); continue; }
+        const bh = MIN + v * (MAXH - MIN);
+        g.fillStyle = "rgba(239,239,239,.96)";
         g.beginPath(); if (g.roundRect) g.roundRect(x, mid - bh / 2, BW, bh, BW / 2); else g.rect(x, mid - bh / 2, BW, bh); g.fill();
       }
     };
@@ -259,8 +259,7 @@ export function createDictation(app) {
       state = "idle"; kept = null; mark();
       if (text) app.insert(text);
       if (text && go) app.submit?.();
-      tip(text ? "Diktiert · kostenlos" : `Nichts verstanden${err ? ` (${err})` : ""}`);
-      hide = setTimeout(() => host.replaceChildren(), 4000);
+      if (!text) { tip(`Nichts verstanden${err ? ` (${err})` : ""}`); hide = setTimeout(() => host.replaceChildren(), 4000); }
     };
     /* Manche iOS-Versionen melden weder Start noch Fehler: dann nach 4 Sekunden aufgeben */
     srTimer = setTimeout(() => { if (sr === r && state === "starting") { sr = null; try { r.abort(); } catch {} state = "idle"; appleFail(); } }, 4000);
@@ -302,7 +301,6 @@ export function createDictation(app) {
   function finish(go) {
     if (sr && state === "recording") {
       goAfter = go === true; state = "sending"; mark(); clearInterval(ticker);
-      tip("Wird abgeschrieben …");
       const r = sr; try { r.stop(); } catch {}
       setTimeout(() => { if (sr === r && state === "sending") { try { r.abort(); } catch {} sr = null; idle(); } }, 6000);
       return;
@@ -324,7 +322,6 @@ export function createDictation(app) {
     kept = audio; state = "sending"; mark();
     abort = new AbortController();
     const mine = abort;
-    tip("Wird abgeschrieben …", { onX: () => { mine.abort(); idle(); } });
     try {
       if (!audio.blob.size) throw new Error("Die Aufnahme ist leer.");
       const t = audio.blob.type, format = /webm/.test(t) ? "webm" : /ogg/.test(t) ? "ogg" : "m4a";
@@ -351,8 +348,8 @@ export function createDictation(app) {
       state = "idle"; kept = null; mark();
       if (text) app.insert(text);
       if (text && audio.go) app.submit?.();
-      tip(text ? `Diktiert · ${cost}` : `Nichts verstanden · ${cost}`);
-      hide = setTimeout(() => host.replaceChildren(), 4000);
+      host.replaceChildren();
+      if (!text) { tip("Nichts verstanden"); hide = setTimeout(() => host.replaceChildren(), 4000); }
     } catch (e) {
       if (!mine.signal.aborted) fail(e?.message || "Abschreiben ging nicht.", true);
     }
