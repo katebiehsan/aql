@@ -12,8 +12,8 @@
 <title>Sī</title>
 <link rel="icon" href="icon.svg?v=101" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=101">
-<meta name="aql-build" content="130">
-<meta name="aql-version" content="5.4">
+<meta name="aql-build" content="131">
+<meta name="aql-version" content="5.5">
 <link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1206x2622.png">
 <link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1320x2868.png">
 <link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1179x2556.png">
@@ -664,20 +664,19 @@ body.temp .empty .temp-note{opacity:1;visibility:visible;transition:opacity 280m
 .tabbar button[aria-current]::before{transition:opacity 80ms ease,transform 380ms cubic-bezier(.3,1.4,.5,1)}
 .tabbar button::before{transform:scale(.8)}
 .tabbar .ti{position:relative;grid-area:1/1;width:1.625rem;height:1.625rem;overflow:visible;transition:transform 160ms var(--ease-out)}
-.tabbar button:active .ti{transform:scale(.88)}
+.tabbar button:active .ti{transform:scale(.97)}
 .ti *{transform-box:fill-box;transform-origin:center}
 .ti rect[transform]{transform-box:view-box;transform-origin:0 0}
 .ti{--sw:1.7;--e:cubic-bezier(.34,1.7,.5,1)}
-.ti .s,.ti .o,.ti .f{stroke:currentColor;stroke-width:var(--sw);stroke-linejoin:round;stroke-linecap:round;transition:fill-opacity 80ms ease,stroke-opacity 80ms ease}
+.ti .s,.ti .o,.ti .f{stroke:currentColor;stroke-width:var(--sw);stroke-linejoin:round;stroke-linecap:round;transition:none}
 .ti .o,.ti .s{fill:none}
 .ti .f{fill:currentColor;fill-opacity:0;stroke-opacity:0}
-.ti .cut{fill:var(--bar-sel);stroke:var(--bar-sel);stroke-width:3.6;stroke-linejoin:round;opacity:0;transition:opacity 80ms ease}
-.ti .bg{fill:var(--bar-fill);stroke:none;transition:opacity 80ms ease}
-.ti .l{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;transition:transform 520ms var(--e)}
-.ti .big,.ti .small,.ti .back,.ti .front,.ti .sq,.ti .slash{transition:transform 520ms var(--e)}
-.ti .sqf{fill:currentColor;fill-opacity:0;stroke:currentColor;stroke-opacity:0;stroke-width:var(--sw);stroke-linejoin:round;transition:fill-opacity 80ms ease,stroke-opacity 80ms ease}
-.ti .slash{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;transition:stroke 80ms ease,transform 520ms var(--e)}
-.ti .bodyo{fill:var(--bar-fill);stroke:currentColor;stroke-width:var(--sw);stroke-linejoin:round;transition:fill 80ms ease,stroke 80ms ease}
+.ti .cut{fill:var(--bar-sel);stroke:var(--bar-sel);stroke-width:3.6;stroke-linejoin:round;opacity:0}
+.ti .bg{fill:var(--bar-fill);stroke:none}
+.ti .l{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.ti .sqf{fill:currentColor;fill-opacity:0;stroke:currentColor;stroke-opacity:0;stroke-width:var(--sw);stroke-linejoin:round;transition:none}
+.ti .slash{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
+.ti .bodyo{fill:var(--bar-fill);stroke:currentColor;stroke-width:var(--sw);stroke-linejoin:round}
 [aria-current] .ti .o{stroke-opacity:0}
 [aria-current] .ti .f,[aria-current] .ti .sqf{fill-opacity:1;stroke-opacity:1}
 [aria-current] .ti .s{fill:currentColor}
@@ -685,13 +684,8 @@ body.temp .empty .temp-note{opacity:1;visibility:visible;transition:opacity 280m
 [aria-current] .ti .bg{opacity:0}
 [aria-current] .ti .bodyo{fill:currentColor}
 [aria-current] .ti .slash{stroke:var(--bar-sel)}
-[aria-current] .ti .big{transform:translate(-.5px,-.4px) rotate(-4deg)}
-[aria-current] .ti .small{transform:translate(.7px,.6px) rotate(5deg)}
-[aria-current] .ti .back{transform:translate(.3px,-.2px) rotate(4deg)}
-[aria-current] .ti .front{transform:translate(-.2px,.2px) rotate(-3deg)}
-[aria-current] .ti .lid1{transform:translateY(2.4px)}
-[aria-current] .ti .lid2{transform:translateY(1.3px)}
-[aria-current] .ti .slash{transform:translateX(.3px) rotate(8deg)}
+/* Füllung springt wie im Video 3 Bilder (50 ms) nach dem Druck um, nicht überblendet */
+[aria-current] .ti *{transition:fill-opacity 0s linear 50ms,stroke-opacity 0s linear 50ms,fill 0s linear 50ms,stroke 0s linear 50ms,opacity 0s linear 50ms}
 @media (prefers-reduced-motion:reduce){.ti *{transition:fill-opacity 90ms ease,stroke-opacity 90ms ease}[aria-current] .ti *{transform:none}}
 </style>
 </head>
