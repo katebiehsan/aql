@@ -174,7 +174,7 @@ $("ghostBtn").addEventListener("click", () => { if (cur) return; temp = !temp; m
 /* esc kommt aus markdown.js */
 function renderList() {
   const q = $("dQuery").value.trim().toLowerCase(), list = $("dList");
-  const rows = chats.filter((c) => !c.archived).filter((c) => !q || c.title.toLowerCase().includes(q) || c.messages.some((m) => m.content.toLowerCase().includes(q)));
+  const rows = chats.filter((c) => !c.archived && (c.messages.length || (cur && cur.id === c.id))).filter((c) => !q || c.title.toLowerCase().includes(q) || c.messages.some((m) => m.content.toLowerCase().includes(q)));
   list.innerHTML = rows.length ? "" : `<p class="d-none">${q ? "Nichts gefunden" : "Noch keine Chats"}</p>`;
   /* Angepinnte stehen oben, unter eigener Überschrift */
   const pinned = rows.filter((c) => c.pinned), others = rows.filter((c) => !c.pinned);
@@ -463,7 +463,7 @@ const effortKey = () => (think ? effort : MODELS[choice]?.always ? "low" : "off"
 const effortLabel = () => EFFORTS.find((e) => e.key === effortKey())?.label || "Aus";
 function markChoice() {
   const m = MODELS[choice];
-  if (m) { $("modelSub").textContent = `${m.short} · ${effortLabel()}`; $("chipName").textContent = m.short; $("chipVer").textContent = m.ver || ""; }
+  if (m) { $("modelSub").textContent = `${m.short} · ${effortLabel()}`; $("chipName").textContent = m.short; $("chipVer").textContent = m.ver || ""; $("modelChip").setAttribute("aria-label", `${m.short}${m.ver ? " " + m.ver : ""}, Modell wechseln`); }
 }
 function setModel(key) { choice = key; store.set("aql.model", choice); markChoice(); coach?.render(); }
 function setEffort(k) {
@@ -734,17 +734,17 @@ function decorate(node, m, chatObj) {
   const redo = actionButton("arrow-clockwise", "Neu antworten", (b) => redoMenu(chatObj, b));
   redo.className = "redo";
   row.append(redo);
-  /* Code kopieren: eigener Knopf an jedem Codeblock */
-  for (const pre of node.querySelectorAll("pre")) {
-    if (pre.querySelector(".ccopy")) continue;
+  /* Code kopieren: Knopf in der Kopfzeile jedes Codeblocks */
+  for (const cb of node.querySelectorAll(".cb")) {
+    const head = cb.querySelector(".cbh");
+    if (!head || head.querySelector(".ccopy")) continue;
     const b = el("button.ccopy", { type: "button", "aria-label": "Code kopieren" });
     b.innerHTML = icon("document-on-document");
     b.addEventListener("click", async () => {
-      const code = [...pre.childNodes].filter((n) => n !== b).map((n) => n.textContent).join("");
-      if (!(await copyText(code))) return;
+      if (!(await copyText(cb.querySelector("pre").textContent))) return;
       b.innerHTML = icon("checkmark"); setTimeout(() => { b.innerHTML = icon("document-on-document"); }, 1500);
     });
-    pre.append(b);
+    head.append(b);
   }
   node.insertBefore(row, meta);
   if (/^\s*#{1,3}\s*Zusammenfassung\b/i.test(m.content)) node.insertBefore(summaryButton(m, chatObj), row);

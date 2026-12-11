@@ -1,5 +1,5 @@
 /* Artefakte: gesicherte Antworten und längerer Code aus den Chats. */
-import { el, row, group, heading, foot, openPage, closePage, confirmRow } from "./ui.js";
+import { el, row, group, heading, foot, emptyState, openPage, closePage, confirmRow } from "./ui.js";
 import { getKv, setKv } from "./db.js";
 
 const MAX_ROWS = 100;
@@ -103,7 +103,7 @@ export function createArtifacts(app) {
       if (found.length > MAX_ROWS) break;
     }
     const lines = (t) => { const n = t.split("\n").length; return `${n} ${n === 1 ? "Zeile" : "Zeilen"}`; };
-    if (!saved.length && !found.length) return [foot("Hier landet längerer Code aus deinen Chats und jede Antwort, die du mit dem Lesezeichen sicherst.")];
+    if (!saved.length && !found.length) return [emptyState("text-document", "Noch keine Artefakte", "Hier landet längerer Code aus deinen Chats und jede Antwort, die du mit dem Lesezeichen sicherst.")];
     return [
       saved.length ? heading("Gesichert", true) : null,
       saved.length ? group(...saved.map((s) => row({ lead: "bookmark", title: s.title, sub: `${s.kind === "code" ? s.lang || "Code" : "Antwort"} · ${new Date(s.ts).toLocaleDateString("de-DE")}`, chevron: true, onClick: () => show(s) }))) : null,

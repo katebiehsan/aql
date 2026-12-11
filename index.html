@@ -2,18 +2,19 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https://openrouter.ai data: blob:; worker-src 'self' blob:; frame-src 'self' data: blob: about:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#151515">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<!-- Nicht black-translucent: iOS 26 macht die Home-Bildschirm-App sonst um die Statusleiste zu kurz und verwischt die Kopfzeile. Wirkt erst nach neuem Hinzufügen. -->
+<!-- black-translucent: die Seite zeichnet unter der Statusleiste, so färbt sich die Notch im Inkognito-Modus mit. iOS liest das nur beim Hinzufügen zum Home-Bildschirm. -->
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Sī">
 <title>Sī</title>
 <link rel="icon" href="icon.svg?v=101" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=101">
-<meta name="aql-build" content="132">
-<meta name="aql-version" content="5.6">
+<meta name="aql-build" content="133">
+<meta name="aql-version" content="5.7">
 <link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1206x2622.png">
 <link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1320x2868.png">
 <link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1179x2556.png">
@@ -187,7 +188,10 @@ body.temp .temp-note{display:block}
 .msg .meta{display:block;margin-top:.75rem;font:400 .75rem/1.3 var(--sans);color:var(--text-2);font-variant-numeric:tabular-nums;white-space:normal}
 .msg b{font-weight:600}
 .msg code{font:400 .875em ui-monospace,Menlo,monospace;background:var(--bubble);border-radius:.375rem;padding:.125rem .375rem}
-.msg pre{background:var(--code-bg);color:var(--code);border-radius:.75rem;padding:.75rem;margin:.75rem 0;overflow-x:auto;white-space:pre;font:400 .8125rem/1.5 "JetBrains Mono",ui-monospace,Menlo,monospace}
+.cb{margin:.75rem 0;border-radius:.75rem;background:var(--code-bg);overflow:hidden}
+.cbh{display:flex;align-items:center;justify-content:space-between;min-height:2.25rem;padding:0 .25rem 0 .75rem;font-size:.75rem;color:var(--text-2);border-bottom:1px solid #313438}
+.msg pre{background:none;color:var(--code);padding:.75rem;margin:0;overflow-x:auto;white-space:pre;font:400 .8125rem/1.5 "JetBrains Mono",ui-monospace,Menlo,monospace}
+.msg pre .k{color:#cf8e6d;font-style:normal}.msg pre .s{color:#6aab73;font-style:normal}.msg pre .n{color:#2aacb8;font-style:normal}.msg pre .c{color:#7a7e85;font-style:normal}
 .msg pre code{background:none;padding:0;font:inherit}
 .msg.error{color:var(--err);background:var(--err-bg);border:1px solid var(--err-line);border-radius:1rem;padding:.75rem 1rem;font:400 .9375rem/1.4 var(--sans)}
 .thinking{display:inline-flex;align-items:center;gap:.5rem;font:400 1rem/1.3 var(--sans);color:var(--text-2)}
@@ -349,6 +353,10 @@ body.sheet-open #sheet,body.fsheet-open #fsheet,body.psheet-open #psheet{transfo
 .st.on{color:var(--ink)}.st.on i::before{background:var(--mark);opacity:1}
 .think[open] summary::after{transform:rotate(90deg)}
 .think div{white-space:pre-wrap;padding:.5rem 0 0 .75rem;border-left:1px solid var(--line);margin-top:.5rem;max-height:20rem;overflow-y:auto}
+.nil{display:flex;flex-direction:column;align-items:center;text-align:center;gap:.5rem;padding:4rem 2rem 0;color:var(--text-2)}
+.nil .ic{width:2rem;height:2rem;margin-bottom:.5rem;--ic-b:1}
+.nil b{font:600 1rem/1.3 var(--sans);color:var(--ink)}
+.nil p{margin:0;max-width:20rem;font-size:.9375rem;line-height:1.35}
 .foot{font-size:.8125rem;line-height:1.3;color:var(--text-2);padding:.75rem .5rem 0}
 /* Glas überall: durchscheinende Fläche mit Lichtkante */
 .seg,.thumb i{box-shadow:var(--rim-in)}
@@ -362,7 +370,7 @@ body.sheet-open #sheet,body.fsheet-open #fsheet,body.psheet-open #psheet{transfo
 /* Einstellungen wie in der Claude-App: deckende Fläche, Karten, Symbole links */
 :is(#sheet,#psheet){top:max(env(safe-area-inset-top,0px),.75rem);max-height:none;border-radius:2.375rem 2.375rem 0 0;background:var(--page);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 .5px 0 rgba(255,255,255,.14)}
 .shead{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:2.75rem 1fr 2.75rem;align-items:center;padding:1rem 0 1.5rem;touch-action:none}
-.shead::before{content:"";position:absolute;inset:0 -1rem;z-index:-1;pointer-events:none;background:rgba(21,21,21,.6);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
+.shead::before{content:"";position:absolute;inset:0 -1rem;z-index:-1;pointer-events:none;background:rgb(var(--page-rgb) / .6);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
 :is(#sheet,#psheet,.view) .shead h2{padding:0;text-align:center;font-size:1.0625rem;font-weight:600;color:var(--ink)}
 :is(#sheet,#psheet,.view) h2{font-weight:400;font-size:.9375rem;letter-spacing:0;color:var(--label);padding:0 1.25rem .5rem}
 :is(#sheet,#psheet,.view) .h2k{padding-top:2rem!important}
@@ -554,9 +562,10 @@ img,svg{-webkit-user-drag:none}
 @media (prefers-reduced-transparency:reduce){.jump{background:#333333;-webkit-backdrop-filter:none;backdrop-filter:none}}
 /* Infozeile, Code kopieren, Fehler, Netz, Version */
 .meta.more{cursor:pointer}.meta.more .mf{display:none}.meta.more[aria-expanded="true"] .ms{display:none}.meta.more[aria-expanded="true"] .mf{display:inline}
-.msg pre{position:relative}
-.ccopy{position:absolute;top:.25rem;right:.25rem;width:2.75rem;height:2.75rem;display:grid;place-items:center;border-radius:50%;color:var(--label);transition:transform 160ms var(--ease-out),opacity 160ms ease}
-.ccopy:active{transform:scale(.97);opacity:.6}.ccopy .ic{width:.875rem;height:1rem}
+.ccopy{flex:none;width:2.75rem;height:2.75rem;margin:-.25rem 0;display:grid;place-items:center;border-radius:50%;color:var(--label);transition:transform 160ms var(--ease-out),opacity 160ms ease}
+.ccopy:active{transform:scale(.97);opacity:.6}
+:is(#addBtn,#micBtn,#modelChip)::after{content:"";position:absolute;inset:-.25rem}
+#jump::after{content:"";position:absolute;inset:-.125rem}.ccopy .ic{width:.875rem;height:1rem}
 .msg.error{display:flex;align-items:center;gap:.75rem}.msg.error>span{flex:1}
 .retry{flex:none;min-height:2.75rem;padding:0 1rem;border-radius:1.375rem;background:rgba(255,255,255,.08);color:var(--ink);font:500 .9375rem/1 var(--sans);transition:transform 160ms var(--ease-out)}
 .retry:active{transform:scale(.97)}

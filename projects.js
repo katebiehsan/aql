@@ -1,6 +1,6 @@
 /* Projekte (zum Beispiel je Vorlesung): Name, Anweisung, Dateien, Zusammenfassungen und PDFs. Zusammenfassungen und erstellte PDFs landen von selbst hier.
    Die KI sieht nur die Titel und liest bei Bedarf nach; fest mitgeschickt wird nur, was du im Chat auswählst. Sī legt keine Projekte an. */
-import { el, row, group, heading, foot, field, openPage, closePage, confirmRow } from "./ui.js";
+import { el, row, group, heading, foot, emptyState, field, openPage, closePage, confirmRow } from "./ui.js";
 import { getKv, setKv } from "./db.js";
 
 const RECS = [
@@ -67,7 +67,7 @@ export function createProjects(app) {
     await ready;
     return [
       all.length ? group(...all.map((p) => row({ lead: "folder", title: p.name, sub: `${p.files.length} ${p.files.length === 1 ? "Datei" : "Dateien"} · ${p.sums.length} ${p.sums.length === 1 ? "Eintrag" : "Einträge"}`, chevron: true, onClick: () => showProject(p.id) }))) : null,
-      all.length ? null : foot("Lege zum Beispiel je Vorlesung ein Projekt an. Zusammenfassungen und PDFs aus den Chats dort landen von selbst im Projekt."),
+      all.length ? null : emptyState("folder", "Noch kein Projekt", "Lege zum Beispiel je Vorlesung eins an. Zusammenfassungen und PDFs aus den Chats landen dort von selbst."),
     ];
   }
   function showNew(done, back) {

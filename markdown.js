@@ -18,12 +18,26 @@ function inline(s) {
     .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)"'<>]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
   return s.replace(/\u0002(\d+)\u0002/g, (_, i) => `<code>${codes[+i]}</code>`);
 }
+/* Farben des Codes: IntelliJ „Dark“ (Schlüsselwörter, Strings, Zahlen, Kommentare); der Text ist schon maskiert */
+const KW = new Set("abstract as assert async await boolean break byte case catch char class const continue def default del do double elif else enum except export extends false final finally float fn for from function if implements import in instanceof int interface is lambda let long new nil none not null of or package pass private protected public pub raise return self short static struct super switch this throw throws true try typeof var void while with yield".split(" "));
+const HASH = new Set(["python", "py", "sh", "bash", "shell", "yaml", "yml", "ruby", "rb", "toml"]);
+function paint(code, lang) {
+  const re = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/|(?:^|\n)[ \t]*#[^\n]*)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|\b(\d+(?:\.\d+)?)\b|\b([A-Za-z_]\w*)\b/g;
+  return code.replace(re, (m, c, str, num, id) => {
+    if (c) return !c.includes("//") && !c.includes("/*") && !HASH.has(lang) ? m : `<i class="c">${c}</i>`;
+    if (str) return `<i class="s">${str}</i>`;
+    if (num) return `<i class="n">${num}</i>`;
+    return id && KW.has(id.toLowerCase()) && (lang !== "java" || KW.has(id)) ? `<i class="k">${id}</i>` : m;
+  });
+}
+const LANG = { js: "JavaScript", javascript: "JavaScript", ts: "TypeScript", typescript: "TypeScript", py: "Python", python: "Python", java: "Java", sh: "Shell", bash: "Shell", html: "HTML", css: "CSS", json: "JSON", sql: "SQL", c: "C", cpp: "C++", yaml: "YAML", yml: "YAML", md: "Markdown" };
+const codeBlock = (code, lang) => `<div class="cb"><div class="cbh"><span>${LANG[lang] || (lang ? lang : "Code")}</span></div><pre>${paint(code, lang)}</pre></div>`;
 export function render(text, live = false) {
   const fences = [];
   const t = esc(text.replace(/<think>[\s\S]*?(<\/think>|$)/g, ""))
     .replace(/```([a-zA-Z]*)\n?([\s\S]*?)(```|$)/g, (_, lang, code, end) => {
       const w = lang.toLowerCase() === "widget" && widgetsOn();
-      fences.push(w ? { w: code.replace(/\n$/, ""), open: !end } : code.replace(/\n$/, ""));
+      fences.push(w ? { w: code.replace(/\n$/, ""), open: !end } : { code: code.replace(/\n$/, ""), lang: lang.toLowerCase() });
       return `\n\u0001${fences.length - 1}\u0001\n`;
     });
   const L = t.split("\n"), out = [];
@@ -32,7 +46,7 @@ export function render(text, live = false) {
     const line = L[i];
     if (!line.trim()) continue;
     let m;
-    if ((m = line.match(/^\u0001(\d+)\u0001$/))) { const f = fences[+m[1]]; out.push(typeof f === "string" ? `<pre>${f}</pre>` : widgetFrame(f.w, live || f.open)); }
+    if ((m = line.match(/^\u0001(\d+)\u0001$/))) { const f = fences[+m[1]]; out.push(f.code !== undefined ? codeBlock(f.code, f.lang) : widgetFrame(f.w, live || f.open)); }
     else if ((m = line.match(/^ {0,3}(#{1,4}) +(.+?)\s*#*\s*$/))) { const n = m[1].length < 3 ? 3 : 4; out.push(`<h${n} class="h h${m[1].length}">${inline(m[2])}</h${n}>`); }
     else if (/^ {0,3}([-*_])( *\1){2,} *$/.test(line)) out.push("<hr>");
     else if (line.includes("|") && TABLE_SEP.test(L[i + 1] || "") && (L[i + 1] || "").includes("-")) {

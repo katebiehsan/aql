@@ -1,7 +1,7 @@
 """Abläufe von Sī im Headless-Browser prüfen (ohne echte KI, ohne Kosten).
 Start: python3 tests/run.py  (startet selbst einen Server auf Port 8125)
 Die Antworten des Modells werden im Browser vorgespielt (fetch auf chat/completions)."""
-import asyncio, json, subprocess, sys, os, time
+import asyncio, json, re, subprocess, sys, os, time
 from playwright.async_api import async_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -59,9 +59,15 @@ async def main():
             b = await p.chromium.launch()
             ctx = await b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
             await ctx.add_init_script(FAKE)
+            # Playwright wertet Bedingungen per eval aus; die CSP der Seite (index.html) wird nur hier entfernt, die der Widgets bleibt
+            async def no_csp(route):
+                r = await route.fetch(); body = re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>', "", await r.text())
+                await route.fulfill(response=r, body=body)
+            await ctx.route("**/index.html", no_csp)
             pg = await ctx.new_page(); errs = []
             pg.on("pageerror", lambda e: errs.append(str(e)[:300]))
             pg.on("console", lambda m: m.type == "error" and errs.append(m.text[:200]))
+            pg.on("requestfailed", lambda r: print("   REQFAIL", r.url[:120], r.failure))
             await pg.goto(URL); await pg.wait_for_timeout(3300)
 
             print("Lange Antwort, schrittweise gezeichnet")

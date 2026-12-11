@@ -31,6 +31,7 @@ export function row({ lead, title, sub, onClick, cls = "", pressed, check, chevr
 }
 export const group = (...rows) => el("div.seg", {}, ...rows);
 export const heading = (text, first) => el(first ? "h2" : "h2.h2k", { text });
+export const emptyState = (name, title, text) => { const n = el("div.nil"); n.innerHTML = `${icon(name)}<b></b><p></p>`; n.querySelector("b").textContent = title; n.querySelector("p").textContent = text; return n; };
 export const foot = (text) => el("p.foot", { text });
 export function field({ value = "", placeholder = "", label, max, rows, onInput }) {
   const input = el(rows ? "textarea" : "input", { placeholder, "aria-label": label || placeholder, maxlength: max, rows: rows || undefined, type: rows ? undefined : "text", value });
