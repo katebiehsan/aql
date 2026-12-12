@@ -4,9 +4,9 @@ Läuft im kostenlosen Cloudflare-Plan. Drei Aufgaben:
 
 | Route | Zweck |
 | --- | --- |
-| `POST /chat` | Durchreichen an OpenRouter (Streaming). Der Schlüssel liegt hier als Secret. |
-| `GET /sync?since=ts`, `PUT /sync/:id`, `DELETE /sync/:id` | Chats zwischen Geräten abgleichen (SQLite im Durable Object). |
-| `POST /job/:id`, `GET /job/:id?from=n`, `DELETE /job/:id` | Antwort im Hintergrund holen. Läuft weiter, wenn die App zu ist. Abholen ab Zeichen `n`. |
+| `/or/chat/completions`, `/or/audio/speech`, `/or/audio/transcriptions`, `/or/key`, `/or/credits` | Durchreichen an OpenRouter. Der Schlüssel liegt hier als Secret. Andere Pfade sind gesperrt. |
+| `GET /sync?since=ts&dev=X`, `POST /sync` | Chats zwischen Geräten abgleichen (SQLite im Durable Object). Gelöschte Chats bleiben als Löschmarke, eigene Änderungen kommen nicht zurück. |
+| `POST /job/:id`, `GET /job/:id?from=n`, `DELETE /job/:id` | Antwort im Hintergrund. POST startet und streamt sofort; reißt die Verbindung ab, läuft der Auftrag weiter und GET streamt ab Zeile `n` weiter. Aufträge werden nach 2 Tagen gelöscht. |
 
 Jede Anfrage braucht `Authorization: Bearer <YUN_TOKEN>`. CORS erlaubt nur die Herkunft aus `ALLOWED_ORIGINS` (`wrangler.jsonc`).
 
@@ -28,10 +28,12 @@ npm i && npm test
 
 Startet `wrangler dev` mit einer Attrappe für OpenRouter und prüft Auth, CORS, Proxy, Sync und den Hintergrund-Auftrag (der Client fragt zwischendurch lange nichts ab).
 
+## In der App
+
+Einstellungen → Eigener Worker: Adresse (`https://yun-worker.<name>.workers.dev`) und Token eintragen, „Prüfen und verbinden“. Danach braucht die App keinen OpenRouter-Schlüssel mehr. Zwei Schalter: „Chats abgleichen“ und „Im Hintergrund weiterantworten“.
+
+Grenzen: Dateien (Anhänge) bleiben auf dem Gerät. Chats über 4 MB werden nicht abgeglichen. Ruft das Modell im Hintergrund ein Werkzeug auf (PDF, Gedächtnis, Websuche über Firecrawl), kann das erst laufen, wenn die App wieder offen ist.
+
 ## Was nicht geprüft ist
 
-Der Test läuft lokal. Ob Cloudflare ein Durable Object im echten Betrieb weiterlaufen lässt, während kein Client verbunden ist, zeigt erst ein Test nach dem Deploy: Auftrag starten, App schließen, nach einer Minute abholen. Ein Alarm alle 20 Sekunden hält das Objekt wach, damit es nicht als untätig gilt.
-
-## Noch offen
-
-Die App spricht den Worker noch nicht an. Als Nächstes: Einstellungen für Worker-Adresse und Token, Sync-Schalter, Modus „im Hintergrund antworten“.
+Die Tests laufen lokal. Ob Cloudflare ein Durable Object im echten Betrieb weiterlaufen lässt, während kein Client verbunden ist, zeigt erst ein Test im Betrieb: Frage stellen, App schließen, nach einer Minute öffnen. Laut Cloudflare bleibt ein Objekt aktiv, solange eine Anfrage nach außen läuft; zusätzlich weckt es ein Alarm alle 20 Sekunden.

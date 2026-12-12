@@ -1,18 +1,18 @@
 /* Guthaben bei OpenRouter. /key geht mit jedem Schlüssel; /credits (Kontostand) laut Doku nur mit
    Verwaltungsschlüssel – wird trotzdem versucht und sonst still übergangen. */
-const BASE = "https://openrouter.ai/api/v1/";
+import { orFetch } from "./worker.js";
 const dollars = (v) => (v > 0 && v < 0.005 ? "unter 0,01\u00a0$" : `${(Math.abs(v) < 0.005 ? 0 : v).toFixed(2).replace(".", ",")}\u00a0$`);
 
-async function get(path, key) {
-  const r = await fetch(BASE + path, { headers: { Authorization: `Bearer ${key}` }, cache: "no-store", signal: AbortSignal.timeout?.(10000) });
+async function get(path) {
+  const r = await orFetch(path, { cache: "no-store", signal: AbortSignal.timeout?.(10000) });
   if (!r.ok) throw Object.assign(new Error(`Fehler ${r.status}`), { status: r.status });
   return (await r.json()).data;
 }
 const BUDGET = 10;   /* geplantes Monatsbudget in Dollar */
 const num = (v) => typeof v === "number" && Number.isFinite(v);
 
-export async function loadCredit(key) {
-  const [own, account] = await Promise.allSettled([get("key", key), get("credits", key)]);
+export async function loadCredit() {
+  const [own, account] = await Promise.allSettled([get("key"), get("credits")]);
   if (own.status === "rejected") throw own.reason;
   const k = own.value || {}, a = account.status === "fulfilled" ? account.value : null;
   let left = "–", leftSub = "Nicht sichtbar", note = "Kontostand nur mit Verwaltungsschlüssel. Alternativ ein Limit beim Schlüssel setzen.";

@@ -6,7 +6,8 @@ import { converse } from "./agent.js";
 import { runStatus, stepsHtml, toolLabel } from "./steps.js";
 import { widgetsOn, WIDGET_PROMPT, widgetTool } from "./widgets.js";
 import { render, esc } from "./markdown.js";
-import { ask } from "./api.js";
+import { ask, askBg, resumeJob } from "./api.js";
+import { bgOn, workerOn, wFetch } from "./worker.js";
 import { due, compact, context as pastContext } from "./compact.js";
 import { copyText } from "./artifacts.js";
 import { memoCard } from "./memory.js";
@@ -205,7 +206,7 @@ export function syncUpd() { const l = document.querySelector(".updline"); if (l)
 let wake = null;
 export async function keepAwake() {
   try {
-    if (!jobs.size) { wake?.release().catch(() => {}); wake = null; return; }
+    if (![...jobs.values()].some((j) => !j.bg)) { wake?.release().catch(() => {}); wake = null; return; }   /* Hintergrund-Aufträge laufen beim Worker weiter, auch bei gesperrtem Bildschirm */
     if (wake || document.visibilityState !== "visible" || !navigator.wakeLock) return;
     wake = await navigator.wakeLock.request("screen");
     wake.addEventListener("release", () => { wake = null; });
@@ -275,7 +276,9 @@ export async function onSubmit(e, item = null) {
   const answer = { role: "assistant", content: "", pending: true, ts: Date.now() };
   const view = { summary: here.summary, messages: here.messages.slice() };   /* Verlauf ohne die neue Frage */
   here.messages.push({ role: "user", content: q, ts: Date.now() }, answer);
-  const job = { chat: here, bot, run, abort: new AbortController(), hidden: false, old };
+  /* Über den Worker als Hintergrund-Auftrag (nicht im Inkognito-Chat: der Auftrag läge sonst zwei Tage beim Worker) */
+  const bg = bgOn() && !incog, bgIds = [];
+  const job = { chat: here, bot, run, abort: new AbortController(), hidden: false, old, bg };
   jobs.set(here, job); setBusy();
   persist(here);
   let out = "", reas = "", tThink = 0, cut = false, compacted = null, saved = performance.now(), clean = false;
@@ -320,7 +323,11 @@ export async function onSubmit(e, item = null) {
     S.coach.touch();
     const tools = [...onDemand.tools, ...(project?.tools || []), ...widgetTool(), pdfTool((p) => pdfs.push(p), pool), formTool((p) => pdfs.push(p)), imageTool((im) => { images.push(im); return earlier.length + images.length; }, (c) => { totals.cost = (totals.cost || 0) + c; }, job.abort.signal), ...firecrawlTools(job.abort.signal), ...(incog || here.noMem ? [] : memory.tools((m) => memos.push(m), proposed(), { project: projects.memApi(here.project) })),
       ...(incog ? [] : searchTool({ chats: () => S.chats, current: () => here }, () => { searched = true; }))];
-    await converse({ ask, tools, totals, signal: job.abort.signal,
+    const askHere = bg ? (body, onChunk, signal) => askBg(body, onChunk, signal, true, (id) => {
+      bgIds.push(id); answer.content = out;
+      answer.job = { id, base: out.length, model: cfg.choice }; persist(here);   /* nach einem Neustart der App: resumeJobs */
+    }) : ask;
+    await converse({ ask: askHere, tools, totals, signal: job.abort.signal,
       onRound: () => { if (out) out += "\n\n"; if (reas) reas += "\n\n"; run.set("Denkt nach"); },
       onTool: (name) => { run.beat(40); run.set(toolLabel(name)); },
       body: { ...params(cfg.choice, cfg.think, cfg.effort), messages: [{ role: "system", content: system }, ...past.messages, { role: "user", content: item && !item.redo ? `${QUEUE_NOTE}\n\n${q}` : q }],
@@ -355,6 +362,7 @@ export async function onSubmit(e, item = null) {
     else fail(job, answer, q, err);
   } finally {
     run.stop();
+    for (const id of bgIds) wFetch(`/job/${id}`, { method: "DELETE", keepalive: true }).catch(() => {});   /* fertig: beim Worker aufräumen */
     jobs.delete(here); setBusy();
     const l = qOf(here); if (l && !clean && !l.now) { l.paused = true; keepQueue(); }
     setTimeout(() => drain(here), 0);
@@ -425,7 +433,7 @@ function finish({ job, answer, q, out, t0, first, usage, stopped = false, reas =
   creditSoon();
   const st = job.run?.result(), stepInfo = st ? { steps: st.list, stepsSec: st.sec } : {};
   const sec = reas && tThink ? Math.max(1, Math.round(((first || end) - tThink) / 1000)) : 0;
-  delete answer.pending;
+  delete answer.pending; delete answer.job;
   Object.assign(answer, { content: out, model: cfg.choice, meta, ...(broken || cut ? { partial: true } : {}), ...stepInfo, ...(reas ? { think: reas, thinkSec: sec } : {}), ...(extra.sources?.length ? { sources: extra.sources } : {}), ...(extra.memos?.length ? { memo: extra.memos } : {}), ...(extra.pdfs?.length ? { pdf: extra.pdfs } : {}), ...(extra.images?.length ? { images: extra.images } : {}) });
   c.ts = Date.now();
   const visible = S.cur === c;
@@ -453,6 +461,64 @@ async function autoTitle(c, q, a) {
   t = t.replace(/<think>[\s\S]*?(<\/think>|$)/g, "").replace(/["„“*#]/g, "").replace(/[.!]+$/, "").trim().split("\n")[0].slice(0, 48);
   if (!t || c.title !== q.slice(0, 48) || !S.chats.includes(c)) return;
   c.title = t; persist(c); renderList(); S.tabs?.refresh();
+}
+/* Hintergrund-Antworten, die beim Beenden der App noch liefen: beim Worker weiterlesen und fertig eintragen */
+export function resumeJobs() {
+  if (!workerOn()) return;
+  for (const c of S.chats) {
+    const a = c.messages[c.messages.length - 1];
+    if (a?.pending && a.job && !jobs.has(c)) resumeOne(c, a);
+  }
+}
+async function resumeOne(c, answer) {
+  const { id, base = 0, model } = answer.job, q = c.messages[c.messages.length - 2]?.content || "";
+  const bot = document.createElement("div"); bot.className = "msg bot";
+  const run = runStatus(bot, "Holt die Antwort ab"), job = { chat: c, bot, run, abort: new AbortController(), hidden: false, old: null, bg: true };
+  jobs.set(c, job); setBusy();
+  if (S.cur === c && !bot.isConnected) { chat.appendChild(bot); toBottom(true); }
+  let out = (answer.content || "").slice(0, base), reas = "", cut = false, tool = false, cost = null, err = null;
+  const sources = new Map();
+  try {
+    await resumeJob(id, (j) => {
+      const ch = j.choices?.[0] || {}, dl = ch.delta || {};
+      for (const x of dl.annotations || []) { const u = x?.url_citation; if (u?.url && !sources.has(u.url)) sources.set(u.url, { url: u.url, title: u.title || "" }); }
+      if (ch.finish_reason === "length") cut = true;
+      if (dl.tool_calls?.length || ch.finish_reason === "tool_calls") tool = true;
+      if (typeof j.usage?.cost === "number") cost = j.usage.cost;
+      const r = typeof dl.reasoning === "string" ? dl.reasoning : "";
+      if (r) reas += r;
+      if (dl.content) { out += dl.content; answer.content = out; }
+      run.beat((r || "").length + (dl.content || "").length); run.set(dl.content ? "Schreibt Antwort" : "Denkt nach");
+      paint(bot, out, reas);
+    }, job.abort.signal);
+  } catch (e) { err = e; }
+  finally { run.stop(); jobs.delete(c); setBusy(); }
+  const stopped = err?.name === "AbortError";
+  if (err?.net && !stopped) {                           /* kein Netz: Antwort bleibt offen, später neu versuchen */
+    if (bot.isConnected) bot.remove();
+    const again = () => { removeEventListener("online", again); document.removeEventListener("visibilitychange", again); if (document.visibilityState === "visible") resumeJobs(); };
+    addEventListener("online", again); document.addEventListener("visibilitychange", again);
+    return;
+  }
+  if (!out.trim()) {                                    /* nichts angekommen: Frage zurück ins Eingabefeld, wie beim normalen Abbruch */
+    c.messages.splice(-2, 2);
+    if (q) { S.texts[c.messages.length ? c.id : "new"] ||= q; keepTexts(); }
+    if (!stopped && err) c.error = `Fehler: ${err.message || err}`;
+  } else {
+    const parts = [MODELS[model]?.name || model || "Antwort", "im Hintergrund fertig geworden"];
+    if (typeof cost === "number") parts.push(cents(cost * 100));
+    if (cut) parts.push("am Längenlimit abgebrochen, schreib „weiter“");
+    if (tool) parts.push("ein Werkzeug konnte ohne die App nicht laufen · schreib „weiter“");
+    if (err && !stopped) parts.push("unterbrochen · schreib „weiter“");
+    if (stopped) parts.push("gestoppt");
+    delete answer.pending; delete answer.job;
+    Object.assign(answer, { content: out, model, meta: parts.join(" · "), ...(cut || tool || (err && !stopped) ? { partial: true } : {}), ...(reas ? { think: reas } : {}), ...(sources.size ? { sources: [...sources.values()] } : {}) });
+    c.ts = Date.now();
+  }
+  wFetch(`/job/${id}`, { method: "DELETE", keepalive: true }).catch(() => {});
+  if (S.cur !== c) c.unread = true;
+  persist(c); renderList();
+  if (S.cur === c) openChat(c.id);
 }
 /* Startcode dieses Moduls; app.js ruft ihn auf, wenn alle Module geladen sind (sonst stünden Abhängigkeiten noch nicht bereit) */
 export function startStream() {

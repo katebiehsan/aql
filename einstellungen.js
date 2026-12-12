@@ -5,12 +5,14 @@ import { openPage, closePage, backPage, el, icon, row, group, foot, field, confi
 import { loadCredit } from "./credit.js";
 import { widgetsOn, toggleWidgets } from "./widgets.js";
 import { esc } from "./markdown.js";
-import { ask, setupApi } from "./api.js";
+import { ask } from "./api.js";
+import { workerOn, syncOn, bgOn, wUrl, cleanUrl, testWorker } from "./worker.js";
+import { syncNow, syncReset } from "./sync.js";
 import { createChatFind } from "./chatfind.js";
 import { copyText } from "./artifacts.js";
 import { stopSpeaking, configureSpeech } from "./voice.js";
 import { fcKey, fcSet, fcValid } from "./firecrawl.js";
-import { API, $, input, sheet, store, calm, memory, thinking, toBottom, chat, S } from "./state.js";
+import { $, input, sheet, store, calm, memory, thinking, toBottom, chat, S } from "./state.js";
 import { ready, warn, persist, renderList, setDrawer } from "./seitenleiste.js";
 import { add, jobs, setBusy } from "./stream.js";
 import { ctx, recs, load, cents, renderFiles, setFileSheet, PROJECT_SVG } from "./anhaenge.js";
@@ -33,13 +35,25 @@ export function setMenu(on) {
 }
 
 /* Modell und Schlüssel */
-export const getKey = () => store.get("aql.key", "");
+/* Kann Yún fragen? Mit eigenem Schlüssel oder über den Worker (dann liegt der Schlüssel dort) */
+const ownKey = () => store.get("aql.key", "");
+export const getKey = () => ownKey() || (workerOn() ? "worker" : "");
 function keyState() {
-  const k = getKey();
-  $("keyState").textContent = k ? `Gespeichert (endet auf ${k.slice(-4)}). Bleibt nur auf diesem Gerät.` : "Noch kein Schlüssel. Er bleibt nur auf diesem Gerät.";
+  const k = ownKey(), w = workerOn();
+  $("keyState").textContent = w ? (k ? `Nicht nötig: Yún fragt über deinen Worker. Entferne den Schlüssel (endet auf ${k.slice(-4)}) von diesem Gerät.` : "Nicht nötig: Yún fragt über deinen Worker, der Schlüssel liegt dort.")
+    : k ? `Gespeichert (endet auf ${k.slice(-4)}). Bleibt nur auf diesem Gerät.` : "Noch kein Schlüssel. Er bleibt nur auf diesem Gerät.";
   $("keyDel").disabled = !k;
 }
-export function setSheet(on) { if (on) { setFileSheet(false); closePage(); sheet.scrollTop = 0; } document.body.classList.toggle("sheet-open", on); if (on) { setDrawer(false); keyState(); fcState(); bkState(); creditState(); counts(); } }
+/* Eigener Worker: Adresse und Token, Schalter für Abgleich und Hintergrund-Antworten */
+function wkState(note = "") {
+  const on = workerOn(), host = on ? new URL(wUrl()).hostname : "";
+  $("wkGo").textContent = on ? "Token oder Adresse ändern" : "Prüfen und verbinden";
+  $("wkUrl").placeholder = on ? host : "https://yun-worker.….workers.dev";
+  $("syncBtn").setAttribute("aria-checked", String(syncOn())); $("bgBtn").setAttribute("aria-checked", String(bgOn()));
+  $("syncBtn").disabled = $("bgBtn").disabled = $("wkDel").disabled = !on;
+  $("wkState").textContent = note || (on ? `Verbunden mit ${host}. Token und Adresse bleiben nur auf diesem Gerät.` : "Optional. Mit deinem Cloudflare-Worker liegt der OpenRouter-Schlüssel nicht mehr auf dem Gerät, Chats gleichen sich zwischen Geräten ab und Antworten laufen weiter, wenn du die App schließt.");
+}
+export function setSheet(on) { if (on) { setFileSheet(false); closePage(); sheet.scrollTop = 0; } document.body.classList.toggle("sheet-open", on); if (on) { setDrawer(false); keyState(); wkState(); fcState(); bkState(); creditState(); counts(); } }
 /* Anzahl rechts in den Zeilen, wie in den Einstellungen der Claude-App */
 function counts() {
   const n = (id, k) => { $(id).textContent = k ? String(k) : ""; };
@@ -51,9 +65,9 @@ async function creditState(quiet = false) {
   const run = ++creditRun, key = getKey();
   const show = (c) => { $("crLeft").textContent = c.left; $("crLeftSub").textContent = c.leftSub; $("crUsed").textContent = c.used; $("crUsedSub").textContent = c.usedSub; $("crState").textContent = c.note; };
   const empty = (sub, note = "") => show({ left: "–", leftSub: sub, used: "–", usedSub: sub, note });
-  if (!key) return empty("Erst den Schlüssel speichern");
+  if (!key) return empty("Erst den Schlüssel speichern");   /* key ist "worker", wenn der Worker fragt */
   if (!quiet) empty("Wird geladen …");
-  try { const c = await loadCredit(key); if (run === creditRun) show(c); }
+  try { const c = await loadCredit(); if (run === creditRun) show(c); }
   catch (e) { if (run === creditRun && !quiet) empty("Nicht abrufbar", e.status === 401 || e.status === 403 ? "OpenRouter lehnt den Schlüssel ab." : "Prüf die Verbindung und öffne die Einstellungen noch einmal."); }
 }
 /* OpenRouter bucht mit etwas Verzögerung: nach einer Antwort kurz warten, dann still neu laden; auch beim Zurückkehren in die App */
@@ -177,7 +191,6 @@ export function startEinstellungen() {
   $("mProject").addEventListener("click", () => { if (S.cur) { setMenu(false); cmenu.assign(S.cur); } });
   $("moreBtn").addEventListener("click", (e) => { e.stopPropagation(); setMenu(!$("menu").classList.contains("on")); });
   document.addEventListener("click", (e) => { if (!e.target.closest("#menu")) setMenu(false); });
-  setupApi(API, getKey);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) creditSoon(800); });
   $("avatar").addEventListener("click", () => setSheet(true));
   $("scrim").addEventListener("click", () => { setSheet(false); setFileSheet(false); closePage(); });
@@ -251,6 +264,26 @@ export function startEinstellungen() {
     input.focus();
   });
   $("keyDel").addEventListener("click", () => { store.del("aql.key"); keyState(); creditState(); });
+  $("wkForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const url = cleanUrl($("wkUrl").value || (workerOn() ? wUrl() : "")), token = $("wkTok").value.trim();
+    if (!url) { wkState("Die Adresse muss mit https:// beginnen und auf .workers.dev enden."); return; }
+    if (token.length < 16) { wkState("Der Token fehlt oder ist zu kurz (mindestens 16 Zeichen)."); return; }
+    wkState("Wird geprüft …");
+    const err = await testWorker(url, token);
+    if (err) { wkState(err); return; }
+    const fresh = url !== wUrl();
+    store.set("yun.worker", url); store.set("yun.token", token);
+    if (fresh) syncReset();
+    $("wkUrl").value = ""; $("wkTok").value = ""; wkState(); keyState(); creditState();
+    syncNow();
+  });
+  $("syncBtn").addEventListener("click", () => { store.set("yun.sync", syncOn() ? "0" : "1"); wkState(); syncNow(); });
+  $("bgBtn").addEventListener("click", () => { store.set("yun.bg", bgOn() ? "0" : "1"); wkState(); });
+  $("wkDel").addEventListener("click", () => {
+    store.del("yun.worker"); store.del("yun.token"); syncReset(); wkState(); keyState(); creditState();
+    if (!ownKey()) wkState("Getrennt. Ohne Worker braucht Yún wieder einen OpenRouter-Schlüssel auf diesem Gerät.");
+  });
   $("fcForm").addEventListener("submit", (e) => {
     e.preventDefault();
     const v = $("fcIn").value.trim();

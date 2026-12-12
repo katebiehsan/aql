@@ -1,5 +1,6 @@
 /* Vorlesen (Stimme des Geräts kostenlos, oder natürliche Stimme über OpenRouter) und Diktieren (Aufnahme mit Abschrift über OpenRouter, ohne Schlüssel Apples Spracherkennung). */
 import { el, icon } from "./ui.js";
+import { orFetch } from "./worker.js";
 
 /* ---------- Vorlesen ---------- */
 export const canSpeak = () => "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
@@ -7,7 +8,6 @@ export const canSpeak = () => "speechSynthesis" in window && "SpeechSynthesisUtt
 /* cloud(): natürliche Stimme an? key(): OpenRouter-Schlüssel, onError(text): Meldung, wenn das Vorlesen scheitert */
 const speech = { cloud: () => false, key: () => "", onError: () => {} };
 export const configureSpeech = (o) => Object.assign(speech, o);
-const TTS_URL = "https://openrouter.ai/api/v1/audio/speech";
 const TTS_MODEL = "microsoft/mai-voice-2.1-flash", TTS_VOICE = "de-DE-Mia:MAI-Voice-2.1-Flash";
 
 /* Markdown, Code und Formelzeichen klingen vorgelesen unsinnig */
@@ -100,9 +100,9 @@ function cloudSpeak(job, parts) {
   const close = () => { try { ctx.close(); } catch {} };
   job.stop = () => { abort.abort(); try { src?.stop(); } catch {} close(); };
   const fetchPart = async (input) => {
-    const r = await fetch(TTS_URL, {
+    const r = await orFetch("audio/speech", {
       method: "POST", signal: abort.signal,
-      headers: { Authorization: `Bearer ${speech.key()}`, "Content-Type": "application/json", "X-Title": "Yun" },
+      headers: { "Content-Type": "application/json", "X-Title": "Yun" },
       body: JSON.stringify({ model: TTS_MODEL, voice: TTS_VOICE, input, response_format: "mp3" }),
     });
     if (!r.ok) {
@@ -131,7 +131,6 @@ function cloudSpeak(job, parts) {
 if (typeof addEventListener === "function") addEventListener("pagehide", stopSpeaking);
 
 /* ---------- Diktieren ---------- */
-const STT_URL = "https://openrouter.ai/api/v1/audio/transcriptions";
 const STT_MODEL = "openai/whisper-large-v3-turbo";
 const PER_SECOND = 0.000003;         /* Dollar, falls die Antwort keine Kosten nennt */
 const MAX_SECONDS = 300;
@@ -309,9 +308,9 @@ export function createDictation(app) {
     const data = await base64(blob);
     let r;
     try {
-      r = await fetch(STT_URL, {
+      r = await orFetch("audio/transcriptions", {
         method: "POST", signal,
-        headers: { Authorization: `Bearer ${app.key()}`, "Content-Type": "application/json", "X-Title": "Yun" },
+        headers: { "Content-Type": "application/json", "X-Title": "Yun" },
         body: JSON.stringify({ model: STT_MODEL, input_audio: { data, format }, language: "de" }),
       });
     } catch {

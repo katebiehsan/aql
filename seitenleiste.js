@@ -3,6 +3,7 @@ import { delFile } from "./files.js";
 import { MODELS } from "./models.js";
 import { openPage, closePage, backPage, pageOpen, hasBack, row, group, heading, foot, confirmRow } from "./ui.js";
 import { openChats } from "./db.js";
+import { workerOn } from "./worker.js";
 import { esc } from "./markdown.js";
 import { stopSpeaking } from "./voice.js";
 import { $, chat, main, store, emptyEl, toBottom, S } from "./state.js";
@@ -22,7 +23,7 @@ function fixPending() {
   const hit = [];
   for (const c of S.chats) {
     let any = false;
-    for (const m of c.messages.filter((x) => x.pending)) {
+    for (const m of c.messages.filter((x) => x.pending && !(x.job && workerOn()))) {   /* Hintergrund-Aufträge holt resumeJobs ab */
       any = true;
       if (m.content?.trim()) { delete m.pending; m.meta = "unterbrochen, als die App im Hintergrund war · schreib „weiter“"; }
       else { const i = c.messages.indexOf(m), q = c.messages[i - 1]?.content; c.messages.splice(Math.max(0, i - 1), 2); if (q) S.texts[c.messages.length ? c.id : "new"] ||= q; }
