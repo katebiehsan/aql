@@ -96,5 +96,5 @@ export function createChatMenu(app) {
       ),
     ]);
   }
-  return { close, open };
+  return { close, open, rename, assign };
 }

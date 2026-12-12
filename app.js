@@ -23,6 +23,7 @@ import { canSpeak, toggleSpeak, stopSpeaking, createDictation, configureSpeech }
 import { pdfJob, pdfTool } from "./pdf.js";
 import { formTool } from "./forms.js";
 import { createChatMenu } from "./chatmenu.js";
+import { createChatFind } from "./chatfind.js";
 import { isImage, photoToJpeg } from "./photo.js";
 import { imageTool, imageCard } from "./imagegen.js";
 import { firecrawlTools, fcKey, fcSet, fcValid } from "./firecrawl.js";
@@ -458,7 +459,30 @@ main.addEventListener("click", (e) => { if (isDrawer()) { e.preventDefault(); e.
 }
 
 /* Menü */
-function setMenu(on) { $("menu").classList.toggle("on", on); $("delChat").disabled = !cur; $("makeSkill").disabled = !cur || busy; $("squeeze").disabled = !cur || busy; }
+const chatFind = createChatFind({ bar: $("cfind"), chat });
+function chatText(c) { return c.messages.map((m) => `${m.role === "user" ? "Ich" : "Yún"}: ${typeof m.content === "string" ? m.content : ""}`).join("\n\n"); }
+function setMenu(on) {
+  $("menu").classList.toggle("on", on);
+  if (on) {
+    const pin = $("mPin"), proj = $("mProject");
+    pin.querySelector("use").setAttribute("href", cur?.pinned ? "#sf-pin-slash" : "#sf-pin");
+    pin.lastChild.textContent = cur?.pinned ? "Nicht mehr anpinnen" : "Anpinnen";
+    const has = cur?.project && projects.list().some((p) => p.id === cur.project);
+    proj.innerHTML = `${PROJECT_SVG}<span>${has ? "Projekt ändern" : "Zu Projekt hinzufügen"}</span>`;
+  }
+  for (const id of ["mPin", "mFind", "mShare", "mRename", "mProject"]) $(id).disabled = !cur;
+  $("delChat").disabled = !cur; $("makeSkill").disabled = !cur || busy; $("squeeze").disabled = !cur || busy;
+  $("mRename").disabled = !cur || busy; $("mProject").disabled = !cur || busy;
+}
+$("mPin").addEventListener("click", () => { if (!cur) return; setMenu(false); if (cur.pinned) delete cur.pinned; else cur.pinned = true; persist(cur); renderList(); });
+$("mFind").addEventListener("click", () => { setMenu(false); chatFind.open(); });
+$("mShare").addEventListener("click", async () => {
+  if (!cur) return; setMenu(false);
+  const text = chatText(cur);
+  try { if (navigator.share) await navigator.share({ title: cur.title, text }); else await copyText(text); } catch {}
+});
+$("mRename").addEventListener("click", () => { if (cur) { setMenu(false); cmenu.rename(cur); } });
+$("mProject").addEventListener("click", () => { if (cur) { setMenu(false); cmenu.assign(cur); } });
 $("moreBtn").addEventListener("click", (e) => { e.stopPropagation(); setMenu(!$("menu").classList.contains("on")); });
 document.addEventListener("click", (e) => { if (!e.target.closest("#menu")) setMenu(false); });
 
@@ -1783,7 +1807,7 @@ $("skillsBtn").addEventListener("click", () => { setSheet(false); setDrawer(fals
 $("projectsBtn").addEventListener("click", () => { setSheet(false); setDrawer(false); projects.showList(); });
 $("memoryBtn").addEventListener("click", () => { setSheet(false); memory.showPage(toSettings); });
 $("archiveBtn").addEventListener("click", () => { setSheet(false); archivePage(); });
-createChatMenu({
+const cmenu = createChatMenu({
   list: $("dList"), render, busy: (c) => jobs.has(c),
   get: (id) => chats.find((c) => c.id === id),
   pin: (c) => { if (c.pinned) delete c.pinned; else c.pinned = true; persist(c); renderList(); },
