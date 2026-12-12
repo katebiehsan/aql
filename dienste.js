@@ -12,7 +12,7 @@ import { createDictation } from "./voice.js";
 import { createChatMenu } from "./chatmenu.js";
 import { $, input, send, memory, S } from "./state.js";
 import { ready, warn, persist, renderList, openChat, newChat, archiveChat, archivePage, removeChat, dropUnused, setDrawer } from "./seitenleiste.js";
-import { getKey, setSheet, toSettings, setModel, markThink } from "./einstellungen.js";
+import { getKey, setSheet, needWorker, toSettings, setModel, markThink } from "./einstellungen.js";
 import { box, setInput, markHas } from "./eingabe.js";
 import { jobs } from "./stream.js";
 import { ctx, recs, ocr, load, cents, num, sizeOf, syncSend, chatProject, showFile } from "./anhaenge.js";
@@ -110,7 +110,7 @@ export function startDienste() {
       if (on) send.disabled = !!sending; else syncSend();
       markHas();
     },
-    needKey: () => { setSheet(true); $("keyIn").focus(); },
+    needKey: () => needWorker(),
     insert: (t) => {
       input.value = input.value.trim() ? `${input.value.replace(/\s+$/, "")} ${t}` : t;
       input.dispatchEvent(new Event("input"));

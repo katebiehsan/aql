@@ -10,7 +10,7 @@ URL = "http://localhost:8125/index.html"
 FAKE = r"""
 (() => {
   if (window.top !== window) return;   // nur die App selbst, nicht Widgets
-  localStorage.setItem('aql.key','sk-or-test'); localStorage.setItem('aql.think','0');
+  localStorage.setItem('yun.worker','https://test.workers.dev'); localStorage.setItem('yun.token','test-token-0123456789'); localStorage.setItem('yun.bg','0'); localStorage.setItem('yun.sync','0'); localStorage.setItem('aql.think','0');
   const real = window.fetch;
   window.__calls = [];
   window.__plan = [];           // je Aufruf: {status, chunks:[delta...], finish, gap}
@@ -20,7 +20,7 @@ FAKE = r"""
       return new Response(JSON.stringify(String(url).endsWith("/scrape") ? { success: true, data: { markdown: "# Beispielseite\n\nInhalt der Seite." } } : { success: true, data: { web: [{ url: "https://a.de", title: "Treffer A", description: "Kurztext" }] } }), { headers: { "content-type": "application/json" } });
     }
     if (!String(url).includes("chat/completions")) {
-      if (String(url).includes("openrouter")) return new Response('{"data":{}}', { headers: { "content-type": "application/json" } });
+      if (String(url).includes("openrouter") || String(url).includes("workers.dev")) return new Response('{"data":{}}', { headers: { "content-type": "application/json" } });
       return real(url, opt);
     }
     const body = JSON.parse(opt.body); window.__calls.push(body);

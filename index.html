@@ -14,7 +14,7 @@
 <link rel="icon" href="icon.svg?v=101" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=102">
 <!-- Einzige Stelle für die Version: der Name "aql-build" bleibt, weil schon installierte Service Worker genau dieses Meta lesen -->
-<meta name="aql-build" content="5.9.32">
+<meta name="aql-build" content="5.9.33">
 <link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1206x2622.png">
 <link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1320x2868.png">
 <link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1179x2556.png">
@@ -1074,14 +1074,7 @@ body.finding .composer,body.finding .jump{visibility:hidden}
     <a class="opt" href="https://openrouter.ai/settings/credits" target="_blank" rel="noopener noreferrer"><svg class="ic lead"><use href="#sf-safari"/></svg><span><strong>Bei OpenRouter ansehen</strong></span></a>
   </div>
   <p class="foot" id="crState" aria-live="polite"></p>
-  <h2 class="h2k">OpenRouter-Schlüssel</h2>
-  <form class="seg" id="keyForm">
-    <label class="opt field"><svg class="ic lead"><use href="#sf-key"/></svg><input id="keyIn" type="password" placeholder="sk-or-v1-…" aria-label="OpenRouter-Schlüssel" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>
-    <button class="opt act" type="submit"><svg class="ic lead"><use href="#sf-plus"/></svg><span><strong>Schlüssel speichern</strong></span></button>
-    <button class="opt danger" id="keyDel" type="button"><svg class="ic lead"><use href="#sf-trash"/></svg><span><strong>Von diesem Gerät entfernen</strong></span></button>
-  </form>
-  <p class="foot" id="keyState">Noch kein Schlüssel.</p>
-  <h2 class="h2k">Eigener Worker (Cloudflare)</h2>
+  <h2 class="h2k">Cloudflare</h2>
   <form class="seg" id="wkForm">
     <label class="opt field"><svg class="ic lead"><use href="#sf-link"/></svg><input id="wkUrl" type="url" inputmode="url" placeholder="https://yun-worker.….workers.dev" aria-label="Worker-Adresse" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next"></label>
     <label class="opt field"><svg class="ic lead"><use href="#sf-key"/></svg><input id="wkTok" type="password" placeholder="YUN_TOKEN" aria-label="Worker-Token" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>

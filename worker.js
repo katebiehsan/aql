@@ -1,8 +1,7 @@
-/* Verbindung zum eigenen Cloudflare-Worker (Ordner worker/). Ist er eingetragen, laufen alle OpenRouter-Aufrufe
-   über ihn: der OpenRouter-Schlüssel muss dann nicht mehr auf dem Gerät liegen. */
+/* Verbindung zum eigenen Cloudflare-Worker (Ordner worker/). Alle OpenRouter-Aufrufe laufen über ihn,
+   der OpenRouter-Schlüssel liegt nur dort (Secret), nie auf dem Gerät. */
 import { store } from "./state.js";
 
-const OR = "https://openrouter.ai/api/v1/";
 export const wUrl = () => store.get("yun.worker", "");
 export const wToken = () => store.get("yun.token", "");
 export const workerOn = () => !!(wUrl() && wToken());
@@ -24,11 +23,13 @@ export function wFetch(path, init = {}, url = wUrl(), token = wToken()) {
   return fetch(url + path, { ...init, headers: { ...(init.headers || {}), Authorization: `Bearer ${token}` } });
 }
 
-/* OpenRouter-Pfad (z. B. "chat/completions"): über den Worker, sonst direkt mit dem Schlüssel des Geräts */
+/* OpenRouter-Pfad (z. B. "chat/completions") über den Worker */
 export function orFetch(path, init = {}) {
-  if (workerOn()) return wFetch(`/or/${path}`, init);
-  return fetch(OR + path, { ...init, headers: { ...(init.headers || {}), Authorization: `Bearer ${store.get("aql.key", "")}` } });
+  if (!workerOn()) return Promise.reject(Object.assign(new Error("Erst Cloudflare in den Einstellungen verbinden."), { status: 401 }));
+  return wFetch(`/or/${path}`, init);
 }
+/* Früher lag der OpenRouter-Schlüssel auf dem Gerät: mit verbundenem Worker wird er gelöscht */
+if (workerOn()) store.del("aql.key");
 
 /* Prüft Adresse und Token, bevor sie gespeichert werden */
 export async function testWorker(url, token) {
