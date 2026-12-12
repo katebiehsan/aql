@@ -14,7 +14,7 @@
 <link rel="icon" href="icon.svg?v=101" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=102">
 <!-- Einzige Stelle für die Version: der Name "aql-build" bleibt, weil schon installierte Service Worker genau dieses Meta lesen -->
-<meta name="aql-build" content="5.9.35">
+<meta name="aql-build" content="5.9.36">
 <link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1206x2622.png">
 <link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1320x2868.png">
 <link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1179x2556.png">
@@ -482,8 +482,8 @@ img,svg{-webkit-user-drag:none}
 .memo .memo-error{color:var(--err)}
 .memo-act{display:flex;flex-wrap:wrap;gap:.5rem}
 .memo .act-btn{margin-top:.5rem}
-.swl{display:flex;align-items:center;gap:.5rem;margin:.5rem 0;color:var(--text-2);font:400 .8125rem/1.3 var(--sans);animation:swl-in 250ms var(--ease-out) both}
-.swl .ic{width:1rem;height:1rem;flex:none;--ic-b:1.5}.swl b{color:var(--ink);font-weight:500}.swl i{flex:1;height:1px;background:var(--sep);margin-left:.5rem}
+.swl{display:flex;align-items:center;justify-content:center;gap:.75rem;margin:1rem 0;color:var(--text-2);font:400 .8125rem/1.3 var(--sans);text-align:center;animation:swl-in 250ms var(--ease-out) both}
+.swl.sq i{flex:1;height:1px;background:var(--sep)}
 @keyframes swl-in{from{opacity:0;transform:translateY(4px)}}
 @media (prefers-reduced-motion:reduce){.swl{animation:none}}
 .msg iframe.wdg{display:block;width:100%;height:12rem;margin:.75rem 0 0;border:1px solid var(--sep);border-radius:.75rem;background:var(--card)}
@@ -809,7 +809,11 @@ body.temp .empty .temp-note{opacity:1;visibility:visible;transition:opacity 280m
 /* leer: Mikrofon-Kreis grau wie die anderen Knöpfe; mit Text oder Aufnahme weiß */
 #form .crow>.send{transition:width 200ms var(--ease-out),margin 200ms var(--ease-out),opacity 160ms ease,transform 160ms var(--ease-out),background-color 200ms ease,color 200ms ease}
 #form .box:not(.has):not(.rec) .crow>.send{background:var(--bar-ctl);color:var(--bar-white)}
-/* Start: keine eigene Animation, nur das iOS-Öffnen aus dem App-Symbol; Startbild ist einfarbig (#191919) */
+/* Start: die obere Linie von 云 wächst aus der Mitte, dehnt sich um 28 % und setzt sich (nur beim App-Start, transform und opacity); Startbild ist einfarbig (#191919), kein großes Logo */
+.logo .lg{transform-box:fill-box;transform-origin:center}
+html.boot .logo .lg{animation:lgIn 1100ms cubic-bezier(.23,1,.32,1) 120ms both}
+@keyframes lgIn{from{transform:scaleX(0)}40%{transform:scaleX(1.28)}to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){html.boot .logo .lg{animation:none}}
 
 /* + und Modell wie in Claude: Glas-Popover über dem Plus, halbhohe Sheets */
 .pop{position:fixed;inset:0;z-index:13;touch-action:none}
