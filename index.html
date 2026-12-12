@@ -14,7 +14,7 @@
 <link rel="icon" href="icon.svg?v=101" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=102">
 <!-- Einzige Stelle für die Version: der Name "aql-build" bleibt, weil schon installierte Service Worker genau dieses Meta lesen -->
-<meta name="aql-build" content="5.9.37">
+<meta name="aql-build" content="5.9.38">
 <link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1206x2622.png">
 <link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1320x2868.png">
 <link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1179x2556.png">
@@ -276,7 +276,7 @@ textarea::placeholder{color:var(--hint);white-space:nowrap;overflow:hidden;text-
 .cwrap{position:relative}
 /* Hinweise (Diktiert, Modellwechsel, Vorschläge) sitzen leise links in der Kreisreihe: nichts springt */
 .hints{position:absolute;left:0;bottom:calc(100% + .25rem);max-width:100%;display:flex;flex-direction:column;gap:.25rem;padding:.125rem .25rem;border-radius:.75rem;background:var(--page)}
-.hints:not(:has(*:not(:empty))){display:none}
+.hints:not(:has(:is(.updline,.netline,.tip):not([hidden]),.above > *)){display:none}
 .hints .above{padding:0;gap:.25rem}
 .hints .tip{min-height:0;padding:0 .25rem;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:.5rem;font-size:.8125rem;line-height:1.3;color:var(--text-2)}
 .hints .tip span{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
