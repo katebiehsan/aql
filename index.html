@@ -14,7 +14,7 @@
 <link rel="icon" href="icon.svg?v=101" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=102">
 <!-- Einzige Stelle für die Version: der Name "aql-build" bleibt, weil schon installierte Service Worker genau dieses Meta lesen -->
-<meta name="aql-build" content="5.9.38">
+<meta name="aql-build" content="5.9.39">
 <link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1206x2622.png">
 <link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1320x2868.png">
 <link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1179x2556.png">
@@ -639,7 +639,7 @@ body:not([data-tab="chat"]) .fade{opacity:1}
 .box{border-radius:1.625rem;padding:.375rem}
 .crow{display:grid;grid-template-columns:auto 1fr auto auto auto;grid-template-areas:"add in chip mic send";align-items:end;gap:.25rem}
 .crow #addBtn{grid-area:add}
-#input{grid-area:in;min-width:0;padding:.5rem .375rem;min-height:2.25rem}
+#input{caret-color:var(--ink);grid-area:in;min-width:0;padding:.5rem .375rem;min-height:2.25rem}
 .box .mchip{display:flex;grid-area:chip;min-height:2.25rem;padding:0 .375rem;font-size:.8125rem;gap:.25rem}
 .box.tall{border-radius:1.5rem}
 .box.tall .crow{grid-template-columns:auto 1fr auto auto auto;grid-template-areas:"in in in in in" "add . chip mic send"}
@@ -1017,7 +1017,7 @@ body.finding .composer,body.finding .jump{visibility:hidden}
       <div class="files" id="files"></div>
       <div class="crow">
       <button type="button" class="circle" id="addBtn" aria-label="Hinzufügen"><svg class="ic ic-plus"><use href="#sf-plus"/></svg><svg class="ic ic-x"><use href="#sf-xmark"/></svg></button>
-      <canvas id="wave" class="wavebar" aria-hidden="true"></canvas><span class="wavetxt" id="waveTxt" aria-live="polite">Wird transkribiert …</span><textarea id="input" rows="1" placeholder="Frage stellen" enterkeyhint="send"></textarea>
+      <canvas id="wave" class="wavebar" aria-hidden="true"></canvas><span class="wavetxt" id="waveTxt" aria-live="polite">Wird transkribiert …</span><textarea id="input" rows="1" placeholder="Frage stellen" enterkeyhint="enter"></textarea>
       <button type="button" class="mchip" id="modelChip" aria-label="Modellauswahl"><span id="chipName">DeepSeek</span><span class="ver" id="chipVer"></span><span class="ver" id="chipEff"></span></button>
       <div class="act" id="act"><button type="button" class="mic" id="micBtn" aria-label="Diktieren" aria-pressed="false"><svg class="ic mic-ln" viewBox="-10 -11 20 22" aria-hidden="true"><rect x="-4.1" y="-9.25" width="8.2" height="11.5" rx="4.1"/><path d="M-8.1 -1.1A8.1 8.1 0 0 0 8.1 -1.1M0 7V9.5"/></svg><svg class="ic mic-stop" aria-hidden="true"><use href="#sf-stop-fill"/></svg></button></div>
       <button class="send" id="send" type="submit" aria-label="Senden"><svg class="ic wave" viewBox="-10 -11 20 22" aria-hidden="true"><rect x="-4.1" y="-9.25" width="8.2" height="11.5" rx="4.1"/><path d="M-8.1 -1.1A8.1 8.1 0 0 0 8.1 -1.1M0 7V9.5"/></svg><svg class="ic up"><use href="#sf-arrow-up"/></svg><svg class="ic stop"><use href="#sf-stop-fill"/></svg></button>
