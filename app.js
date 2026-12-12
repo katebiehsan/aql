@@ -1,7 +1,7 @@
 /* Yún: Hauptablauf der App (vorher inline in index.html) */
 import { getFile, putFile, delFile, importFile, openPdf, renderPage, openPages, canRead, allPages, tokens, contextText } from "./files.js";
 import { MODELS, SHOWN, READERS, params, HELPER, LIMIT, LIMIT_THINK, MAX_CONTEXT, WEB_TOOL, EFFORTS, RECOMMENDED, extras, addExtra, dropExtra, lookupModel } from "./models.js";
-import { openPage, closePage, backPage, pageOpen, hasBack, el, icon, row, group, heading, foot, field, confirmRow } from "./ui.js";
+import { openPage, closePage, anchorMenu, backPage, pageOpen, hasBack, el, icon, row, group, heading, foot, field, confirmRow } from "./ui.js";
 import { createCompare, comparing, MAX_PAGES } from "./compare.js";
 import { openChats } from "./db.js";
 import { converse } from "./agent.js";
@@ -532,10 +532,10 @@ function modelPage() {
   const aufwand = el("button.opt", { type: "button", onclick: effortPage }, el("span", {}, el("strong", { text: "Aufwand" })), val);
   aufwand.insertAdjacentHTML("beforeend", icon("chevron-right", "go"));
   const weitere = row({ title: "Weitere Modelle", sub: choice && !main.includes(choice) && MODELS[choice] ? `Aktiv: ${MODELS[choice].short}` : undefined, chevron: true, onClick: morePage });
-  openPage("Modellauswahl", [
+  openPage("Modell", [
     group(...main.map((k) => row({ title: MODELS[k].name, sub: MODELS[k].use ? `${MODELS[k].use} · ${cost(k)}` : cost(k), check: true, pressed: k === choice, onClick: () => choose(k) }))),
     group(aufwand), group(weitere),
-  ]);
+  ], { compact: true });
 }
 function effortPage() {
   const always = MODELS[choice]?.always;
@@ -545,7 +545,7 @@ function effortPage() {
       onClick: () => { setEffort(e.key); modelPage(); },
     }))),
     foot("Mehr Aufwand kostet mehr und dauert länger."),
-  ], { back: modelPage });
+  ], { back: modelPage, compact: true });
 }
 function morePage(note = "") {
   const keys = extras(), rest = Object.keys(MODELS).filter((k) => !MODELS[k].extra && !SHOWN.includes(k));
@@ -569,7 +569,7 @@ function morePage(note = "") {
     keys.length ? group(...keys.map((k) => confirmRow({ lead: "trash", title: `${MODELS[k].short} entfernen`, again: "Nochmal tippen zum Entfernen", onConfirm: () => {
       const was = choice === k; dropExtra(k); if (was) setModel("ds"); morePage();
     } }))) : null,
-  ], { back: modelPage });
+  ], { back: modelPage, compact: true });
 }
 $("modelRow").addEventListener("click", () => { setSheet(false); modelPage(); });
 $("modelChip").addEventListener("pointerdown", (e) => e.preventDefault());       /* Tastatur bleibt offen, bis die Seite aufgeht */
@@ -1441,9 +1441,23 @@ function chatProject(c, id) {
   if (cur === c) persist(c);
   coach.render(); markThink(); tabs.refresh();
 }
+const PROJECT_SVG = '<svg class="pj" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 3H16.1M5.6 6.9H18.4"/><path d="M5.4 11.2H18.6A1.5 1.5 0 0 1 20.1 12.8L19.2 19A2.4 2.4 0 0 1 16.8 21.2H7.2A2.4 2.4 0 0 1 4.8 19L3.9 12.8A1.5 1.5 0 0 1 5.4 11.2Z"/></svg>';
 function plusMenu() {
-  const c = ctx(), now = projects.list().find((p) => p.id === c.project);
-  const pick = (input) => () => { closePage(); input.click(); };
+  const pick = (input) => () => input.click();
+  anchorMenu($("addBtn"), [
+    { lead: "camera", title: "Kamera", onClick: pick($("camIn")) },
+    { lead: "photo", title: "Fotos", onClick: pick($("imgIn")) },
+    { lead: "document-on-document", title: "Dateien", onClick: pick($("fileIn")) },
+    { svg: PROJECT_SVG, title: "Projekt", onClick: () => projectPicker() },
+    "-",
+    { lead: "square-grid-2x2", title: "Konnektoren", onClick: () => { setSheet(true); setTimeout(() => $("fcIn").closest("label")?.scrollIntoView({ block: "center" }), 60); } },
+    { lead: "text-document", title: "Skills", onClick: () => skills.showList() },
+    { lead: "ellipsis", title: "Mehr", onClick: morePlus },
+  ]);
+}
+/* Mehr: Schalter für diesen Chat, als halbhohes Sheet */
+function morePlus() {
+  const c = ctx();
   const sw = (r, on) => { r.setAttribute("role", "switch"); r.setAttribute("aria-checked", String(on)); r.append(el("i.sw")); return r; };
   const web1 = sw(row({ lead: "globe", title: "Websuche", sub: "ca. 0,5 ct je Suche", onClick: () => { $("webBtn").click(); web1.setAttribute("aria-checked", String(web)); } }), web);
   const mem1 = sw(row({ lead: "person-text-rectangle", title: "Gedächtnis", disabled: isTemp(), onClick: () => {
@@ -1452,16 +1466,7 @@ function plusMenu() {
     mem1.setAttribute("aria-checked", String(!x.noMem));
   } }), !c.noMem && !isTemp());
   const incog1 = sw(row({ lead: "ghost", title: "Inkognito-Chat", disabled: !!cur, onClick: () => { temp = !temp; markTemp(); incog1.setAttribute("aria-checked", String(temp)); mem1.disabled = temp; mem1.setAttribute("aria-checked", String(!temp && !ctx().noMem)); } }), isTemp());
-  const projRow = row({ lead: "folder", title: "Projekt", chevron: true, onClick: () => projectPicker() });
-  projRow.insertBefore(el("span.val", { text: now?.name || "Keines" }), projRow.querySelector(".go"));
-  openPage("Zum Chat hinzufügen", [
-    group(
-      row({ lead: "camera", title: "Kamera", onClick: pick($("camIn")) }),
-      row({ lead: "photo", title: "Fotos", onClick: pick($("imgIn")) }),
-      row({ lead: "document-on-document", title: "Dateien", onClick: pick($("fileIn")) }),
-    ),
-    group(projRow, web1, mem1, incog1),
-  ]);
+  openPage("Mehr", [group(web1, mem1, incog1)], { compact: true });
 }
 function projectPicker() {
   const c = ctx(), all = projects.list(), now = all.find((p) => p.id === c.project);
@@ -1473,7 +1478,7 @@ function projectPicker() {
       now ? row({ lead: "xmark", title: "Aus dem Projekt nehmen", onClick: () => set(null) }) : null,
       row({ lead: "plus", title: "Neues Projekt", cls: "act", onClick: () => projects.createFor((p) => set(p.id), projectPicker) }),
     ),
-  ], { back: plusMenu });
+  ], { compact: true });
 }
 $("addBtn").addEventListener("click", () => { if (dictation.recording() || dictation.busy()) { dictation.cancel(); return; } plusMenu(); });
 let importQueue = Promise.resolve(), jobNo = 0;

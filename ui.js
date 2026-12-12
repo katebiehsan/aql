@@ -55,12 +55,13 @@ function ghostOf() {
   return g;
 }
 export const pageOpen = () => document.body.classList.contains("psheet-open");
-export function openPage(title, nodes, { close, back } = {}) {
+export function openPage(title, nodes, { close, back, compact } = {}) {
   const dir = backing ? -1 : pageOpen() && back ? 1 : 0;
   const ghost = dir === 1 && !calm() ? ghostOf() : backing?.ghost || null;
   const prev = onShut; onShut = null; prev?.();
   onShut = close || null;
   onBack = back || null;
+  $("psheet").classList.toggle("compact", !!compact);   /* Halbhohes Sheet wie in Claude: so hoch wie der Inhalt */
   $("pX").setAttribute("aria-label", back ? "Zurück" : "Schließen");
   $("pX").querySelector("use").setAttribute("href", back ? "#sf-chevron-left" : "#sf-xmark");
   $("pTitle").textContent = title;
@@ -105,4 +106,37 @@ export function confirmRow({ lead = "trash", title, again, onConfirm }) {
     clearTimeout(t); onConfirm();
   } });
   return b;
+}
+
+/* Popover am Plus: Glas, wächst aus dem Auslöser nach oben. items: { lead | svg, title, onClick, disabled } oder "-" für die Trennlinie. */
+let pop = null;
+
+export function closePop(now = false) {
+  const p = pop; if (!p) return;
+  pop = null; document.removeEventListener("keydown", p.key);
+  if (now || calm()) { p.layer.remove(); return; }
+  p.layer.classList.remove("on");
+  setTimeout(() => p.layer.remove(), 160);
+}
+export function anchorMenu(anchor, items) {
+  closePop(true);
+  const menu = el("div.pop-menu", { role: "menu" });
+  for (const it of items) {
+    if (it === "-") { menu.append(el("hr")); continue; }
+    const b = el("button", { type: "button", role: "menuitem", disabled: it.disabled, html: `${it.svg || icon(it.lead)}<span></span>` });
+    b.lastChild.textContent = it.title;
+    b.addEventListener("click", () => { closePop(); it.onClick?.(); });
+    menu.append(b);
+  }
+  const layer = el("div.pop", {}, menu);
+  layer.addEventListener("pointerdown", (e) => { if (!menu.contains(e.target)) { e.preventDefault(); closePop(); } });
+  const key = (e) => { if (e.key === "Escape") closePop(); };
+  document.addEventListener("keydown", key);
+  document.body.append(layer);
+  /* Unterkante und linke Kante wie das Eingabefeld, damit das Menü genau über dem Plus sitzt */
+  const box = (anchor.closest(".box") || anchor).getBoundingClientRect(), vv = window.visualViewport;
+  const top = Math.max(box.bottom - menu.offsetHeight, (vv?.offsetTop || 0) + 12);
+  menu.style.left = `${Math.max(box.left, 8)}px`; menu.style.top = `${top}px`;
+  pop = { layer, key };
+  requestAnimationFrame(() => layer.classList.add("on"));
 }

@@ -13,8 +13,8 @@
 <title>Yún</title>
 <link rel="icon" href="icon.svg?v=101" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=102">
-<meta name="aql-build" content="161">
-<meta name="aql-version" content="5.9.1">
+<meta name="aql-build" content="162">
+<meta name="aql-version" content="5.9.23">
 <link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1206x2622.png">
 <link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1320x2868.png">
 <link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1179x2556.png">
@@ -797,6 +797,24 @@ body.temp .empty .temp-note{opacity:1;visibility:visible;transition:opacity 280m
 html.boot .logo .lg{animation:lgIn 1100ms cubic-bezier(.23,1,.32,1) 120ms both}
 @keyframes lgIn{from{transform:scaleX(0)}40%{transform:scaleX(1.28)}to{transform:scaleX(1)}}
 @media (prefers-reduced-motion:reduce){html.boot .logo .lg{animation:none}}
+
+/* + und Modell wie in Claude: Glas-Popover über dem Plus, halbhohe Sheets */
+.pop{position:fixed;inset:0;z-index:13;touch-action:none}
+.pop-menu{position:absolute;width:min(calc(100% - 1rem),16.75rem);padding:.5rem 0;border-radius:1.75rem;background:rgba(58,58,58,.72);-webkit-backdrop-filter:blur(30px) saturate(1.8);backdrop-filter:blur(30px) saturate(1.8);box-shadow:var(--rim),0 12px 40px rgba(0,0,0,.35);transform-origin:left bottom;opacity:0;transform:scale(.92);transition:opacity 200ms var(--ease-out),transform 200ms var(--ease-out);touch-action:manipulation}
+.pop.on .pop-menu{opacity:1;transform:none}
+.pop-menu button{position:relative;display:flex;align-items:center;gap:.875rem;width:100%;min-height:3.0625rem;padding:0 1.5rem;text-align:left;font-size:1.1875rem;line-height:1.3;color:var(--ink);transition:background-color 160ms ease}
+.pop-menu button:active{background:var(--press)}
+.pop-menu button:disabled{opacity:.3}
+.pop-menu .ic,.pop-menu .pj{flex:none;width:1.5rem;height:1.5rem;color:var(--ink)}
+.pop-menu .ic{--ic-b:.5}
+.pop-menu .pj{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.pop-menu hr{margin:.375rem 1.5rem;border:0;height:1px;background:var(--sep)}
+#psheet.compact{top:auto;max-height:calc(100dvh - max(env(safe-area-inset-top,0px),.75rem) - .75rem)}
+#psheet.compact .opt:not(:has(>.lead)):not(:last-child)::after{left:1.25rem}
+#psheet.compact .opt[aria-pressed="true"] .ic:not(.go){color:var(--blue)}
+#psheet.compact .opt[aria-checked="true"] .sw{background:#1b6fe0}
+@media (prefers-reduced-motion:reduce){.pop-menu{transform:none;transition:opacity 150ms ease}}
+@media (prefers-reduced-transparency:reduce){.pop-menu{background:#333}}
 </style>
 </head>
 <body data-tab="chat">
