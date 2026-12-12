@@ -14,7 +14,7 @@
 <link rel="icon" href="icon.svg?v=101" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=102">
 <!-- Einzige Stelle für die Version: der Name "aql-build" bleibt, weil schon installierte Service Worker genau dieses Meta lesen -->
-<meta name="aql-build" content="5.9.36">
+<meta name="aql-build" content="5.9.37">
 <link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1206x2622.png">
 <link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1320x2868.png">
 <link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1179x2556.png">
@@ -151,7 +151,7 @@ button,[role="button"]{user-select:none;-webkit-user-select:none;font:inherit;co
 body.drawer-open .main{transform:translateX(var(--dw));border-radius:3.5rem 0 0 3.5rem;box-shadow:0 0 0 .5px rgba(255,255,255,.17)}
 body.drawer-open{background:var(--drawer)}
 body.drawer-open .main::after{opacity:1;pointer-events:auto}
-.fade{position:absolute;top:0;left:0;right:0;height:calc(env(safe-area-inset-top,0px) + 4.5rem);background:linear-gradient(var(--page),rgb(var(--page-rgb) / .8) env(safe-area-inset-top,0px),rgb(var(--page-rgb) / 0));pointer-events:none;z-index:5}
+.fade{position:absolute;top:0;left:0;right:0;height:calc(env(safe-area-inset-top,0px) + 4.75rem);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);background:linear-gradient(rgb(var(--page-rgb) / .78),rgb(var(--page-rgb) / .6) env(safe-area-inset-top,0px),rgb(var(--page-rgb) / 0));-webkit-mask-image:linear-gradient(#000 calc(100% - 1.75rem),transparent);mask-image:linear-gradient(#000 calc(100% - 1.75rem),transparent);pointer-events:none;z-index:5}
 .hb{position:absolute;top:var(--top);left:1rem;z-index:6}
 .hbar{position:absolute;top:var(--top);right:1rem;z-index:7;display:flex;gap:.5rem;align-items:flex-start}
 .hp{position:relative;display:flex;height:2.75rem;border-radius:1.375rem;background:var(--g-circle);box-shadow:var(--rim);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
@@ -572,10 +572,10 @@ img,svg{-webkit-user-drag:none}
 .slash b{display:block;font:500 1.0625rem/1.3 ui-monospace,Menlo,monospace;color:#6aa5f5}
 .slash small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:.125rem;font-size:.9375rem;line-height:1.35;color:var(--text-2)}
 /* Flach: Eingabefeld, Pille, Kopfknöpfe; hinter dem Feld ein dunkler Verlauf, damit nichts durch die Schrift scheint */
-:is(.box,#menuBtn,.hp){background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 .5px 0 rgba(255,255,255,.1)}
+:is(#menuBtn,.hp){background:rgba(255,255,255,.15);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.2),inset 0 1px 0 rgba(255,255,255,.14)}
 .composer{--ext:0rem}
 body:not(.typing) .composer{--ext:calc(var(--nav) + var(--tb))}
-.composer::before{content:"";position:absolute;left:0;right:0;bottom:calc(-1 * var(--ext));height:calc(100% + 1.5rem + var(--ext));z-index:-1;pointer-events:none;background:linear-gradient(to top,var(--page) calc(100% - 1.5rem),color-mix(in srgb,var(--page) 0%,transparent))}
+.composer::before{content:"";position:absolute;left:0;right:0;bottom:calc(-1 * var(--ext));height:calc(100% + 2rem + var(--ext));z-index:-1;pointer-events:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);background:linear-gradient(to top,rgb(var(--page-rgb)) 0,rgb(var(--page-rgb)) var(--nav),rgb(var(--page-rgb) / .78) calc(var(--nav) + 1.5rem),rgb(var(--page-rgb) / .78) calc(100% - 2rem),rgb(var(--page-rgb) / 0));-webkit-mask-image:linear-gradient(to top,#000 calc(100% - 2rem),transparent);mask-image:linear-gradient(to top,#000 calc(100% - 2rem),transparent)}
 .send{text-shadow:none}
 @media (prefers-reduced-transparency:reduce),(prefers-contrast:more){:is(.box,#menuBtn,.hp){background:#333333;-webkit-backdrop-filter:none;backdrop-filter:none}}
 /* Neu antworten nur unter der letzten Antwort */
@@ -662,8 +662,8 @@ body:not([data-tab="chat"]) .fade{opacity:1}
 /* Version 5: Untere Leiste aus einem Guss. Maße aus dem Claude-Video (1 pt = 1 px): Feld 56, Kreise 36, Knopf 48, Tab-Pille 67 × 43, Tab-Abstand 80 */
 :root{--tb:3.625rem;--bar-fill:#1b1b1b;--bar-ctl:#2e2e2e;--bar-sel:#262626;--bar-white:#efefef;--bar-ink:#101010}
 .composer{padding-left:max(1rem,calc((100% - 48rem)/2));padding-right:max(1rem,calc((100% - 48rem)/2))}
-#form .box{border:1px solid transparent;border-radius:1.75rem;padding:calc(.625rem - 1px);box-shadow:0 4px 14px rgba(0,0,0,.18);
-  background:linear-gradient(180deg,#1b1b1b,#1c1c1c) padding-box,linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.06) 30%,rgba(255,255,255,.06) 68%,rgba(255,255,255,.3)) border-box}
+#form .box{border:1px solid transparent;border-radius:1.75rem;padding:calc(.625rem - 1px);box-shadow:0 4px 14px rgba(0,0,0,.18);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);
+  background:linear-gradient(180deg,rgba(27,27,27,.55),rgba(28,28,28,.55)) padding-box,linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.06) 30%,rgba(255,255,255,.06) 68%,rgba(255,255,255,.3)) border-box}
 #form .crow{gap:.5rem}
 /* Eingabezeile gibt beim Drücken nach (97,2 %) und federt beim Loslassen kurz über 100 % (Spitze ca. +1,3 % nach 0,27 s): aus der Claude-Aufnahme gemessen */
 #form .box{transition:transform 700ms linear(0, 0.026, 0.099, 0.211, 0.351, 0.51, 0.677, 0.843, 0.999, 1.139, 1.257, 1.349, 1.414, 1.45, 1.46, 1.445, 1.408, 1.355, 1.289, 1.215, 1.138, 1.063, 0.991, 0.928, 0.876, 0.835, 0.807, 0.792, 0.789, 0.797, 0.815, 0.84, 0.871, 0.906, 0.941, 0.976, 1)}
