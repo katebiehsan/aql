@@ -163,14 +163,16 @@ export function modelOf(m) {
   if (m.model) return m.model;
   return Object.keys(MODELS).find((k) => m.meta?.startsWith(MODELS[k].name)) || "";
 }
-function noteLine(icon, html) {
+/* Hinweiszeilen im Chat wie in Claude: "Chat komprimiert" zwischen zwei feinen Linien, Modellwechsel als leiser, mittiger Text */
+function noteLine(cls, html) {
   const n = document.createElement("div");
-  n.className = "swl"; n.setAttribute("role", "note");
-  n.innerHTML = `<svg class="ic"><use href="#sf-${icon}"/></svg><span>${html}</span><i></i>`;
+  n.className = `swl ${cls}`; n.setAttribute("role", "note");
+  n.innerHTML = cls === "sq" ? `<i></i><span>${html}</span><i></i>` : `<span>${html}</span>`;
   return n;
 }
-export const switchLine = (now, before) => noteLine("arrow-left-arrow-right", `<b>${esc(MODELS[now]?.short || now)}</b> statt ${esc(MODELS[before]?.short || before)}`);
-export const squeezeLine = () => noteLine("arrow-down-right-and-arrow-up-left", "<b>Verlauf verdichtet</b> · ältere Nachrichten gehen als Zusammenfassung mit");
+const label = (k) => { const m = MODELS[k]; return m ? `${m.short}${m.ver ? " " + m.ver : ""}` : k; };
+export const switchLine = (now) => noteLine("wechsel", `Zu ${esc(label(now))} gewechselt`);
+export const squeezeLine = () => noteLine("sq", "Chat komprimiert");
 export function openChat(id) {
   const c = S.chats.find((x) => x.id === id); if (!c) return;
   saveText();
