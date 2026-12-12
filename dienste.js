@@ -18,7 +18,7 @@ import { jobs } from "./stream.js";
 import { ctx, recs, ocr, load, cents, num, sizeOf, syncSend, chatProject, showFile } from "./anhaenge.js";
 
 /* Wird einmal von app.js aufgerufen, wenn alle Module geladen sind (vorher wäre vieles noch nicht da) */
-export let skills, projects, artifacts, dictation;
+export let skills, projects, artifacts, dictation, cmenu;
 export function startDienste() {
   /* ---------- Skills ---------- */
   skills = createSkills({
@@ -86,7 +86,7 @@ export function startDienste() {
   $("projectsBtn").addEventListener("click", () => { setSheet(false); setDrawer(false); projects.showList(); });
   $("memoryBtn").addEventListener("click", () => { setSheet(false); memory.showPage(toSettings); });
   $("archiveBtn").addEventListener("click", () => { setSheet(false); archivePage(); });
-  createChatMenu({
+  cmenu = createChatMenu({
     list: $("dList"), render, busy: (c) => jobs.has(c),
     get: (id) => S.chats.find((c) => c.id === id),
     pin: (c) => { if (c.pinned) delete c.pinned; else c.pinned = true; persist(c); renderList(); },

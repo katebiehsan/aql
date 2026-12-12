@@ -6,17 +6,31 @@ import { loadCredit } from "./credit.js";
 import { widgetsOn, toggleWidgets } from "./widgets.js";
 import { esc } from "./markdown.js";
 import { ask, setupApi } from "./api.js";
-import { rangeNow, compact } from "./compact.js";
+import { createChatFind } from "./chatfind.js";
+import { copyText } from "./artifacts.js";
 import { stopSpeaking, configureSpeech } from "./voice.js";
 import { fcKey, fcSet, fcValid } from "./firecrawl.js";
-import { API, $, input, sheet, store, calm, memory, thinking, toBottom, S } from "./state.js";
+import { API, $, input, sheet, store, calm, memory, thinking, toBottom, chat, S } from "./state.js";
 import { ready, warn, persist, renderList, setDrawer } from "./seitenleiste.js";
 import { add, jobs, setBusy } from "./stream.js";
-import { ctx, recs, load, cents, renderFiles, setFileSheet } from "./anhaenge.js";
-import { skills, projects, artifacts } from "./dienste.js";
+import { ctx, recs, load, cents, renderFiles, setFileSheet, PROJECT_SVG } from "./anhaenge.js";
+import { skills, projects, artifacts, cmenu } from "./dienste.js";
 
 /* Menü */
-export function setMenu(on) { $("menu").classList.toggle("on", on); $("delChat").disabled = !S.cur; $("makeSkill").disabled = !S.cur || S.busy; $("squeeze").disabled = !S.cur || S.busy; }
+function chatText(c) { return c.messages.map((m) => `${m.role === "user" ? "Ich" : "Yún"}: ${typeof m.content === "string" ? m.content : ""}`).join("\n\n"); }
+export function setMenu(on) {
+  $("menu").classList.toggle("on", on);
+  if (on) {
+    const pin = $("mPin"), proj = $("mProject");
+    pin.querySelector("use").setAttribute("href", S.cur?.pinned ? "#sf-pin-slash" : "#sf-pin");
+    pin.lastChild.textContent = S.cur?.pinned ? "Nicht mehr anpinnen" : "Anpinnen";
+    const has = S.cur?.project && projects.list().some((p) => p.id === S.cur.project);
+    proj.innerHTML = `${PROJECT_SVG}<span>${has ? "Projekt ändern" : "Zu Projekt hinzufügen"}</span>`;
+  }
+  for (const id of ["mPin", "mFind", "mShare", "mRename", "mProject"]) $(id).disabled = !S.cur;
+  $("delChat").disabled = !S.cur;
+  $("mRename").disabled = !S.cur || S.busy; $("mProject").disabled = !S.cur || S.busy;
+}
 
 /* Modell und Schlüssel */
 export const getKey = () => store.get("aql.key", "");
@@ -151,6 +165,16 @@ function bkState() {
 }
 /* Startcode dieses Moduls; app.js ruft ihn auf, wenn alle Module geladen sind (sonst stünden Abhängigkeiten noch nicht bereit) */
 export function startEinstellungen() {
+  const chatFind = createChatFind({ bar: $("cfind"), list: $("cfres"), chat, messages: () => (S.cur?.messages || []) });
+  $("mPin").addEventListener("click", () => { if (!S.cur) return; setMenu(false); if (S.cur.pinned) delete S.cur.pinned; else S.cur.pinned = true; persist(S.cur); renderList(); });
+  $("mFind").addEventListener("click", () => { setMenu(false); chatFind.open(); });
+  $("mShare").addEventListener("click", async () => {
+    if (!S.cur) return; setMenu(false);
+    const text = chatText(S.cur);
+    try { if (navigator.share) await navigator.share({ title: S.cur.title, text }); else await copyText(text); } catch {}
+  });
+  $("mRename").addEventListener("click", () => { if (S.cur) { setMenu(false); cmenu.rename(S.cur); } });
+  $("mProject").addEventListener("click", () => { if (S.cur) { setMenu(false); cmenu.assign(S.cur); } });
   $("moreBtn").addEventListener("click", (e) => { e.stopPropagation(); setMenu(!$("menu").classList.contains("on")); });
   document.addEventListener("click", (e) => { if (!e.target.closest("#menu")) setMenu(false); });
   setupApi(API, getKey);
@@ -272,27 +296,5 @@ export function startEinstellungen() {
     } catch (err) {
       $("bkState").textContent = err === 0 || err instanceof SyntaxError ? "Die Datei ist kein Yún-Backup." : `Laden fehlgeschlagen: ${err?.message || "Speicher voll?"}`;
     }
-  });
-  $("squeeze").addEventListener("click", async () => {
-    setMenu(false); if (!S.cur || S.busy) return;
-    if (!getKey()) { setSheet(true); $("keyIn").focus(); return; }
-    const here = S.cur, range = rangeNow(here);
-    const info = (text) => { if (S.cur !== here) return; add("bot info", `<span class="meta">${esc(text)}</span>`); toBottom(true); };
-    if (!range) { info("Der Verlauf ist noch zu kurz zum Verdichten."); return; }
-    const job = { chat: here, abort: new AbortController(), squeeze: true, bot: add("bot", thinking("verdichtet den Verlauf …")) };
-    jobs.set(here, job); setBusy(); toBottom(true);
-    try {
-      const cost = await compact({ ask, params: params(HELPER, false), chat: here, range, signal: job.abort.signal });
-      persist(here); job.bot.remove();
-      info(`Verlauf verdichtet · ${cents(cost)} · ab jetzt gehen weniger Token mit. Im Chat bleibt alles stehen.`);
-    } catch (e) {
-      job.bot.remove();
-      if (e?.name !== "AbortError" && !job.abort.signal.aborted && S.cur === here) { add("error", `Fehler: ${esc(String(e?.message || e))}`); toBottom(true); }
-    } finally { jobs.delete(here); setBusy(); }
-  });
-  $("makeSkill").addEventListener("click", () => {
-    setMenu(false); if (!S.cur || S.busy) return;
-    if (!getKey()) { setSheet(true); $("keyIn").focus(); return; }
-    skills.fromChat(S.cur);
   });
 }

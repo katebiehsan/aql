@@ -18,7 +18,7 @@ import { imageTool, imageCard } from "./imagegen.js";
 import { firecrawlTools } from "./firecrawl.js";
 import { QUEUE_NOTE, SYSTEM, $, chat, input, memory, thinking, toBottom, S } from "./state.js";
 import { fit, keepTexts, keepQueue, qOf, renderQueue, enqueue, drain, lastPair, popMenu, redoMenu, stopEdit, setInput, markSend } from "./eingabe.js";
-import { ready, warn, persist, markTemp, renderList, modelOf, switchLine, openChat } from "./seitenleiste.js";
+import { ready, warn, persist, markTemp, renderList, modelOf, switchLine, squeezeLine, openChat } from "./seitenleiste.js";
 import { getKey, setSheet, creditSoon } from "./einstellungen.js";
 import { ctx, recs, load, cents, num, blocked, syncSend, renderFiles } from "./anhaenge.js";
 import { skills, projects, artifacts, dictation } from "./dienste.js";
@@ -272,9 +272,9 @@ export async function onSubmit(e, item = null) {
   if (lastBot && modelOf(lastBot) && modelOf(lastBot) !== cfg.choice) userEl.before(switchLine(cfg.choice, modelOf(lastBot)));
   const bot = add("bot", ""), run = runStatus(bot, "Denkt nach");
   S.stick = true; toBottom(true);
-  const answer = { role: "assistant", content: "", pending: true };
+  const answer = { role: "assistant", content: "", pending: true, ts: Date.now() };
   const view = { summary: here.summary, messages: here.messages.slice() };   /* Verlauf ohne die neue Frage */
-  here.messages.push({ role: "user", content: q }, answer);
+  here.messages.push({ role: "user", content: q, ts: Date.now() }, answer);
   const job = { chat: here, bot, run, abort: new AbortController(), hidden: false, old };
   jobs.set(here, job); setBusy();
   persist(here);
@@ -294,6 +294,8 @@ export async function onSubmit(e, item = null) {
       try {
         compacted = await compact({ ask, params: params(HELPER, false), chat: view, range, signal: job.abort.signal });
         here.summary = view.summary;
+        answer.squeezed = true;
+        if (S.cur === here && userEl.isConnected) userEl.before(squeezeLine());
         persist(here);
         run.set("Denkt nach");
       } catch (e) {

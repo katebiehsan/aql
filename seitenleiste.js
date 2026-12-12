@@ -162,12 +162,14 @@ export function modelOf(m) {
   if (m.model) return m.model;
   return Object.keys(MODELS).find((k) => m.meta?.startsWith(MODELS[k].name)) || "";
 }
-export function switchLine(now, before) {
+function noteLine(icon, html) {
   const n = document.createElement("div");
   n.className = "swl"; n.setAttribute("role", "note");
-  n.innerHTML = `<svg class="ic"><use href="#sf-arrow-left-arrow-right"/></svg><span><b>${esc(MODELS[now]?.short || now)}</b> statt ${esc(MODELS[before]?.short || before)}</span><i></i>`;
+  n.innerHTML = `<svg class="ic"><use href="#sf-${icon}"/></svg><span>${html}</span><i></i>`;
   return n;
 }
+export const switchLine = (now, before) => noteLine("arrow-left-arrow-right", `<b>${esc(MODELS[now]?.short || now)}</b> statt ${esc(MODELS[before]?.short || before)}`);
+export const squeezeLine = () => noteLine("arrow-down-right-and-arrow-up-left", "<b>Verlauf verdichtet</b> · ältere Nachrichten gehen als Zusammenfassung mit");
 export function openChat(id) {
   const c = S.chats.find((x) => x.id === id); if (!c) return;
   saveText();
@@ -183,6 +185,7 @@ export function openChat(id) {
     if (m.role === "assistant" && !m.pending) {
       const k = modelOf(m);
       if (k && lastModel && k !== lastModel && lastUser) lastUser.before(switchLine(k, lastModel));
+        if (m.squeezed && lastUser) lastUser.before(squeezeLine());
       if (k) lastModel = k;
     }
     if (m.role === "user") lastUser = add("user", esc(m.content));

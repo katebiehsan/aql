@@ -88,7 +88,7 @@ export function chatProject(c, id) {
   if (S.cur === c) persist(c);
   S.coach.render(); markThink(); S.tabs.refresh();
 }
-const PROJECT_SVG = '<svg class="pj" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 3H16.1M5.6 6.9H18.4"/><path d="M5.4 11.2H18.6A1.5 1.5 0 0 1 20.1 12.8L19.2 19A2.4 2.4 0 0 1 16.8 21.2H7.2A2.4 2.4 0 0 1 4.8 19L3.9 12.8A1.5 1.5 0 0 1 5.4 11.2Z"/></svg>';
+export const PROJECT_SVG = '<svg class="pj" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 3H16.1M5.6 6.9H18.4"/><path d="M5.4 11.2H18.6A1.5 1.5 0 0 1 20.1 12.8L19.2 19A2.4 2.4 0 0 1 16.8 21.2H7.2A2.4 2.4 0 0 1 4.8 19L3.9 12.8A1.5 1.5 0 0 1 5.4 11.2Z"/></svg>';
 function plusMenu() {
   const pick = (input) => () => input.click();
   anchorMenu($("addBtn"), [
