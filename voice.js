@@ -157,9 +157,11 @@ export function createDictation(app) {
   let state = "idle", recorder = null, stream = null, parts = [], started = 0, ticker = 0, hide = 0, abort = null, kept = null;
   let audio = null, analyser = null, raf = 0, levels = [], goAfter = false, shown = "";
   let sr = null, srText = "", srErr = "", srTimer = 0;
+  /* Live-Abschreiben: die Aufnahme wird in Abschnitte geteilt (nach einer Sprechpause, spätestens nach 20 s); jeder fertige Abschnitt wird sofort abgeschrieben und erscheint im Feld */
+  let recParts = [], segStart = 0, segHeard = false, voiceAt = 0, segTimer = 0, queue = Promise.resolve(), session = null, anyText = false, failed = null, wbuf = null;
 
   const release = () => {
-    clearInterval(ticker); cancelAnimationFrame(raf); raf = 0;
+    clearInterval(ticker); clearInterval(segTimer); cancelAnimationFrame(raf); raf = 0;
     stream?.getTracks().forEach((t) => t.stop()); stream = null; recorder = null;
     try { audio?.close(); } catch {}
     audio = null; analyser = null;
@@ -266,6 +268,64 @@ export function createDictation(app) {
     try { r.start(); } catch { sr = null; clearTimeout(srTimer); state = "idle"; appleFail(); }
   }
 
+  function startSeg() {
+    const type = TYPES.find((t) => MediaRecorder.isTypeSupported?.(t));
+    const rec = new MediaRecorder(stream, type ? { mimeType: type } : undefined), ps = [];
+    rec.ondataavailable = (e) => { if (e.data?.size) ps.push(e.data); };
+    rec.start(1000);
+    recorder = rec; recParts = ps; segStart = Date.now(); segHeard = false;
+  }
+  /* alle 150 ms: Sprache erkennen und den Abschnitt bei einer Pause (ab 4 s) oder nach 20 s schließen */
+  function watch() {
+    if (state !== "recording" || !recorder) return;
+    const now = Date.now();
+    if (analyser) {
+      wbuf ||= new Uint8Array(analyser.fftSize);
+      analyser.getByteTimeDomainData(wbuf);
+      let sum = 0; for (const b of wbuf) { const d = (b - 128) / 128; sum += d * d; }
+      if (Math.sqrt(sum / wbuf.length) > 0.02) { segHeard = true; voiceAt = now; }
+    }
+    const len = now - segStart;
+    if ((analyser && segHeard && len >= 4000 && now - voiceAt >= 700) || len >= 20000) cutSeg();
+  }
+  function cutSeg() {
+    const old = recorder, ps = recParts, heard = segHeard || !analyser, secs = Math.max(1, Math.round((Date.now() - segStart) / 1000));
+    if (!old || old.state === "inactive") return;
+    try { startSeg(); } catch { return; }
+    old.onstop = () => { if (heard) enqueue(new Blob(ps, { type: old.mimeType || ps[0]?.type || "audio/mp4" }), secs); };
+    old.stop();
+  }
+  function enqueue(blob, seconds) {
+    const sig = session?.signal; if (!sig) return;
+    queue = queue.then(async () => {
+      if (sig.aborted) return;
+      try { const t = await stt(blob, sig); if (t && !sig.aborted) { anyText = true; app.insert(t); } }
+      catch (e) { if (!sig.aborted) { failed = e; kept = { blob, seconds, go: false }; } }
+    });
+  }
+  async function stt(blob, signal) {
+    if (!blob.size) throw new Error("Die Aufnahme ist leer.");
+    const t = blob.type, format = /webm/.test(t) ? "webm" : /ogg/.test(t) ? "ogg" : "m4a";
+    const data = await base64(blob);
+    let r;
+    try {
+      r = await fetch(STT_URL, {
+        method: "POST", signal,
+        headers: { Authorization: `Bearer ${app.key()}`, "Content-Type": "application/json", "X-Title": "Yun" },
+        body: JSON.stringify({ model: STT_MODEL, input_audio: { data, format }, language: "de" }),
+      });
+    } catch {
+      if (signal.aborted) return null;
+      throw new Error("Keine Verbindung zum Abschreiben. Netz prüfen oder das Mikrofon der Tastatur nutzen.");
+    }
+    let j = null; try { j = await r.json(); } catch {}
+    if (signal.aborted) return null;
+    if (!r.ok || typeof j?.text !== "string") {
+      const why = { 401: "Schlüssel ungültig.", 402: "Guthaben reicht nicht.", 429: "Zu viele Anfragen. Kurz warten." }[r.status] || `Abschreiben ging nicht (${r.status}).`;
+      throw new Error(j?.error?.message ? `${why} ${j.error.message}` : why);
+    }
+    return j.text.trim();
+  }
   async function start() {
     if (!app.key() && SR() && !appleBroken() && !standalone()) { startApple(); return; }
     if (!app.key()) { app.needKey(); return; }
@@ -277,11 +337,8 @@ export function createDictation(app) {
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       if (audio) { try { const src = audio.createMediaStreamSource(stream); analyser = audio.createAnalyser(); analyser.fftSize = 512; src.connect(analyser); } catch { analyser = null; } }
-      const type = TYPES.find((t) => MediaRecorder.isTypeSupported?.(t));
-      recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
-      parts = [];
-      recorder.ondataavailable = (e) => { if (e.data?.size) parts.push(e.data); };
-      recorder.start(1000);
+      session = abort = new AbortController(); queue = Promise.resolve(); anyText = false; failed = null; wbuf = null;
+      startSeg();
     } catch (e) {
       release();
       fail(e?.name === "NotAllowedError" ? "Mikrofon nicht erlaubt. In den iOS-Einstellungen freigeben." : "Mikrofon nicht erreichbar. Nutze das Mikrofon der Tastatur.");
@@ -290,6 +347,7 @@ export function createDictation(app) {
     state = "recording"; started = Date.now(); mark();
     host.replaceChildren();
     showWave();
+    voiceAt = Date.now(); segTimer = setInterval(watch, 150);
     ticker = setInterval(() => { if ((Date.now() - started) / 1000 >= MAX_SECONDS) finish(); }, 500);
   }
   function cancel() {
@@ -308,12 +366,19 @@ export function createDictation(app) {
     if (state !== "recording" || !recorder) return;
     goAfter = go === true;
     state = "sending"; mark();
-    clearInterval(ticker);
-    const rec = recorder, seconds = Math.max(1, Math.round((Date.now() - started) / 1000));
+    clearInterval(ticker); clearInterval(segTimer);
+    const rec = recorder, ps = recParts, heard = segHeard || !analyser, sig = session, fin = goAfter, secs = Math.max(1, Math.round((Date.now() - segStart) / 1000));
     rec.onstop = () => {
-      const type = rec.mimeType || parts[0]?.type || "audio/mp4";
+      const blob = new Blob(ps, { type: rec.mimeType || ps[0]?.type || "audio/mp4" });
       release();
-      send({ blob: new Blob(parts, { type }), seconds, go: goAfter });
+      if (heard) enqueue(blob, secs);
+      queue = queue.then(() => {
+        if (!sig || sig.aborted) return;
+        if (failed) { const m = failed.message; failed = null; fail(m || "Abschreiben ging nicht.", true); return; }
+        state = "idle"; kept = null; mark(); host.replaceChildren();
+        if (!anyText) { tip("Nichts verstanden"); hide = setTimeout(() => host.replaceChildren(), 4000); }
+        else if (fin) app.submit?.();
+      });
     };
     if (rec.state === "inactive") rec.onstop(); else rec.stop();
   }
@@ -323,28 +388,8 @@ export function createDictation(app) {
     abort = new AbortController();
     const mine = abort;
     try {
-      if (!audio.blob.size) throw new Error("Die Aufnahme ist leer.");
-      const t = audio.blob.type, format = /webm/.test(t) ? "webm" : /ogg/.test(t) ? "ogg" : "m4a";
-      const data = await base64(audio.blob);
-      let r;
-      try {
-        r = await fetch(STT_URL, {
-          method: "POST", signal: mine.signal,
-          headers: { Authorization: `Bearer ${app.key()}`, "Content-Type": "application/json", "X-Title": "Yun" },
-          body: JSON.stringify({ model: STT_MODEL, input_audio: { data, format }, language: "de" }),
-        });
-      } catch (e) {
-        if (mine.signal.aborted) return;
-        throw new Error("Keine Verbindung zum Abschreiben. Netz prüfen oder das Mikrofon der Tastatur nutzen.");
-      }
-      let j = null; try { j = await r.json(); } catch {}
-      if (mine.signal.aborted) return;
-      if (!r.ok || typeof j?.text !== "string") {
-        const why = { 401: "Schlüssel ungültig.", 402: "Guthaben reicht nicht.", 429: "Zu viele Anfragen. Kurz warten." }[r.status] || `Abschreiben ging nicht (${r.status}).`;
-        throw new Error(j?.error?.message ? `${why} ${j.error.message}` : why);
-      }
-      const text = j.text.trim(), exact = typeof j.usage?.cost === "number";
-      const cost = `${exact ? "" : "ca. "}${app.cents((exact ? j.usage.cost : (j.usage?.seconds || audio.seconds) * PER_SECOND) * 100)}`;
+      const text = await stt(audio.blob, mine.signal);
+      if (text === null || mine.signal.aborted) return;
       state = "idle"; kept = null; mark();
       if (text) app.insert(text);
       if (text && audio.go) app.submit?.();
