@@ -20,7 +20,7 @@ import { firecrawlTools } from "./firecrawl.js";
 import { QUEUE_NOTE, SYSTEM, $, chat, input, memory, thinking, toBottom, S } from "./state.js";
 import { fit, keepTexts, keepQueue, qOf, renderQueue, enqueue, drain, lastPair, popMenu, redoMenu, stopEdit, setInput, markSend } from "./eingabe.js";
 import { ready, warn, persist, markTemp, renderList, modelOf, switchLine, squeezeLine, openChat } from "./seitenleiste.js";
-import { getKey, setSheet, creditSoon } from "./einstellungen.js";
+import { getKey, needWorker, creditSoon } from "./einstellungen.js";
 import { ctx, recs, load, cents, num, blocked, syncSend, renderFiles } from "./anhaenge.js";
 import { skills, projects, artifacts, dictation } from "./dienste.js";
 
@@ -226,7 +226,7 @@ export async function onSubmit(e, item = null) {
     }
   }
   if (!item && S.editing && S.editing.chat === S.cur && !S.busy) {
-    const c = S.cur, q = input.value.trim(); if (!q || !getKey() || blocked()) { if (q && !getKey()) setSheet(true); return; }
+    const c = S.cur, q = input.value.trim(); if (!q || !getKey() || blocked()) { if (q && !getKey()) needWorker(); return; }
     const before = S.editing.before; stopEdit(false); setInput(before);
     return onSubmit(null, { q, cfg: { choice: S.choice, think: S.think, effort: S.effort, web: S.web }, redo: c });
   }
@@ -237,7 +237,7 @@ export async function onSubmit(e, item = null) {
   const started = skills.get(ctx().skill);
   if (!q && started && !S.cur && ctx().files.length) q = started.opener || `Starte den Skill „${started.name}“.`;
   if (!q) return;
-  if (!getKey()) { setSheet(true); $("keyIn").focus(); return; }
+  if (!getKey()) { needWorker(); return; }
   if (blocked()) return;
   await Promise.all([skills.ready, projects.ready, memory.ready]);
   const project = projects.context(ctx());

@@ -41,7 +41,7 @@ class T:
 
 INIT = """
 localStorage.setItem('yun.worker','http://localhost:8792'); localStorage.setItem('yun.token','e2e-token-0123456789');
-localStorage.setItem('aql.think','0'); localStorage.setItem('aql.model', localStorage.getItem('aql.model') || 'ds');
+localStorage.setItem('aql.think','0'); localStorage.setItem('aql.key','sk-or-alt-vom-geraet'); localStorage.setItem('aql.model', localStorage.getItem('aql.model') || 'ds');
 """
 
 async def main():
@@ -149,7 +149,7 @@ async def main():
             st = await pa.inner_text("#wkState")
             t.ok("Verbunden mit localhost" in st, f"Status: {st[:60]}")
             t.ok(await pa.get_attribute("#bgBtn", "aria-checked") == "true" and await pa.get_attribute("#syncBtn", "aria-checked") == "true", "Schalter an")
-            ks = await pa.inner_text("#keyState"); t.ok("Worker" in ks, f"Schlüssel-Hinweis: {ks[:70]}")
+            t.ok(not await pa.query_selector("#keyIn") and await pa.evaluate("localStorage.getItem('aql.key') === null"), "Kein OpenRouter-Schlüssel in den Einstellungen und auf dem Gerät")
             await pa.fill("#wkUrl", "http://evil.example"); await pa.fill("#wkTok", "x" * 20); await pa.click("#wkForm button[type=submit]"); await pa.wait_for_timeout(300)
             t.ok("workers.dev" in await pa.inner_text("#wkState"), "falsche Adresse wird abgelehnt")
             t.ok(not ea and not eb, f"keine Konsolenfehler {ea + eb}")

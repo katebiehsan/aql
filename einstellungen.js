@@ -1,4 +1,4 @@
-/* Yún: Einstellungen (Menü, Schlüssel, Modell- und Aufwandsauswahl, Guthaben, Schalter, Backup) */
+/* Yún: Einstellungen (Menü, Cloudflare, Modell- und Aufwandsauswahl, Guthaben, Schalter, Backup) */
 import { getFile, putFile } from "./files.js";
 import { MODELS, SHOWN, params, HELPER, EFFORTS, RECOMMENDED, extras, addExtra, dropExtra, lookupModel } from "./models.js";
 import { openPage, closePage, backPage, el, icon, row, group, foot, field, confirmRow } from "./ui.js";
@@ -35,15 +35,10 @@ export function setMenu(on) {
 }
 
 /* Modell und Schlüssel */
-/* Kann Yún fragen? Mit eigenem Schlüssel oder über den Worker (dann liegt der Schlüssel dort) */
-const ownKey = () => store.get("aql.key", "");
-export const getKey = () => ownKey() || (workerOn() ? "worker" : "");
-function keyState() {
-  const k = ownKey(), w = workerOn();
-  $("keyState").textContent = w ? (k ? `Nicht nötig: Yún fragt über deinen Worker. Entferne den Schlüssel (endet auf ${k.slice(-4)}) von diesem Gerät.` : "Nicht nötig: Yún fragt über deinen Worker, der Schlüssel liegt dort.")
-    : k ? `Gespeichert (endet auf ${k.slice(-4)}). Bleibt nur auf diesem Gerät.` : "Noch kein Schlüssel. Er bleibt nur auf diesem Gerät.";
-  $("keyDel").disabled = !k;
-}
+/* Kann Yún fragen? Nur über den Worker, der OpenRouter-Schlüssel liegt dort */
+export const getKey = () => (workerOn() ? "worker" : "");
+/* Öffnet die Einstellungen beim Abschnitt Cloudflare, wenn noch nichts verbunden ist */
+export function needWorker() { setSheet(true); $("wkForm").scrollIntoView({ block: "center" }); $("wkUrl").focus(); }
 /* Eigener Worker: Adresse und Token, Schalter für Abgleich und Hintergrund-Antworten */
 function wkState(note = "") {
   const on = workerOn(), host = on ? new URL(wUrl()).hostname : "";
@@ -51,9 +46,9 @@ function wkState(note = "") {
   $("wkUrl").placeholder = on ? host : "https://yun-worker.….workers.dev";
   $("syncBtn").setAttribute("aria-checked", String(syncOn())); $("bgBtn").setAttribute("aria-checked", String(bgOn()));
   $("syncBtn").disabled = $("bgBtn").disabled = $("wkDel").disabled = !on;
-  $("wkState").textContent = note || (on ? `Verbunden mit ${host}. Token und Adresse bleiben nur auf diesem Gerät.` : "Optional. Mit deinem Cloudflare-Worker liegt der OpenRouter-Schlüssel nicht mehr auf dem Gerät, Chats gleichen sich zwischen Geräten ab und Antworten laufen weiter, wenn du die App schließt.");
+  $("wkState").textContent = note || (on ? `Verbunden mit ${host}. Token und Adresse bleiben nur auf diesem Gerät.` : "Yún fragt über deinen Cloudflare-Worker. Trag Adresse und Token ein. Der OpenRouter-Schlüssel liegt nur dort.");
 }
-export function setSheet(on) { if (on) { setFileSheet(false); closePage(); sheet.scrollTop = 0; } document.body.classList.toggle("sheet-open", on); if (on) { setDrawer(false); keyState(); wkState(); fcState(); bkState(); creditState(); counts(); } }
+export function setSheet(on) { if (on) { setFileSheet(false); closePage(); sheet.scrollTop = 0; } document.body.classList.toggle("sheet-open", on); if (on) { setDrawer(false); wkState(); fcState(); bkState(); creditState(); counts(); } }
 /* Anzahl rechts in den Zeilen, wie in den Einstellungen der Claude-App */
 function counts() {
   const n = (id, k) => { $(id).textContent = k ? String(k) : ""; };
@@ -65,10 +60,10 @@ async function creditState(quiet = false) {
   const run = ++creditRun, key = getKey();
   const show = (c) => { $("crLeft").textContent = c.left; $("crLeftSub").textContent = c.leftSub; $("crUsed").textContent = c.used; $("crUsedSub").textContent = c.usedSub; $("crState").textContent = c.note; };
   const empty = (sub, note = "") => show({ left: "–", leftSub: sub, used: "–", usedSub: sub, note });
-  if (!key) return empty("Erst den Schlüssel speichern");   /* key ist "worker", wenn der Worker fragt */
+  if (!key) return empty("Erst Cloudflare verbinden");
   if (!quiet) empty("Wird geladen …");
   try { const c = await loadCredit(); if (run === creditRun) show(c); }
-  catch (e) { if (run === creditRun && !quiet) empty("Nicht abrufbar", e.status === 401 || e.status === 403 ? "OpenRouter lehnt den Schlüssel ab." : "Prüf die Verbindung und öffne die Einstellungen noch einmal."); }
+  catch (e) { if (run === creditRun && !quiet) empty("Nicht abrufbar", e.status === 401 || e.status === 403 ? "OpenRouter lehnt den Schlüssel im Worker ab." : "Prüf die Verbindung und öffne die Einstellungen noch einmal."); }
 }
 /* OpenRouter bucht mit etwas Verzögerung: nach einer Antwort kurz warten, dann still neu laden; auch beim Zurückkehren in die App */
 let creditTimer = 0;
@@ -255,15 +250,6 @@ export function startEinstellungen() {
     chip.addEventListener("contextmenu", (e) => e.preventDefault());
     chip.addEventListener("click", () => { if (skip) return; input.blur(); modelPage(); });
   }
-  $("keyForm").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const v = $("keyIn").value.trim();
-    if (!v) return;
-    if (!/^sk-or-[A-Za-z0-9_-]{20,}$/.test(v)) { $("keyState").textContent = "Das sieht nicht wie ein OpenRouter-Schlüssel aus (sk-or-…)."; return; }
-    store.set("aql.key", v); $("keyIn").value = ""; keyState(); setSheet(false);
-    input.focus();
-  });
-  $("keyDel").addEventListener("click", () => { store.del("aql.key"); keyState(); creditState(); });
   $("wkForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const url = cleanUrl($("wkUrl").value || (workerOn() ? wUrl() : "")), token = $("wkTok").value.trim();
@@ -275,14 +261,15 @@ export function startEinstellungen() {
     const fresh = url !== wUrl();
     store.set("yun.worker", url); store.set("yun.token", token);
     if (fresh) syncReset();
-    $("wkUrl").value = ""; $("wkTok").value = ""; wkState(); keyState(); creditState();
+    store.del("aql.key");
+    $("wkUrl").value = ""; $("wkTok").value = ""; wkState(); creditState();
     syncNow();
   });
   $("syncBtn").addEventListener("click", () => { store.set("yun.sync", syncOn() ? "0" : "1"); wkState(); syncNow(); });
   $("bgBtn").addEventListener("click", () => { store.set("yun.bg", bgOn() ? "0" : "1"); wkState(); });
   $("wkDel").addEventListener("click", () => {
-    store.del("yun.worker"); store.del("yun.token"); syncReset(); wkState(); keyState(); creditState();
-    if (!ownKey()) wkState("Getrennt. Ohne Worker braucht Yún wieder einen OpenRouter-Schlüssel auf diesem Gerät.");
+    store.del("yun.worker"); store.del("yun.token"); syncReset(); creditState();
+    wkState("Getrennt. Ohne Cloudflare kann Yún nicht antworten, bis du wieder verbindest.");
   });
   $("fcForm").addEventListener("submit", (e) => {
     e.preventDefault();

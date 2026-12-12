@@ -8,7 +8,7 @@ import { ask } from "./api.js";
 import { isImage, photoToJpeg } from "./photo.js";
 import { $, input, send, store, getReader, reader, S } from "./state.js";
 import { persist, isTemp, markTemp, setDrawer } from "./seitenleiste.js";
-import { getKey, setSheet, draggable, markThink } from "./einstellungen.js";
+import { getKey, setSheet, needWorker, draggable, markThink } from "./einstellungen.js";
 import { markHas } from "./eingabe.js";
 import { skills, projects, dictation } from "./dienste.js";
 
@@ -353,14 +353,14 @@ export function startAnhaenge() {
   $("fGo").addEventListener("click", () => {
     const r = recs.get(shownFile); if (!r) return;
     if (ocr.has(r.id)) { ocr.get(r.id).ctrl.abort(); return; }
-    if (!getKey()) { setSheet(true); $("keyIn").focus(); return; }
+    if (!getKey()) { needWorker(); return; }
     transcribe(r, canRead(r).filter((p) => picked.has(pageKey(p))));
   });
   $("fCompare").addEventListener("click", () => {
     const r = recs.get(shownFile); if (!r) return;
     const pages = canRead(r).filter((p) => picked.has(pageKey(p)));
     if (comparing(r.id) || (r.compare && !pages.length)) { setFileSheet(false); compare.show(r); return; }
-    if (!getKey()) { setSheet(true); $("keyIn").focus(); return; }
+    if (!getKey()) { needWorker(); return; }
     setFileSheet(false); compare.start(r, pages);
   });
   $("fLast").addEventListener("click", () => { const r = recs.get(shownFile); if (r?.compare) { setFileSheet(false); compare.show(r); } });
