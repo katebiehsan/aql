@@ -214,7 +214,6 @@ export function startEingabe() {
     const sync = () => {
       const open = vv.height < innerHeight - 120;
       root.classList.toggle("kb", open);
-      input.enterKeyHint = open ? "enter" : "send";
       if (open) { root.style.setProperty("--vvh", vv.height + "px"); root.style.setProperty("--vvt", Math.max(0, vv.offsetTop) + "px"); }
       else { root.style.removeProperty("--vvh"); root.style.removeProperty("--vvt"); }
     };
