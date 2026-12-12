@@ -1,6 +1,6 @@
 # Yún
 
-Persönlicher KI-Client als Web-App (PWA), gemacht für iPhone und iPad. Er spricht über OpenRouter mit den Modellen, speichert Chats nur auf dem Gerät und braucht keinen Build-Schritt: reines JavaScript mit ES-Modulen.
+Persönlicher KI-Client als Web-App (PWA), gemacht für iPhone und iPad. Er spricht über OpenRouter mit den Modellen, speichert Chats auf dem Gerät und braucht keinen Build-Schritt: reines JavaScript mit ES-Modulen. Optional läuft alles über einen eigenen Cloudflare-Worker (Ordner `worker/`): Schlüssel nicht auf dem Gerät, Abgleich zwischen Geräten, Antworten laufen weiter, wenn die App zu ist.
 
 Live: https://katebiehsan.github.io/yun/
 
@@ -24,7 +24,9 @@ Dann `http://localhost:8000` öffnen. Der OpenRouter-Schlüssel wird in den Eins
 | `einstellungen.js` | Menü, Schlüssel, Modell und Aufwand, Guthaben, Schalter, Backup |
 | `anhaenge.js` | Dateien: Import, Chips, Datei-Sheet, Abschreiben, Vergleich |
 | `dienste.js` | Verdrahtet Skills, Projekte, Artefakte, Coach, Chat-Menü, Diktat, Tabs |
-| `api.js` | OpenRouter-Anfragen (SSE) mit einmaligem Neuversuch |
+| `api.js` | OpenRouter-Anfragen (SSE) mit einmaligem Neuversuch; Hintergrund-Aufträge beim Worker (`askBg`, `resumeJob`) |
+| `worker.js` | Verbindung zum eigenen Worker: Adresse, Token, `orFetch` (über den Worker oder direkt) |
+| `sync.js` | Chats zwischen Geräten abgleichen (hängt sich an den Chat-Speicher) |
 | `db.js`, `files.js` | Chats und Dateien in IndexedDB |
 | `sw.js` | Service Worker: startet aus dem Speicher, lädt neue Fassungen im Hintergrund vor |
 
@@ -41,6 +43,8 @@ python3 tests/run.py
 
 Die Tests starten einen lokalen Server, öffnen die App in einem Handy-Fenster, ersetzen `fetch` durch eine Attrappe und prüfen etwa 40 Abläufe (Streaming, Neuversuch, Werkzeuge, Warteschlange, Eingabe …).
 
+Zusammenspiel mit dem Worker (braucht `cd worker && npm i`): `python3 tests/worker_e2e.py`. Startet App, `wrangler dev` und eine OpenRouter-Attrappe und prüft Proxy, Netzabbruch und Neustart mitten in einer Hintergrund-Antwort sowie den Abgleich zwischen zwei Geräten (Konflikt, Löschen).
+
 ## Version erhöhen
 
 Die Version steht nur an einer Stelle: `<meta name="aql-build" content="…">` in `index.html`. Sie erscheint in den Einstellungen und ist zugleich der Name des Caches. Der Meta-Name bleibt `aql-build`, weil schon installierte Service Worker genau dieses Feld lesen.
@@ -54,4 +58,5 @@ Die App hieß früher Aql und Sī. Diese Namen stecken noch in Speicherschlüsse
 - Kein Schlüssel im Repo. Auf OpenRouter am besten ein Limit am Schlüssel setzen.
 - Eine Content-Security-Policy im `<meta>` von `index.html` begrenzt, wohin die Seite Verbindungen aufbauen darf.
 - Widgets und Artefakte laufen in abgeschotteten iframes.
-- Chats liegen nur auf dem Gerät. Ein Backup (Einstellungen) ist eine Datei ohne Schlüssel.
+- Chats liegen auf dem Gerät, mit Worker zusätzlich in deinem eigenen Cloudflare-Konto. Ein Backup (Einstellungen) ist eine Datei ohne Schlüssel.
+- Mit Worker liegt der OpenRouter-Schlüssel nur dort (Secret). Die App kennt nur Adresse und Token (`yun.worker`, `yun.token` in localStorage). Inkognito-Chats gehen nie an den Worker.

@@ -8,8 +8,9 @@ import "./anhaenge.js";
 import { MODELS } from "./models.js";
 import { el } from "./ui.js";
 import { $, S } from "./state.js";
-import { renderList, startSeitenleiste } from "./seitenleiste.js";
-import { jobs, syncUpd, startStream } from "./stream.js";
+import { ready, renderList, startSeitenleiste } from "./seitenleiste.js";
+import { jobs, syncUpd, startStream, resumeJobs } from "./stream.js";
+import { startSync } from "./sync.js";
 import { renderFiles, startAnhaenge } from "./anhaenge.js";
 import { startDienste } from "./dienste.js";
 import { startEinstellungen } from "./einstellungen.js";
@@ -21,6 +22,8 @@ startStream();
 startEingabe();
 startAnhaenge();
 startDienste();
+/* Erst offene Hintergrund-Antworten abholen (sie sperren ihren Chat), dann abgleichen */
+ready.then(() => { resumeJobs(); startSync(); });
 
 /* Kein Zoom mit zwei Fingern: Safari ignoriert user-scalable, darum zusätzlich die Gesten abfangen */
 for (const t of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(t, (e) => e.preventDefault());

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https://openrouter.ai https://api.firecrawl.dev data: blob:; worker-src 'self' blob:; frame-src 'self' data: blob: about:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https://openrouter.ai https://*.workers.dev https://api.firecrawl.dev data: blob:; worker-src 'self' blob:; frame-src 'self' data: blob: about:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#191919">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -14,7 +14,7 @@
 <link rel="icon" href="icon.svg?v=101" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=102">
 <!-- Einzige Stelle für die Version: der Name "aql-build" bleibt, weil schon installierte Service Worker genau dieses Meta lesen -->
-<meta name="aql-build" content="5.9.31">
+<meta name="aql-build" content="5.9.32">
 <link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1206x2622.png">
 <link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1320x2868.png">
 <link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1179x2556.png">
@@ -57,6 +57,8 @@
 <link rel="modulepreload" href="memory.js">
 <link rel="modulepreload" href="chatsearch.js">
 <link rel="modulepreload" href="voice.js">
+<link rel="modulepreload" href="worker.js">
+<link rel="modulepreload" href="sync.js">
 <link rel="modulepreload" href="pdf.js">
 <link rel="modulepreload" href="forms.js">
 <link rel="modulepreload" href="chatmenu.js">
@@ -1079,6 +1081,16 @@ body.finding .composer,body.finding .jump{visibility:hidden}
     <button class="opt danger" id="keyDel" type="button"><svg class="ic lead"><use href="#sf-trash"/></svg><span><strong>Von diesem Gerät entfernen</strong></span></button>
   </form>
   <p class="foot" id="keyState">Noch kein Schlüssel.</p>
+  <h2 class="h2k">Eigener Worker (Cloudflare)</h2>
+  <form class="seg" id="wkForm">
+    <label class="opt field"><svg class="ic lead"><use href="#sf-link"/></svg><input id="wkUrl" type="url" inputmode="url" placeholder="https://yun-worker.….workers.dev" aria-label="Worker-Adresse" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next"></label>
+    <label class="opt field"><svg class="ic lead"><use href="#sf-key"/></svg><input id="wkTok" type="password" placeholder="YUN_TOKEN" aria-label="Worker-Token" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>
+    <button class="opt act" type="submit"><svg class="ic lead"><use href="#sf-checkmark"/></svg><span><strong id="wkGo">Prüfen und verbinden</strong></span></button>
+    <button class="opt" id="syncBtn" type="button" role="switch" aria-checked="false"><svg class="ic lead"><use href="#sf-arrow-left-arrow-right"/></svg><span><strong>Chats abgleichen</strong><small>Zwischen deinen Geräten, ohne Dateien</small></span><i class="sw"></i></button>
+    <button class="opt" id="bgBtn" type="button" role="switch" aria-checked="false"><svg class="ic lead"><use href="#sf-arrow-down"/></svg><span><strong>Im Hintergrund weiterantworten</strong><small>Antworten laufen weiter, wenn du die App schließt</small></span><i class="sw"></i></button>
+    <button class="opt danger" id="wkDel" type="button"><svg class="ic lead"><use href="#sf-trash"/></svg><span><strong>Trennen</strong></span></button>
+  </form>
+  <p class="foot" id="wkState" aria-live="polite"></p>
   <h2 class="h2k">Firecrawl-Schlüssel (optional)</h2>
   <form class="seg" id="fcForm">
     <label class="opt field"><svg class="ic lead"><use href="#sf-key"/></svg><input id="fcIn" type="password" placeholder="fc-…" aria-label="Firecrawl-Schlüssel" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>
