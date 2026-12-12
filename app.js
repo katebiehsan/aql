@@ -14,7 +14,7 @@ import { render, esc } from "./markdown.js";
 import { ask, setupApi } from "./api.js";
 import { createCoach } from "./coach.js";
 import { createProjects } from "./projects.js";
-import { due, rangeNow, compact, context as pastContext } from "./compact.js";
+import { due, compact, context as pastContext } from "./compact.js";
 import { createTabs } from "./views.js";
 import { createArtifacts, copyText } from "./artifacts.js";
 import { createMemory, memoCard } from "./memory.js";
@@ -265,12 +265,14 @@ function modelOf(m) {
   if (m.model) return m.model;
   return Object.keys(MODELS).find((k) => m.meta?.startsWith(MODELS[k].name)) || "";
 }
-function switchLine(now, before) {
+function noteLine(icon, html) {
   const n = document.createElement("div");
   n.className = "swl"; n.setAttribute("role", "note");
-  n.innerHTML = `<svg class="ic"><use href="#sf-arrow-left-arrow-right"/></svg><span><b>${esc(MODELS[now]?.short || now)}</b> statt ${esc(MODELS[before]?.short || before)}</span><i></i>`;
+  n.innerHTML = `<svg class="ic"><use href="#sf-${icon}"/></svg><span>${html}</span><i></i>`;
   return n;
 }
+const switchLine = (now, before) => noteLine("arrow-left-arrow-right", `<b>${esc(MODELS[now]?.short || now)}</b> statt ${esc(MODELS[before]?.short || before)}`);
+const squeezeLine = () => noteLine("arrow-down-right-and-arrow-up-left", "<b>Verlauf verdichtet</b> · ältere Nachrichten gehen als Zusammenfassung mit");
 function openChat(id) {
   const c = chats.find((x) => x.id === id); if (!c) return;
   saveText();
@@ -286,6 +288,7 @@ function openChat(id) {
     if (m.role === "assistant" && !m.pending) {
       const k = modelOf(m);
       if (k && lastModel && k !== lastModel && lastUser) lastUser.before(switchLine(k, lastModel));
+      if (m.squeezed && lastUser) lastUser.before(squeezeLine());
       if (k) lastModel = k;
     }
     if (m.role === "user") lastUser = add("user", esc(m.content));
@@ -459,7 +462,7 @@ main.addEventListener("click", (e) => { if (isDrawer()) { e.preventDefault(); e.
 }
 
 /* Menü */
-const chatFind = createChatFind({ bar: $("cfind"), chat });
+const chatFind = createChatFind({ bar: $("cfind"), list: $("cfres"), chat, messages: () => (cur?.messages || []) });
 function chatText(c) { return c.messages.map((m) => `${m.role === "user" ? "Ich" : "Yún"}: ${typeof m.content === "string" ? m.content : ""}`).join("\n\n"); }
 function setMenu(on) {
   $("menu").classList.toggle("on", on);
@@ -471,7 +474,7 @@ function setMenu(on) {
     proj.innerHTML = `${PROJECT_SVG}<span>${has ? "Projekt ändern" : "Zu Projekt hinzufügen"}</span>`;
   }
   for (const id of ["mPin", "mFind", "mShare", "mRename", "mProject"]) $(id).disabled = !cur;
-  $("delChat").disabled = !cur; $("makeSkill").disabled = !cur || busy; $("squeeze").disabled = !cur || busy;
+  $("delChat").disabled = !cur;
   $("mRename").disabled = !cur || busy; $("mProject").disabled = !cur || busy;
 }
 $("mPin").addEventListener("click", () => { if (!cur) return; setMenu(false); if (cur.pinned) delete cur.pinned; else cur.pinned = true; persist(cur); renderList(); });
@@ -1209,9 +1212,9 @@ async function onSubmit(e, item = null) {
   if (lastBot && modelOf(lastBot) && modelOf(lastBot) !== cfg.choice) userEl.before(switchLine(cfg.choice, modelOf(lastBot)));
   const bot = add("bot", ""), run = runStatus(bot, "Denkt nach");
   stick = true; toBottom(true);
-  const answer = { role: "assistant", content: "", pending: true };
+  const answer = { role: "assistant", content: "", pending: true, ts: Date.now() };
   const view = { summary: here.summary, messages: here.messages.slice() };   /* Verlauf ohne die neue Frage */
-  here.messages.push({ role: "user", content: q }, answer);
+  here.messages.push({ role: "user", content: q, ts: Date.now() }, answer);
   const job = { chat: here, bot, run, abort: new AbortController(), hidden: false, old };
   jobs.set(here, job); setBusy();
   persist(here);
@@ -1231,6 +1234,8 @@ async function onSubmit(e, item = null) {
       try {
         compacted = await compact({ ask, params: params(HELPER, false), chat: view, range, signal: job.abort.signal });
         here.summary = view.summary;
+        answer.squeezed = true;
+        if (cur === here && userEl.isConnected) userEl.before(squeezeLine());
         persist(here);
         run.set("Denkt nach");
       } catch (e) {
@@ -1843,28 +1848,6 @@ tabs = createTabs({
   projects: { title: "Projekte", nodes: projects.listNodes, add: projects.create, addLabel: "Neues Projekt" },
   skills: { title: "Skills", nodes: skills.listNodes, add: skills.create, addLabel: "Neuer Skill" },
   artifacts: { title: "Artefakte", nodes: async () => { await ready; return artifacts.nodes(); }, add: () => { tabs.show("chat"); setInput("Erstelle ein Artefakt: "); input.focus(); }, addLabel: "Artefakt erstellen" },
-});
-$("squeeze").addEventListener("click", async () => {
-  setMenu(false); if (!cur || busy) return;
-  if (!getKey()) { setSheet(true); $("keyIn").focus(); return; }
-  const here = cur, range = rangeNow(here);
-  const info = (text) => { if (cur !== here) return; add("bot info", `<span class="meta">${esc(text)}</span>`); toBottom(true); };
-  if (!range) { info("Der Verlauf ist noch zu kurz zum Verdichten."); return; }
-  const job = { chat: here, abort: new AbortController(), squeeze: true, bot: add("bot", thinking("verdichtet den Verlauf …")) };
-  jobs.set(here, job); setBusy(); toBottom(true);
-  try {
-    const cost = await compact({ ask, params: params(HELPER, false), chat: here, range, signal: job.abort.signal });
-    persist(here); job.bot.remove();
-    info(`Verlauf verdichtet · ${cents(cost)} · ab jetzt gehen weniger Token mit. Im Chat bleibt alles stehen.`);
-  } catch (e) {
-    job.bot.remove();
-    if (e?.name !== "AbortError" && !job.abort.signal.aborted && cur === here) { add("error", `Fehler: ${esc(String(e?.message || e))}`); toBottom(true); }
-  } finally { jobs.delete(here); setBusy(); }
-});
-$("makeSkill").addEventListener("click", () => {
-  setMenu(false); if (!cur || busy) return;
-  if (!getKey()) { setSheet(true); $("keyIn").focus(); return; }
-  skills.fromChat(cur);
 });
 renderList(); renderFiles();
 
