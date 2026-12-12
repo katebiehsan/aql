@@ -146,6 +146,7 @@ function markTemp() {
   if (cur) delete pill.dataset.x; else pill.dataset.x = "1";   /* nach der ersten Nachricht ist der Zustand fest: nur vor der ersten kann ein Tipp ihn beenden */
   pill.setAttribute("aria-label", cur ? "Inkognito-Chat" : "Inkognito beenden");
   document.querySelector('meta[name="theme-color"]').content = "#191919";   /* Inkognito hat denselben Hintergrund wie sonst, so bleibt auch die Statusleiste passend */
+  $("newBtn").hidden = !cur;
   $("moreBtn").hidden = !cur;               /* das Menü wirkt nur auf einen bestehenden Chat */
   $("ghostBtn").hidden = !!cur;             /* der Geist gehört zum leeren Chat */
   $("ghostBtn").setAttribute("aria-label", on ? "Inkognito beenden" : "Inkognito-Chat starten");
@@ -306,6 +307,7 @@ function newChat() {
   leave(prev); markTemp(); setBusy(); loadText();
 }
 $("dNew").addEventListener("click", newChat);
+$("newBtn").addEventListener("click", newChat);
 /* Archiv: raus aus der Liste, nicht gelöscht. Weiterschreiben oder "Zurückholen" holt den Chat wieder. */
 function archiveChat(c, on) {
   if (on && jobs.has(c)) return;

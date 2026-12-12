@@ -13,8 +13,8 @@
 <title>Yún</title>
 <link rel="icon" href="icon.svg?v=101" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=102">
-<meta name="aql-build" content="162">
-<meta name="aql-version" content="5.9.23">
+<meta name="aql-build" content="163">
+<meta name="aql-version" content="5.9.24">
 <link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1206x2622.png">
 <link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1320x2868.png">
 <link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1179x2556.png">
@@ -263,7 +263,6 @@ textarea::placeholder{color:var(--hint);white-space:nowrap;overflow:hidden;text-
 .crow .act{grid-area:mic;display:grid;place-items:center}
 .crow .mic{width:2.25rem;height:2.25rem;border-radius:50%;background:var(--g-btn);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;display:grid;place-items:center}
 .crow .mic[aria-pressed="true"]{background:var(--g-btn)}
-body[data-tab="chat"] #menuBtn{display:none}
 /* Vier Kreise rechtsbündig über dem Feld (Chats, Geist, Bereiche, Mikrofon); Senden sitzt im Feld */
 .cwrap{position:relative}
 /* Hinweise (Diktiert, Modellwechsel, Vorschläge) sitzen leise links in der Kreisreihe: nichts springt */
@@ -815,6 +814,17 @@ html.boot .logo .lg{animation:lgIn 1100ms cubic-bezier(.23,1,.32,1) 120ms both}
 #psheet.compact .opt[aria-checked="true"] .sw{background:#1b6fe0}
 @media (prefers-reduced-motion:reduce){.pop-menu{transform:none;transition:opacity 150ms ease}}
 @media (prefers-reduced-transparency:reduce){.pop-menu{background:#333}}
+
+/* Kopfzeile und Drawer exakt wie in der Claude-App (Maße aus den Screenshots, 1 pt = 1 rem/16) */
+.hb .ic{width:1.375rem;height:1.375rem;--ic-b:4}
+#newBtn .ic{width:1.375rem;height:1.375rem;--ic-b:1.2}
+#moreBtn .ic{width:1.3125rem;height:1.3125rem;--ic-b:2}
+.hp:has(#newBtn:not([hidden])) button{width:3.0625rem}
+.d-bottom .avatar,.d-new{width:3rem;height:3rem}
+.d-search{height:3rem;border-radius:1.5rem}
+.avatar .ic{width:1.625rem;height:1.75rem;--ic-b:.8}
+.d-new .ic{width:1.4375rem;height:1.4375rem;--ic-b:1.5}
+.d-search input{font-size:1.0625rem}
 </style>
 </head>
 <body data-tab="chat">
@@ -886,7 +896,7 @@ html.boot .logo .lg{animation:lgIn 1100ms cubic-bezier(.23,1,.32,1) 120ms both}
   <div class="d-list" id="dList"></div>
   <div class="d-bottom">
     <button class="avatar" id="avatar" aria-label="Einstellungen"><svg class="ic"><use href="#sf-gearshape"/></svg></button>
-    <label class="d-search"><svg class="ic" aria-hidden="true"><use href="#sf-magnifyingglass"/></svg><input id="dQuery" type="search" placeholder="Suchen" enterkeyhint="search" aria-label="Chats durchsuchen"></label>
+    <label class="d-search"><input id="dQuery" type="search" placeholder="Suchen" enterkeyhint="search" aria-label="Chats durchsuchen"></label>
     <button class="d-new" id="dNew" aria-label="Neuer Chat"><svg class="ic"><use href="#sf-square-and-pencil"/></svg></button>
   </div>
 </aside>
@@ -897,6 +907,7 @@ html.boot .logo .lg{animation:lgIn 1100ms cubic-bezier(.23,1,.32,1) 120ms both}
   <div class="hbar" id="hbar">
     <div class="hp">
     <button id="ghostBtn" aria-label="Inkognito-Chat starten"><svg class="g" viewBox="0 0 96.62 96.75" aria-hidden="true"><use href="#sf-ghost"/></svg><svg class="x" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 1.15V20.85M1.15 11H20.85" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+    <button id="newBtn" aria-label="Neuer Chat" hidden><svg class="ic"><use href="#sf-square-and-pencil"/></svg></button>
     <button id="moreBtn" aria-label="Mehr" hidden><svg class="ic"><use href="#sf-ellipsis"/></svg></button>
   </div>
   </div>
