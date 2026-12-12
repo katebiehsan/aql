@@ -663,6 +663,10 @@ body:not([data-tab="chat"]) .fade{opacity:1}
 #form .box{border:1px solid transparent;border-radius:1.75rem;padding:calc(.625rem - 1px);box-shadow:0 4px 14px rgba(0,0,0,.18);
   background:linear-gradient(180deg,#1b1b1b,#1c1c1c) padding-box,linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.06) 30%,rgba(255,255,255,.06) 68%,rgba(255,255,255,.3)) border-box}
 #form .crow{gap:.5rem}
+/* Eingabezeile gibt beim Drücken nach (97,2 %) und federt beim Loslassen kurz über 100 % (Spitze ca. +1,3 % nach 0,27 s): aus der Claude-Aufnahme gemessen */
+#form .box{transition:transform 700ms linear(0, 0.026, 0.099, 0.211, 0.351, 0.51, 0.677, 0.843, 0.999, 1.139, 1.257, 1.349, 1.414, 1.45, 1.46, 1.445, 1.408, 1.355, 1.289, 1.215, 1.138, 1.063, 0.991, 0.928, 0.876, 0.835, 0.807, 0.792, 0.789, 0.797, 0.815, 0.84, 0.871, 0.906, 0.941, 0.976, 1)}
+#form .box.pressed{transform:scale(.972);transition:transform 170ms var(--ease-out)}
+@media (prefers-reduced-motion:reduce){#form .box,#form .box.pressed{transition:none}}
 #form .box .circle,#form .crow .mic{width:2.25rem;height:2.25rem;background:var(--bar-ctl)}
 #form .crow>.send{background:var(--bar-white);color:var(--bar-ink)}
 
@@ -782,7 +786,7 @@ body.temp .empty .temp-note{opacity:1;visibility:visible;transition:opacity 280m
 .think2 b:nth-child(2){top:16px;left:0;width:30px;animation-direction:reverse}
 @keyframes think2{0%,100%{transform:translateX(-4px);opacity:.35}50%{transform:translateX(4px);opacity:1}}
 @media (prefers-reduced-motion:reduce){.think2 b{animation:none;opacity:.7}}
-.steps summary .think2{width:1.25rem;height:1rem;margin:0;zoom:.67}
+.steps summary .think2{width:30px;height:21px;margin:0;zoom:.45}
 #form .box.rec.sending .mic .mic-ln{opacity:0}
 #form .box.rec.sending .mic::after{content:"";position:absolute;inset:0;margin:auto;width:.875rem;height:.875rem;border-radius:50%;border:1.5px solid rgba(239,239,239,.2);border-top-color:rgba(239,239,239,.75);animation:recspin 800ms linear infinite}
 @keyframes recspin{to{transform:rotate(360deg)}}
@@ -828,7 +832,7 @@ html.boot .logo .lg{animation:lgIn 1100ms cubic-bezier(.23,1,.32,1) 120ms both}
 @media (prefers-reduced-transparency:reduce){.pop-menu{background:#333}}
 
 /* Kopfzeile und Drawer exakt wie in der Claude-App (Maße aus den Screenshots, 1 pt = 1 rem/16) */
-.hb .ic{width:1.375rem;height:1.375rem;--ic-b:4}
+.hb .ic{width:1.375rem;height:1.375rem;--ic-b:.6}
 #newBtn .ic{width:1.375rem;height:1.375rem;--ic-b:1.2}
 #moreBtn .ic{width:1.3125rem;height:1.3125rem;--ic-b:2}
 .hp:has(#newBtn:not([hidden])) button{width:3.0625rem}
