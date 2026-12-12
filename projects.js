@@ -95,7 +95,7 @@ export function createProjects(app) {
     picker.addEventListener("change", () => addFiles(id, [...picker.files], state));
     const instruction = field({ value: p.instruction, placeholder: "Was soll in diesem Projekt immer gelten?", label: "Anweisung", max: 4000, rows: 5, onInput: (v) => { p.instruction = v; later(); } });
     const memo = field({ value: p.memory || "", placeholder: "Stand, Absprachen, Stoff", label: "Projekt-Gedächtnis", max: 2200, rows: 5, onInput: (v) => { p.memory = v; later(); } });
-    const account = row({ lead: "person-text-rectangle", title: "Kontogedächtnis verwenden", sub: "Gedächtnis zwischen diesem Projekt und deinen übrigen Chats teilen", onClick: () => {
+    const account = row({ lead: "brain", title: "Kontogedächtnis verwenden", sub: "Gedächtnis zwischen diesem Projekt und deinen übrigen Chats teilen", onClick: () => {
       p.useAccount = p.useAccount === false; account.setAttribute("aria-checked", String(p.useAccount)); commit().catch(complain);
     } });
     account.setAttribute("role", "switch"); account.setAttribute("aria-checked", String(p.useAccount !== false)); account.append(el("i.sw"));

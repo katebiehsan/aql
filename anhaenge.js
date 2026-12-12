@@ -107,7 +107,7 @@ function morePlus() {
   const c = ctx();
   const sw = (r, on) => { r.setAttribute("role", "switch"); r.setAttribute("aria-checked", String(on)); r.append(el("i.sw")); return r; };
   const web1 = sw(row({ lead: "globe", title: "Websuche", sub: "ca. 0,5 ct je Suche", onClick: () => { $("webBtn").click(); web1.setAttribute("aria-checked", String(S.web)); } }), S.web);
-  const mem1 = sw(row({ lead: "person-text-rectangle", title: "Gedächtnis", disabled: isTemp(), onClick: () => {
+  const mem1 = sw(row({ lead: "brain", title: "Gedächtnis", disabled: isTemp(), onClick: () => {
     const x = ctx(); if (x.noMem) delete x.noMem; else x.noMem = true;
     if (S.cur === x) persist(x);
     mem1.setAttribute("aria-checked", String(!x.noMem));

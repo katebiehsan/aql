@@ -143,7 +143,7 @@ export function createMemory() {
     await ready;
     status = foot(loaded ? "" : "Speicher nicht erreichbar. Bitte Yún neu öffnen.");
     status.setAttribute("aria-live", "polite");
-    const using = row({ lead: "person-text-rectangle", title: "Gedächtnis in Antworten nutzen", sub: "Präferenzen und Profil gehen mit jeder Frage mit, Themen bei Bedarf", onClick: () => {
+    const using = row({ lead: "brain", title: "Gedächtnis in Antworten nutzen", sub: "Präferenzen und Profil gehen mit jeder Frage mit, Themen bei Bedarf", onClick: () => {
       try { localStorage.setItem(USE, use() ? "0" : "1"); } catch {}
       using.setAttribute("aria-checked", String(use()));
     } });
