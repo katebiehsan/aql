@@ -13,8 +13,8 @@
 <title>Yún</title>
 <link rel="icon" href="icon.svg?v=101" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=102">
-<meta name="aql-build" content="163">
-<meta name="aql-version" content="5.9.24">
+<meta name="aql-build" content="164">
+<meta name="aql-version" content="5.9.25">
 <link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1206x2622.png">
 <link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1320x2868.png">
 <link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1179x2556.png">
@@ -825,6 +825,9 @@ html.boot .logo .lg{animation:lgIn 1100ms cubic-bezier(.23,1,.32,1) 120ms both}
 .avatar .ic{width:1.625rem;height:1.75rem;--ic-b:.8}
 .d-new .ic{width:1.4375rem;height:1.4375rem;--ic-b:1.5}
 .d-search input{font-size:1.0625rem}
+/* Neuer-Chat-Icon wie in Claude: Quadrat mit Stift (Lucide square-pen, ISC) */
+.pen{display:block;width:1.375rem;height:1.375rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.d-new .pen{width:1.5rem;height:1.5rem;stroke-width:1.9}
 </style>
 </head>
 <body data-tab="chat">
@@ -897,7 +900,7 @@ html.boot .logo .lg{animation:lgIn 1100ms cubic-bezier(.23,1,.32,1) 120ms both}
   <div class="d-bottom">
     <button class="avatar" id="avatar" aria-label="Einstellungen"><svg class="ic"><use href="#sf-gearshape"/></svg></button>
     <label class="d-search"><input id="dQuery" type="search" placeholder="Suchen" enterkeyhint="search" aria-label="Chats durchsuchen"></label>
-    <button class="d-new" id="dNew" aria-label="Neuer Chat"><svg class="ic"><use href="#sf-square-and-pencil"/></svg></button>
+    <button class="d-new" id="dNew" aria-label="Neuer Chat"><svg class="pen" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/></svg></button>
   </div>
 </aside>
 
@@ -907,7 +910,7 @@ html.boot .logo .lg{animation:lgIn 1100ms cubic-bezier(.23,1,.32,1) 120ms both}
   <div class="hbar" id="hbar">
     <div class="hp">
     <button id="ghostBtn" aria-label="Inkognito-Chat starten"><svg class="g" viewBox="0 0 96.62 96.75" aria-hidden="true"><use href="#sf-ghost"/></svg><svg class="x" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 1.15V20.85M1.15 11H20.85" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
-    <button id="newBtn" aria-label="Neuer Chat" hidden><svg class="ic"><use href="#sf-square-and-pencil"/></svg></button>
+    <button id="newBtn" aria-label="Neuer Chat" hidden><svg class="pen" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/></svg></button>
     <button id="moreBtn" aria-label="Mehr" hidden><svg class="ic"><use href="#sf-ellipsis"/></svg></button>
   </div>
   </div>
