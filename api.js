@@ -2,6 +2,25 @@
 let API = "", getKey = () => "";
 export function setupApi(api, keyFn) { API = api; getKey = keyFn; }
 
+/* Gemeinsam für Streaming und Einzelantwort: Anfrage, Netzfehler und Fehlertexte stehen nur hier */
+const WHY = { 401: "Schlüssel ungültig oder gelöscht.", 402: "Guthaben reicht nicht. Bei OpenRouter aufladen.", 429: "Zu viele Anfragen. Kurz warten.", 400: "Anfrage abgelehnt." };
+const post = async (body, stream, signal) => {
+  try {
+    return await fetch(API, {
+      method: "POST", signal,
+      headers: { Authorization: `Bearer ${getKey()}`, "Content-Type": "application/json", "X-Title": "Yun" },
+      body: JSON.stringify({ ...body, stream, usage: { include: true } }),
+    });
+  } catch (e) {
+    if (e?.name === "AbortError") throw e;
+    throw Object.assign(new Error("Keine Verbindung zu OpenRouter. Netz prüfen."), { net: true });
+  }
+};
+const apiError = (status, m) => {
+  const why = WHY[status] || `Fehler ${status || ""}.`;
+  return Object.assign(new Error(m ? `${why} (${m})` : why), { status });
+};
+
 const RETRY = new Set([408, 429, 500, 502, 503, 504]);
 const pause = (ms, signal) => new Promise((ok, fail) => {
   const t = setTimeout(ok, ms);
@@ -17,21 +36,10 @@ export async function ask(body, onChunk, signal, again = true) {
   }
 }
 async function askOnce(body, onChunk, signal) {
-  let r;
-  try {
-    r = await fetch(API, {
-      method: "POST", signal,
-      headers: { Authorization: `Bearer ${getKey()}`, "Content-Type": "application/json", "X-Title": "Yun" },
-      body: JSON.stringify({ ...body, stream: true, usage: { include: true } }),
-    });
-  } catch (e) {
-    if (e?.name === "AbortError") throw e;
-    throw Object.assign(new Error("Keine Verbindung zu OpenRouter. Netz prüfen."), { net: true });
-  }
+  const r = await post(body, true, signal);
   if (!r.ok) {
     let m = ""; try { m = (await r.json())?.error?.message || ""; } catch {}
-    const why = { 401: "Schlüssel ungültig oder gelöscht.", 402: "Guthaben reicht nicht. Bei OpenRouter aufladen.", 429: "Zu viele Anfragen. Kurz warten.", 400: "Anfrage abgelehnt." }[r.status] || `Fehler ${r.status}.`;
-    throw Object.assign(new Error(m ? `${why} (${m})` : why), { status: r.status });
+    throw apiError(r.status, m);
   }
   const reader = r.body.getReader(), dec = new TextDecoder();
   let buf = "", got = false;
@@ -57,18 +65,8 @@ async function askOnce(body, onChunk, signal) {
 
 /* Eine Anfrage ohne Streaming, für Bilder: die Antwort kommt am Stück. */
 export async function askOnce2(body, signal) {
-  let r;
-  try {
-    r = await fetch(API, { method: "POST", signal, headers: { Authorization: `Bearer ${getKey()}`, "Content-Type": "application/json", "X-Title": "Yun" }, body: JSON.stringify({ ...body, stream: false, usage: { include: true } }) });
-  } catch (e) {
-    if (e?.name === "AbortError") throw e;
-    throw Object.assign(new Error("Keine Verbindung zu OpenRouter. Netz prüfen."), { net: true });
-  }
+  const r = await post(body, false, signal);
   const j = await r.json().catch(() => ({}));
-  if (!r.ok || j.error) {
-    const st = r.ok ? Number(j.error?.code) || 0 : r.status, m = j.error?.message || "";
-    const why = { 401: "Schlüssel ungültig oder gelöscht.", 402: "Guthaben reicht nicht. Bei OpenRouter aufladen.", 429: "Zu viele Anfragen. Kurz warten.", 400: "Anfrage abgelehnt." }[st] || `Fehler ${st || ""}.`;
-    throw Object.assign(new Error(m ? `${why} (${m})` : why), { status: st });
-  }
+  if (!r.ok || j.error) throw apiError(r.ok ? Number(j.error?.code) || 0 : r.status, j.error?.message || "");
   return j;
 }

@@ -181,10 +181,11 @@ async def main():
 
             print("Mikrofon oder Senden")
             await pg.evaluate("document.querySelector('#input').value='';document.querySelector('#input').dispatchEvent(new Event('input'))"); await pg.wait_for_timeout(300)
-            st = await pg.evaluate("(()=>{const o=(i)=>+getComputedStyle(document.getElementById(i)).opacity>.5?1:0;return [o('micBtn'),o('send')]})()")
-            t.ok(st == [1, 0], f"leer: Mikrofon da, kein Senden ({st})")
+            st = await pg.evaluate("(()=>{const o=(i)=>{const c=getComputedStyle(document.getElementById(i));return c.display!=='none'&&c.visibility!=='hidden'&&+c.opacity>.5?1:0};return [o('act'),o('send')]})()")
+            t.ok(st == [0, 1], f"leer: ein Kreis, der Diktieren startet (Mikrofon-Zeile weg, Kreis da) ({st})")
+            t.ok(await pg.evaluate("document.getElementById('send').getAttribute('aria-label')") == "Diktieren", "leer: Kreis heißt für Screenreader „Diktieren“, nicht „Senden“")
             await pg.fill("#input", "Hallo"); await pg.wait_for_timeout(400)
-            st = await pg.evaluate("(()=>{const o=(i)=>+getComputedStyle(document.getElementById(i)).opacity>.5?1:0;return [o('micBtn'),o('send')]})()")
+            st = await pg.evaluate("(()=>{const o=(i)=>{const c=getComputedStyle(document.getElementById(i));return c.display!=='none'&&c.visibility!=='hidden'&&+c.opacity>.5?1:0};return [o('micBtn'),o('send')]})()")
             t.ok(st == [1, 1], f"mit Text: Senden im Feld, Mikrofon bleibt ({st})")
             await pg.fill("#input", ""); await pg.wait_for_timeout(400)
 

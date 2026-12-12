@@ -13,8 +13,8 @@
 <title>Yún</title>
 <link rel="icon" href="icon.svg?v=101" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=102">
-<meta name="aql-build" content="166">
-<meta name="aql-version" content="5.9.27">
+<!-- Einzige Stelle für die Version: der Name "aql-build" bleibt, weil schon installierte Service Worker genau dieses Meta lesen -->
+<meta name="aql-build" content="5.9.28">
 <link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1206x2622.png">
 <link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1320x2868.png">
 <link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/1179x2556.png">
@@ -29,6 +29,13 @@
 <link rel="apple-touch-startup-image" media="(device-width:744px) and (device-height:1133px) and (-webkit-device-pixel-ratio:2) and (orientation:landscape)" href="splash/2266x1488.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="modulepreload" href="app.js">
+<link rel="modulepreload" href="state.js">
+<link rel="modulepreload" href="seitenleiste.js">
+<link rel="modulepreload" href="einstellungen.js">
+<link rel="modulepreload" href="stream.js">
+<link rel="modulepreload" href="eingabe.js">
+<link rel="modulepreload" href="anhaenge.js">
+<link rel="modulepreload" href="dienste.js">
 <link rel="modulepreload" href="ui.js">
 <link rel="modulepreload" href="markdown.js">
 <link rel="modulepreload" href="api.js">
@@ -188,7 +195,7 @@ body.temp .temp-note{display:block}
 .msg b{font-weight:600}
 .msg code{font:400 .875em ui-monospace,Menlo,monospace;background:var(--bubble);border-radius:.375rem;padding:.125rem .375rem}
 .cb{margin:.75rem 0;border-radius:.75rem;background:var(--code-bg);overflow:hidden}
-.cbh{display:flex;align-items:center;justify-content:space-between;min-height:2.25rem;padding:0 .25rem 0 .75rem;font-size:.75rem;color:var(--text-2);border-bottom:1px solid #313438}
+.cbh{display:flex;align-items:center;justify-content:space-between;min-height:2.75rem;padding:0 .25rem 0 .75rem;font-size:.75rem;color:var(--text-2);border-bottom:1px solid #313438}
 .msg pre{background:none;color:var(--code);padding:.75rem;margin:0;overflow-x:auto;white-space:pre;font:400 .8125rem/1.5 "JetBrains Mono",ui-monospace,Menlo,monospace}
 .msg pre .k{color:#cf8e6d;font-style:normal}.msg pre .s{color:#6aab73;font-style:normal}.msg pre .n{color:#2aacb8;font-style:normal}.msg pre .c{color:#7a7e85;font-style:normal}
 .msg pre code{background:none;padding:0;font:inherit}
@@ -286,6 +293,7 @@ textarea::placeholder{color:var(--hint);white-space:nowrap;overflow:hidden;text-
 .mic[aria-pressed="true"] canvas{opacity:1}
 .crow>.send{grid-area:send;width:2.25rem;overflow:hidden;transition:width 200ms var(--ease-out),margin 200ms var(--ease-out),opacity 160ms ease,transform 160ms var(--ease-out)}
 .box:not(.has) .crow>.send,.box.rec .crow>.send{width:0;margin-left:-.5rem;opacity:0;pointer-events:none}
+.box.has:not(.rec) .crow>.send{overflow:visible}
 /* Stärke-Regler im Feld: flach, ersetzt kurz die Knopfzeile */
 .box.eff .crow>:not(.effseg,#input){display:none}
 .effseg{grid-column:1/-1;grid-row:2;display:flex;gap:.25rem;padding:.125rem;border-radius:1.375rem;background:var(--g-btn);opacity:1;transform:none;transition:opacity 160ms var(--ease-out),transform 160ms var(--ease-out)}
@@ -436,17 +444,19 @@ a.opt span{flex:1;min-width:0}
 #psheet{overflow-x:clip}
 #pBody{position:relative;z-index:1;background:var(--page)}
 .pghost{position:absolute;z-index:0;pointer-events:none;background:var(--page)}
-.edge{position:fixed;left:0;top:0;bottom:0;width:1rem;z-index:40;touch-action:none}
+.edge{position:fixed;left:0;top:0;bottom:0;width:.75rem;z-index:40;touch-action:none}
 img,svg{-webkit-user-drag:none}
 .view[hidden],.vadd[hidden],body[data-tab="chat"] .vtitle{display:none}
 .view .seg+.foot,.view .foot:first-child{padding-top:.75rem}
 /* Knöpfe unter Antworten, Artefakte */
-.actions{display:flex;margin:.5rem 0 0 -.6875rem;font-family:var(--sans)}
-.actions button{width:2.5rem;height:2.75rem;display:grid;place-items:center;border-radius:50%;color:var(--label);transition:transform 160ms var(--ease-out),opacity 160ms ease,color 160ms ease}
+.actions{display:flex;margin:.5rem 0 0 -.5rem;font-family:var(--sans)}
+.actions button{width:2.75rem;height:2.75rem;display:grid;place-items:center;border-radius:50%;color:var(--label);transition:transform 160ms var(--ease-out),opacity 160ms ease,color 160ms ease}
 .actions button:active{transform:scale(.97);opacity:.6}
 .actions button[aria-pressed="true"]{color:var(--ink)}
 .actions .ic{width:1.0625rem;height:1.1875rem;--ic-b:2}
 .msg .actions+.meta{margin-top:.25rem}
+.goon{display:inline-flex;align-items:center;height:2.75rem;margin:.25rem 0 0;padding:0 1rem;border-radius:1.375rem;background:var(--g-btn);color:var(--label);font:500 .9375rem/1 var(--sans);transition:transform 160ms var(--ease-out),opacity 160ms ease}
+.goon:active{transform:scale(.97);opacity:.6}
 .art-code{margin:.75rem 0;padding:.75rem;border-radius:.75rem;background:var(--code-bg);color:var(--code);font:400 .8125rem/1.5 "JetBrains Mono",ui-monospace,Menlo,monospace;overflow-x:auto;user-select:text;-webkit-user-select:text}
 .art-text{margin:.75rem .5rem;white-space:pre-wrap}
 .art-frame{display:block;width:100%;height:65dvh;border:0;border-radius:.75rem;background:#fff}
@@ -575,7 +585,7 @@ img,svg{-webkit-user-drag:none}
 @media (prefers-reduced-transparency:reduce){.jump{background:#333333;-webkit-backdrop-filter:none;backdrop-filter:none}}
 /* Infozeile, Code kopieren, Fehler, Netz, Version */
 .meta.more{cursor:pointer}.meta.more .mf{display:none}.meta.more[aria-expanded="true"] .ms{display:none}.meta.more[aria-expanded="true"] .mf{display:inline}
-.ccopy{flex:none;width:2.75rem;height:2.75rem;margin:-.25rem 0;display:grid;place-items:center;border-radius:50%;color:var(--label);transition:transform 160ms var(--ease-out),opacity 160ms ease}
+.ccopy{flex:none;width:2.75rem;height:2.75rem;margin:0;display:grid;place-items:center;border-radius:50%;color:var(--label);transition:transform 160ms var(--ease-out),opacity 160ms ease}
 .ccopy:active{transform:scale(.97);opacity:.6}
 :is(#addBtn,#micBtn,#modelChip)::after{content:"";position:absolute;inset:-.25rem}
 #jump::after{content:"";position:absolute;inset:-.125rem}.ccopy .ic{width:.875rem;height:1rem}
@@ -661,7 +671,7 @@ body:not([data-tab="chat"]) .fade{opacity:1}
 #form .box .mchip{background:var(--bar-ctl);padding:0 .75rem;border-radius:1.125rem;color:rgba(228,227,221,.6)}
 /* Sobald Text im Feld steht: Modell mit Version und Stärke links neben dem Plus, wie in Claude */
 .box.tall .crow{grid-template-columns:auto auto 1fr auto auto;grid-template-areas:"in in in in in" "add chip . mic send"}
-#form .box.tall .mchip{min-width:0;overflow:hidden}
+#form .box.tall .mchip{min-width:0}
 #form .box.tall .mchip{font-size:.8125rem;font-weight:400;gap:.3em;padding:0 .75rem;color:rgba(228,227,221,.9)}
 #form .box.tall .mchip .ver{color:inherit;font-weight:inherit}
 #form .box.tall .mchip #chipEff{color:rgba(228,227,221,.45)}
